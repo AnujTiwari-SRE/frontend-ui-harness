@@ -40,7 +40,13 @@ function Scan-File([string]$f) {
     if ($line -match $Palette) { Note "${f}:${n}: raw-palette: $($line.Trim())" }
     if ($line -match $HexPat) { Note "${f}:${n}: raw-colour: $($line.Trim())" }
     if ($line -match 'hsl\(' -and $line -notmatch 'hsl\(var') { Note "${f}:${n}: raw-colour: $($line.Trim())" }
-    if (-not $allowSvg -and $line -match '<svg') { Note "${f}:${n}: inline-svg: use Lucide or the sprite" }
+    if ($line -match '<svg') {
+      # Artwork (<use> sprite refs, data-illustration, or file-level lint-ui-allow-svg) is allowed ONLY with CSS-variable colours.
+      $artwork = ($line -match '<use' -or $line -match 'data-illustration' -or $allowSvg)
+      $hardColor = ($line -match '#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z-])' -or $line -match 'rgba?\(' -or $line -match 'hsla?\(')
+      if ($artwork -and $hardColor) { Note "${f}:${n}: illustration-svg-colors: artwork SVGs must use CSS variables only - no hardcoded hex/rgb/hsl colours" }
+      elseif (-not $artwork) { Note "${f}:${n}: inline-svg: use Lucide or the sprite (artwork: <svg data-illustration> with var() colours only)" }
+    }
     if ($line -match $ChartPat) { Note "${f}:${n}: chart-colour: use var(--chart-*) or var(--*) tokens in chart/SVG props" }
     if ($line -match 'transition-all') { Note "${f}:${n}: transition-all: target a property (transition-colors, transition-transform, transition-opacity, transition-shadow)" }
     if ($f -match '\.css$' -and -not $allowLayout) {
@@ -55,6 +61,14 @@ function Scan-File([string]$f) {
     if ($f -match '\.(tsx|jsx)$' -and $line -cmatch '<select\b' -and $script:HasSelectPrimitive) { Note "${f}:${n}: raw-select: use the styled Select primitive (components/ui/select), never a raw <select>" }
     if ($line -match '<(div|section|article|tr|li|Card)\b[^>]*\bbg-(warning|destructive|success)\b' -and $line -notmatch '-subtle|-foreground|/10|/15|/20') { Note "${f}:${n}: solid-status-fill: use bg-<status>-subtle + border-<status>-border (or AlertSurface), never a solid status fill on a container" }
     if ($line -match '(<Card\b|<CardHeader\b|<CardContent\b|<CardFooter\b|data-card)[^>]*[\s""]p-[0-3][\s""]') { Note "${f}:${n}: cramped-card-padding: cards need p-5 (p-4 minimum on compact tiles) - p-0..p-3 on a Card is banned" }
+    # v9 anti-slop: placeholder copy + un-tokenized AI gradient cliches (parity with lint-ui.sh)
+    if ($line -match '(?i)lorem ipsum|john doe|jane doe|acme (corp|inc)') { Note "${f}:${n}: anti-slop-copy: realistic domain names and microcopy only - no Lorem ipsum / John Doe / Jane Doe / Acme Inc / Acme Corp" }
+    if ($f -match '\.(tsx|jsx|html|vue|svelte)$' -and $line -match 'from-purple-|via-purple-|from-indigo-[0-9]+\s+to-cyan-') { Note "${f}:${n}: anti-slop-gradient: no un-tokenized purple/cyan AI gradients (from-purple-*, via-purple-*, from-indigo-* to-cyan-*) - use token surfaces and subtle tints" }
+    # v7 craft checks (parity with lint-ui.sh)
+    if ($f -match '\.(tsx|jsx|html|vue|svelte)$' -and $line -match '(?<![\w-])(min-h-screen|h-screen)(?![\w-])') { Note "${f}:${n}: viewport-unit: use h-dvh / min-h-dvh, never h-screen / min-h-screen (100vh clips behind mobile browser chrome)" }
+    if ($f -match '\.(tsx|jsx)$' -and $line -match '<(Input|Textarea|SelectTrigger)\b[^>]*\btext-xs\b') { Note "${f}:${n}: input-text-size: form controls need text-base md:text-sm (16px on mobile prevents iOS focus-zoom), never text-xs" }
+    if ($f -match 'components[\\/](ui|golden)[\\/]' -and $f -notmatch 'LandingPage\.tsx$' -and $line -match '\bfont-(bold|extrabold)\b') { Note "${f}:${n}: font-weight-restraint: use font-medium / font-semibold in primitives and goldens (font-bold / font-extrabold is hero-marketing only)" }
+    if ($f -match '\.(tsx|jsx|html)$' -and $line -match '(^|[\s""])truncate([\s""]|$)' -and $line -notmatch 'min-w-0') { Note "${f}:${n}: truncate-min-w-0: truncate must be paired with min-w-0 in the same class list, or long text pushes siblings off-screen" }
   }
 }
 

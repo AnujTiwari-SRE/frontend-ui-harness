@@ -1,5 +1,5 @@
 #!/bin/bash
-# new-project.sh --stack <html|react|nextjs|tanstack-start> --dir <target-path> [--name <project-name>] [--agent <auto|muse|claude|codex|gemini|cursor|windsurf|vscode|zed|chat|all>]
+# new-project.sh --stack <html|react|nextjs|tanstack-start> --dir <target-path> [--name <project-name>] [--agent <auto|muse|claude|codex|gemini|cursor|windsurf|vscode|zed|chat|all>] [--theme <indigo|teal|violet|rose|amber|vercel-mono|linear-indigo>]
 # Agent-agnostic: entry files and skills are installed by scripts/install-kit.sh.
 # CLAUDE.md/GEMINI.md are COPIES of AGENTS.md (never symlinks) so Windows works without admin rights.
 set -e
@@ -11,6 +11,7 @@ while [ $# -gt 0 ]; do
     --dir) DIR="$2"; shift 2;;
     --name) NAME="$2"; shift 2;;
     --agent) AGENT="$2"; shift 2;;
+    --theme) THEME="$2"; shift 2;;
     *) echo "Unknown argument: $1" >&2; exit 2;;
   esac
 done
@@ -26,10 +27,11 @@ mkdir -p "$DIR"
 ( cd "$SRC" && tar --exclude=node_modules --exclude=.next --exclude=dist -cf - . ) | ( cd "$DIR" && tar --no-same-owner -xf - )
 cp "$KIT/core/tokens.css" "$DIR/tokens.css"
 cp "$KIT/core/DESIGN.md" "$DIR/DESIGN.md"
-mkdir -p "$DIR/.claude/agents" "$DIR/scripts" "$DIR/verification" "$DIR/prompts"
+mkdir -p "$DIR/.claude/agents" "$DIR/scripts" "$DIR/verification" "$DIR/prompts" "$DIR/themes"
+cp "$KIT/core/themes/"*.css "$DIR/themes/" 2>/dev/null || true
 bash "$KIT/scripts/install-kit.sh" --dir "$DIR" --agent "$AGENT"
 cp -r "$KIT/configs/agents/." "$DIR/.claude/agents/"
-cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$DIR/scripts/"
+cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$DIR/scripts/"
 cp "$KIT/core/prompts/architect-prompt.md" "$KIT/core/prompts/builder-prompt.md" "$KIT/core/prompts/review-prompt.md" "$DIR/prompts/"
 case "$STACK" in
   html) STACKPROMPT="01-html-css-js";;
@@ -39,7 +41,9 @@ case "$STACK" in
 esac
 cp "$KIT/core/prompts/stacks/$STACKPROMPT.md" "$DIR/prompts/stack-rules.md"
 cp "$KIT/verification/verify.mjs" "$KIT/verification/playwright.config.ts" "$KIT/verification/visual-checklist.md" "$DIR/verification/"
-chmod +x "$DIR/scripts/lint-ui.sh" "$DIR/scripts/stop-gate.sh" "$DIR/scripts/install-kit.sh"
+chmod +x "$DIR/scripts/lint-ui.sh" "$DIR/scripts/stop-gate.sh" "$DIR/scripts/install-kit.sh" "$DIR/scripts/apply-theme.sh"
+# Brand theme: apply-theme rewrites the primary tokens (default indigo = shipped tokens).
+bash "$DIR/scripts/apply-theme.sh" --theme "${THEME:-indigo}" --dir "$DIR" || true
 if [ -f "$DIR/package.json" ]; then sed -i "s/lovable-harness-app/$NAME/" "$DIR/package.json"; fi
 if [ "$STACK" != "html" ] && [ -f "$DIR/package.json" ] && command -v bun >/dev/null 2>&1; then ( cd "$DIR" && bun install ); fi
 ( cd "$DIR" && bash scripts/lint-ui.sh . )

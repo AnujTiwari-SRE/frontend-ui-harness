@@ -36,3 +36,9 @@ Tab through the main flow: focus is always visible, order is logical, dialogs tr
 
 ## Reporting
 Report the lint output, the typecheck result, and the verify summary (routes x viewports x themes, failures count) exactly as they ran. Fix defects inside the task's files yourself; otherwise return them to ui-builder with file:line. Do not finish with a failing or skipped gate unreported.
+
+## v7 craft audits (in verify.mjs)
+verify-report.json now also carries `tapTargets`, `mobileInputFontSize` and `cls`. On mobile (390x844): every visible interactive control (buttons, links outside prose, inputs, selects, textareas, role=button) must be >= 36px in both dimensions, and every visible input/textarea/select must compute to >= 16px font-size (smaller triggers iOS focus-zoom). On every viewport: h1/h2/h3 and button labels may wrap to at most 3 lines and must never clip horizontally (excluding intentional ellipsis truncation), and total Cumulative Layout Shift — measured across load AND the theme toggle — must stay <= 0.1. Geometry-matched skeletons and the fluid type tokens exist to keep CLS at zero; a CLS failure means a skeleton, font or image is shifting the layout.
+
+## v9 checks (in verify.mjs)
+verify-report.json also carries `antiSlopCopy` and `commandPalette`. On `/`, rendered visible text is scanned for placeholder slop (`lorem ipsum`, `john doe`, `jane doe`, `acme inc`, `acme corp`, case-insensitive) — any hit fails. Where a `[data-command-trigger]` exists, the gate presses Ctrl+K, requires a visible dialog with no horizontal overflow, then requires Escape to close it. The lint gate enforces the same anti-slop rules statically (placeholder copy + `from-purple-*`/`via-purple-*`/`from-indigo-* to-cyan-*` gradient clichés) in both lint-ui.sh and lint-ui.ps1.

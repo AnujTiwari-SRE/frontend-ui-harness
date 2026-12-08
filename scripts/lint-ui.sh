@@ -18,9 +18,18 @@ scan_file(){
   while IFS= read -r l; do note "$f:${l%%:*}: raw-palette: $(echo "$l" | cut -d: -f2- | sed 's/^ *//')"; done < <(grep -nE '(bg|text|border|ring|from|to|via)-(red|blue|green|yellow|purple|indigo|violet|pink|gray|slate|zinc|neutral|stone|amber|emerald|teal|cyan|sky|rose|orange)-[0-9]{2,3}' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: raw-colour: $(echo "$l" | cut -d: -f2- | sed 's/^ *//')"; done < <(grep -nP '#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z-])|rgba?\(' "$f" 2>/dev/null || true)
   while IFS= read -r l; do case "$l" in *hsl\(var*) : ;; *) note "$f:${l%%:*}: raw-colour: $(echo "$l" | cut -d: -f2- | sed 's/^ *//')";; esac; done < <(grep -nE 'hsl\(' "$f" 2>/dev/null | grep -v 'hsl(var' || true)
-  if grep -q '<svg' "$f" 2>/dev/null && ! grep -q 'lint-ui-allow-svg' "$f"; then
-    while IFS= read -r l; do note "$f:${l%%:*}: inline-svg: use Lucide or the sprite"; done < <(grep -n '<svg' "$f" || true)
-  fi
+  # Inline SVG: UI icons come from Lucide / the sprite (<use>). Artwork marked
+  # data-illustration (or a file-level lint-ui-allow-svg) is allowed ONLY with
+  # CSS-variable colours - a hardcoded hex/rgb/hsl on an artwork line fails.
+  ALLOW_SVG_FILE=0; grep -q 'lint-ui-allow-svg' "$f" 2>/dev/null && ALLOW_SVG_FILE=1
+  while IFS= read -r l; do
+    body="${l#*:}"
+    if printf '%s' "$body" | grep -qP '#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z-])|rgba?\(|hsla?\('; then HARD=1; else HARD=0; fi
+    case "$body" in
+      *"<use"*|*data-illustration*) [ "$HARD" = "1" ] && note "$f:${l%%:*}: illustration-svg-colors: data-illustration artwork must use CSS variables only - no hardcoded hex/rgb/hsl colours";;
+      *) if [ "$ALLOW_SVG_FILE" = "1" ]; then [ "$HARD" = "1" ] && note "$f:${l%%:*}: illustration-svg-colors: lint-ui-allow-svg artwork must use CSS variables only - no hardcoded hex/rgb/hsl colours"; else note "$f:${l%%:*}: inline-svg: use Lucide or the sprite (artwork: <svg data-illustration> with var() colours only)"; fi;;
+    esac
+  done < <(grep -n '<svg' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: chart-colour: use var(--chart-*) or var(--*) tokens in chart/SVG props"; done < <(grep -nP '(stroke|fill)=["\x27]#[0-9a-fA-F]{3,8}["\x27]|(stroke|fill)=["\x27]rgba?\(' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: transition-all: target a property (transition-colors, transition-transform, transition-opacity, transition-shadow)"; done < <(grep -n 'transition-all' "$f" 2>/dev/null || true)
   case "$f" in *.css)
@@ -50,6 +59,26 @@ scan_file(){
   esac
   while IFS= read -r l; do case "$l" in *"-subtle"*|*"-foreground"*|*"/10"*|*"/15"*|*"/20"*) : ;; *) note "$f:${l%%:*}: solid-status-fill: use bg-<status>-subtle + border-<status>-border (or AlertSurface), never a solid status fill on a container";; esac; done < <(grep -nP '<(div|section|article|tr|li|Card)\b[^>]*\bbg-(warning|destructive|success)\b' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: cramped-card-padding: cards need p-5 (p-4 minimum on compact tiles) - p-0..p-3 on a Card is banned"; done < <(grep -nP '(<Card\b|<CardHeader\b|<CardContent\b|<CardFooter\b|data-card)[^>]*[\s"]p-[0-3][\s"]' "$f" 2>/dev/null || true)
+  # v9 anti-slop: placeholder copy + un-tokenized AI gradient cliches
+  while IFS= read -r l; do note "$f:${l%%:*}: anti-slop-copy: realistic domain names and microcopy only - no Lorem ipsum / John Doe / Jane Doe / Acme Inc / Acme Corp"; done < <(grep -niE 'lorem ipsum|john doe|jane doe|acme (corp|inc)' "$f" 2>/dev/null || true)
+  case "$f" in *.tsx|*.jsx|*.html|*.vue|*.svelte)
+    while IFS= read -r l; do note "$f:${l%%:*}: anti-slop-gradient: no un-tokenized purple/cyan AI gradients (from-purple-*, via-purple-*, from-indigo-* to-cyan-*) - use token surfaces and subtle tints"; done < <(grep -nE 'from-purple-|via-purple-|from-indigo-[0-9]+[[:space:]]+to-cyan-' "$f" 2>/dev/null || true);;
+  esac
+  # v7 craft checks ---------------------------------------------------------
+  case "$f" in *.tsx|*.jsx|*.html|*.vue|*.svelte)
+    while IFS= read -r l; do note "$f:${l%%:*}: viewport-unit: use h-dvh / min-h-dvh, never h-screen / min-h-screen (100vh clips behind mobile browser chrome)"; done < <(grep -nP '(?<![\w-])(min-h-screen|h-screen)(?![\w-])' "$f" 2>/dev/null || true);;
+  esac
+  case "$f" in *.tsx|*.jsx)
+    while IFS= read -r l; do note "$f:${l%%:*}: input-text-size: form controls need text-base md:text-sm (16px on mobile prevents iOS focus-zoom), never text-xs"; done < <(grep -nP '<(Input|Textarea|SelectTrigger)\b[^>]*\btext-xs\b' "$f" 2>/dev/null || true);;
+  esac
+  case "$f" in *components/ui/*|*components/golden/*)
+    case "$f" in *LandingPage.tsx) : ;;
+      *) while IFS= read -r l; do note "$f:${l%%:*}: font-weight-restraint: use font-medium / font-semibold in primitives and goldens (font-bold / font-extrabold is hero-marketing only)"; done < <(grep -nP '\bfont-(bold|extrabold)\b' "$f" 2>/dev/null || true);;
+    esac;;
+  esac
+  case "$f" in *.tsx|*.jsx|*.html)
+    while IFS= read -r l; do case "$l" in *min-w-0*) : ;; *) note "$f:${l%%:*}: truncate-min-w-0: truncate must be paired with min-w-0 in the same class list, or long text pushes siblings off-screen";; esac; done < <(grep -nP '(^|[\s"])truncate([\s"]|$)' "$f" 2>/dev/null || true);;
+  esac
 }
 typecheck(){
   local root="$1"

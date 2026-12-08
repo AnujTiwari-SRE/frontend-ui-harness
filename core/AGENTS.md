@@ -26,7 +26,12 @@
 11. Spacing floors: page p-4 sm:p-6 lg:p-8, sections
     space-y-6, cards p-5 min (p-4 compact), gaps
     gap-4 min. No p-1/p-2/p-3 on cards.
-12. Layout: PageHeader (full-width, border-b) above
+12. v0 patterns: shells expose a Cmd+K CommandPalette
+    (Kbd hints); overlays use ResponsiveDialog
+    (Dialog desktop, bottom Drawer mobile); bento
+    cards carry interactive previews, never text
+    walls. Anti-slop copy is lint law (DESIGN.md).
+13. Layout: PageHeader (full-width, border-b) above
     every workspace; SplitWorkspace or AppShell for
     multi-column pages; composers pinned with
     data-sticky-composer. No raw <select> — the

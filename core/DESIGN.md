@@ -119,6 +119,39 @@ GOOD:
 <div className="space-y-6 p-4 sm:p-6 lg:p-8"><Card><CardContent className="p-5">…</CardContent></Card><Card><CardContent className="p-5">…</CardContent></Card></div>
 ```
 
+## Optical Typography Rules
+Type is set optically, not by raw scale steps. Fluid sizes come from tokens: `--text-display`, `--text-h1`, `--text-h2` (clamp-based, in tokens.css).
+- Hero/Display: `text-[length:var(--text-display)] font-semibold tracking-[-0.03em] leading-[1.08]`
+- Page H1: `text-[length:var(--text-h1)] font-semibold tracking-[-0.02em] leading-[1.15]`
+- Section H2: `text-[length:var(--text-h2)] font-semibold tracking-[-0.015em] leading-[1.25]`
+- Card Title H3: `text-sm font-semibold tracking-[-0.01em] leading-snug`
+- Body: `text-sm leading-relaxed text-foreground`; editorial/long-form: `text-base leading-[1.65] max-w-prose`
+- Micro-labels / eyebrows / table headers: `text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground`
+- **Weight restraint:** `font-medium` (500) and `font-semibold` (600) carry UI hierarchy. `font-bold` / `font-extrabold` only in hero marketing headlines (lint enforces this in `components/ui/*` and `components/golden/*`).
+- **Truncation:** always pair `truncate` or `line-clamp-2` with `min-w-0` on flex children, so long titles, emails and resource IDs never push sibling buttons off-screen (lint-enforced).
+- Headings wrap with `text-wrap: balance`, paragraphs with `text-wrap: pretty` (set globally in tokens.css) — no single-word orphan lines.
+
+## True Fluid & Container-Aware Responsiveness
+- **Viewport units & safe areas:** always `min-h-dvh` / `h-dvh`, never `min-h-screen` / `h-screen` — 100vh clips behind mobile browser chrome (lint-enforced). Sticky mobile bottom bars and drawers add `pb-[max(1rem,env(safe-area-inset-bottom))]`.
+- **Container queries for reusable cards:** wrap multi-column workspace panes in `@container`; inside adaptive cards (MetricCard, ListDetailPage, horizontal media/stat cards) use `@sm:` / `@md:` variants so they reflow by parent width, not viewport width alone.
+- **Mobile input & tap ergonomics:** `Input`, `Textarea` and `SelectTrigger` use `text-base md:text-sm` (16px on mobile prevents iOS Safari focus-zoom; lint bans `text-xs` on them). Interactive controls under 768px keep >= 40px height (`h-10`, `md:h-9` on desktop) with `gap-2` (>= 8px) between adjacent buttons.
+- **Toolbars & tables:** filter/action toolbars are `flex flex-wrap items-center gap-2`; tables wrap in `overflow-x-auto` and secondary columns are `hidden md:table-cell`.
+
+## High-Craft UI Details
+- **Concentric corners:** a `rounded-xl` container padded `p-1.5`/`p-2` steps its inner tab, pill or nested surface down to `rounded-lg` — never `rounded-xl` inside `rounded-xl` at small padding. Radius tokens are concentric by construction (`--radius-sm/md/lg/xl` are calc steps of `--radius`).
+- **Optical icon sizing:** `size-4 stroke-[1.75] shrink-0` beside `text-sm` buttons/items; `size-3.5 stroke-[1.75] shrink-0` beside `text-xs` badges/micro-labels.
+- **Tactile feedback & focus:** interactive buttons/cards use `transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.99]` and one unified focus treatment: `focus-visible:ring-2 focus-visible:ring-ring`.
+- **Actionable empty states:** every empty view renders (1) a `size-10 rounded-full bg-surface border border-border` icon container, (2) a concise title + one-line muted description (`max-w-sm`), (3) a single primary CTA. No dead-end empty screens.
+- **Geometry-matched skeletons:** loading skeletons mirror the loaded state's exact outer height and inner block structure — same card, same rows, same avatar/title/line blocks — so content never shifts layout when it arrives (verify.mjs budgets CLS <= 0.1).
+- Section rhythm uses the fluid token: `py-[var(--space-section)]` / `space-y-[var(--space-section)]` for page-level bands (clamp 2.5rem-4.5rem).
+
+## v0 Precision & Anti-Slop Rules
+- **Bento & Interactive Proof:** marketing/feature sections pair a `BentoGrid` (`grid-cols-1 md:grid-cols-6` or 12, asymmetric `col-span-4` + `col-span-2` cards) with interactive mini-UI previews — a `CodePreviewCard`, live filter toggles, sparklines — instead of static walls of text or icon-feature rows. Every bento card proves something with a working miniature, not a paragraph.
+- **Command-First & Responsive Overlays:** every authenticated workspace shell (AppShell or PageHeader) exposes a ⌘K / Ctrl+K `CommandPalette` trigger with `<Kbd>` hints. Modal forms and detail inspectors use `ResponsiveDialog`: desktop `Dialog` at >= 768px, mobile bottom `Drawer` at < 768px with safe-area padding. One overlay component, two native shapes — never a cramped desktop modal squeezed onto a phone.
+- **Domain-Authentic Copy & Anti-Slop:** never `Lorem ipsum`, `John Doe`, `Jane Doe`, `Acme Inc`, `test@example.com`, emoji inside headings/buttons/badges, or un-tokenized rainbow/purple-cyan AI gradients (`from-purple-*`, `from-indigo-* to-cyan-*`) — lint flags the copy and gradient clichés. Write concise, realistic domain microcopy and action-oriented button labels (`Create workspace`, `Export CSV`, `Run verification`), never generic `Submit` or `Click here`.
+- **Hairline & Segmented Control Craft:** dividers are 1px `border-border` hairlines, never shadows-as-borders. Segmented controls are compact `Tabs` (`bg-surface p-1 rounded-lg`, active trigger `rounded-md`). Any ID, token, URL or code block gets a `CopyButton` with Copy -> Check micro-feedback. Numbers anywhere in chrome (latencies, counts, shortcuts) are `tabular-nums`.
+- **Theme presets:** two v0-grade presets ship in `core/themes/` — `vercel-mono` (pure grayscale ladder, foreground-inverted primary, Geist) and `linear-indigo` (cool-obsidian surfaces, hairline borders, electric indigo, Geist/Inter). Apply with `scripts/apply-theme.sh --theme <name>` / `apply-theme.ps1 -Theme <name>`; presets replace tokens.css wholesale, named brand themes (indigo/teal/violet/rose/amber) swap only `--primary`.
+
 ## Project choices (Architect fills)
 - Product / audience:
 - Aesthetic direction (one): minimal / editorial / calm SaaS / bold / data-dense

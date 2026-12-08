@@ -27,3 +27,14 @@ The JS starters ship dev-only react-grab: on localhost, hold Ctrl+C (Windows/Lin
 ## After editing — hand to ui-verify with the gates already run
 - Lint — macOS/Linux: `bash scripts/lint-ui.sh` · Windows: `powershell -ExecutionPolicy Bypass -File scripts/lint-ui.ps1` (or `scripts\lint-ui.bat`). Fix every line it reports; never annotate away a violation except a genuine sprite.
 - Typecheck (JS stacks): `bun x tsc --noEmit` (macOS/Linux) / `bun x tsc --noEmit` (Windows — same command).
+
+## v7 craft execution (lint-enforced where marked)
+- Typography: use the DESIGN.md optical scale (fluid `--text-display/h1/h2` tokens, inverse tracking/leading, micro-labels at 11px uppercase 0.06em). Pair every `truncate`/`line-clamp-*` with `min-w-0` (lint). No `font-bold`/`font-extrabold` in ui/golden except LandingPage hero (lint).
+- Responsiveness: `min-h-dvh`/`h-dvh` only (lint bans `h-screen`/`min-h-screen`); sticky bottom bars/drawers add `pb-[max(1rem,env(safe-area-inset-bottom))]`; toolbars `flex flex-wrap items-center gap-2`; tables in `overflow-x-auto` with `hidden md:table-cell` secondary columns; adaptive cards reflow via `@container` + `@sm:`/`@md:`.
+- Ergonomics: form controls `text-base md:text-sm` (lint bans `text-xs` on Input/Textarea/SelectTrigger); mobile controls `h-10` (`md:h-9`) with `gap-2` separation.
+- Micro-craft: concentric corners (rounded-xl shell at p-1.5/p-2 -> rounded-lg inner); icons `size-4 stroke-[1.75]` with text-sm, `size-3.5` with text-xs; buttons/cards `transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.99]` + `focus-visible:ring-2 focus-visible:ring-ring`; empty states ship the icon-disc + copy + single CTA trio; skeletons mirror the loaded geometry exactly (no layout shift).
+
+## v9 Lovable + v0 assembly
+- Compose BOTH systems from the Goldens: public chrome (SiteHeader, SiteFooter, ProseLayout, HoldingState, FileDropzone, HeroIllustration, BrandMark) and v0 workspace kit (CommandPalette + CommandTrigger in every shell, ResponsiveDialog for modal forms/inspectors, FilterBar above tables, BentoGrid + CodePreviewCard for proof sections, PromptComposer for AI surfaces, CopyButton on every ID/token/URL/code block, Kbd for shortcut hints, InlineEditableText for rename-in-place).
+- Anti-slop copy is lint law: realistic domain names, numbers and microcopy; action verbs on buttons (Create workspace, Export CSV, Run verification); no Lorem ipsum / John Doe / Jane Doe / Acme, no emoji in headings/buttons/badges, no from-purple-*/to-cyan-* gradients.
+- Theme presets (core/themes/vercel-mono.css, linear-indigo.css) apply via apply-theme — components never change when the preset does.

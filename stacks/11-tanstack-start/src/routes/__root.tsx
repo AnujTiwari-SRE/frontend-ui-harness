@@ -2,18 +2,23 @@ import * as React from "react"
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router"
 import { MotionConfig } from "motion/react"
 import { DevGrab } from "../components/DevGrab"
+import { ThemeProvider } from "../lib/theme"
+import { NotFoundState } from "../components/golden/NotFoundState"
+import { RouteErrorFallback } from "../components/golden/RouteErrorBoundary"
 import appCss from "../index.css?url"
 const themeScript = "(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.dataset.theme='dark'}}catch(e){document.documentElement.dataset.theme='light'}})();"
 export const Route = createRootRoute({
   head: () => ({
-    meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Northwind Ops — Revenue Operations" }],
+    meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Northwind Ops — Revenue Operations" }, { name: "description", content: "Paid, pending and failed invoices for revenue teams." }, { property: "og:title", content: "Northwind Ops — Revenue Operations" }, { property: "og:description", content: "Paid, pending and failed invoices for revenue teams." }, { property: "og:type", content: "website" }],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
   shellComponent: RootDocument,
+  notFoundComponent: () => <NotFoundState />,
+  errorComponent: ({ error, reset }) => <RouteErrorFallback error={error instanceof Error ? error : new Error(String(error))} reset={reset} />,
 })
 function RootDocument({ children }: { children: React.ReactNode }) {
   return <html lang="en" suppressHydrationWarning>
     <head><HeadContent /><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-    <body><MotionConfig reducedMotion="user">{children}</MotionConfig><DevGrab /><Scripts /></body>
+    <body><MotionConfig reducedMotion="user"><ThemeProvider>{children}</ThemeProvider></MotionConfig><DevGrab /><Scripts /></body>
   </html>
 }

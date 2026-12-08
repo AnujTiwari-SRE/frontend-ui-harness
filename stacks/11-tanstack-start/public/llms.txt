@@ -1,0 +1,12 @@
+# RevenueDesk
+
+> Revenue operations for Indian services businesses: invoices, scheduled reminders, reconciliation and audit-ready ledgers.
+
+## Index
+- / — Overview dashboard
+- /dashboard — Revenue dashboard
+- /customers — Customers and invoices
+- /settings — Workspace settings
+- /landing — Product landing page
+
+Note: llms.txt is an optional machine-readable index for AI and coding agents; it is not a search-ranking factor.

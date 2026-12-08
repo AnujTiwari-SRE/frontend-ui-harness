@@ -75,3 +75,56 @@ const revealObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0.1 })
 document.querySelectorAll("[data-motion-reveal]").forEach(el => { if (reducedMotion.matches) el.classList.add("is-visible"); else revealObserver.observe(el) })
 document.querySelectorAll("[data-counter]").forEach(runCounter)
+
+// Public chrome widgets: site drawer, notification bell, file dropzone.
+const siteDrawer = document.getElementById("site-drawer")
+document.getElementById("open-site-drawer")?.addEventListener("click", () => siteDrawer?.showModal())
+document.getElementById("mark-read")?.addEventListener("click", () => {
+  const badge = document.getElementById("bell-badge"); if (badge) badge.remove()
+  document.getElementById("bell-btn")?.setAttribute("aria-label", "Notifications")
+  showToast("All notifications marked as read")
+})
+const dropzone = document.getElementById("dropzone"); const fileInput = document.getElementById("file-input"); const fileList = document.getElementById("file-list")
+const ACCEPTED = [".pdf", ".csv", ".png", ".jpg", ".jpeg"]; const MAX_BYTES = 10 * 1024 * 1024
+function addFiles(list) {
+  Array.from(list).forEach((file) => {
+    const ext = "." + (file.name.split(".").pop() || "").toLowerCase()
+    const card = document.createElement("div"); card.className = "file-card"
+    if (!ACCEPTED.includes(ext) || file.size > MAX_BYTES) {
+      card.innerHTML = ""; const p = document.createElement("p"); p.className = "fname"; p.textContent = file.name + " — " + (!ACCEPTED.includes(ext) ? "only PDF, CSV, PNG or JPG files are accepted." : "file is larger than the 10 MB limit."); card.appendChild(p); fileList.appendChild(card); return
+    }
+    const name = document.createElement("p"); name.className = "fname"; name.textContent = file.name + " · Ready"
+    const remove = document.createElement("button"); remove.className = "btn btn-ghost btn-sm"; remove.type = "button"; remove.textContent = "Remove"; remove.setAttribute("aria-label", "Remove " + file.name)
+    remove.addEventListener("click", () => card.remove())
+    card.appendChild(name); card.appendChild(remove); fileList.appendChild(card)
+  })
+}
+if (dropzone && fileInput) {
+  dropzone.addEventListener("click", () => fileInput.click())
+  dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click() } })
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragging") })
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragging"))
+  dropzone.addEventListener("drop", (e) => { e.preventDefault(); dropzone.classList.remove("dragging"); addFiles(e.dataTransfer.files) })
+  fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = "" })
+}
+
+// v0 patterns: command palette (Ctrl+K / Cmd+K), copy buttons, code tabs, filter pills.
+const palette = document.getElementById("command-palette"); const paletteInput = document.getElementById("palette-input")
+function openPalette() { if (palette && !palette.open) { palette.showModal(); paletteInput?.focus() } }
+document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette?.open ? palette.close() : openPalette() } })
+document.getElementById("open-palette")?.addEventListener("click", openPalette)
+paletteInput?.addEventListener("input", () => {
+  const q = paletteInput.value.toLowerCase()
+  document.querySelectorAll("#palette-list li").forEach((li) => { li.style.display = li.textContent.toLowerCase().includes(q) ? "" : "none" })
+})
+document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(btn.dataset.copy); const old = btn.textContent; btn.textContent = "Copied"; setTimeout(() => { btn.textContent = old }, 1500) } catch { showToast("Copy failed — select and copy manually") }
+}))
+document.querySelectorAll(".seg-btn").forEach((btn) => btn.addEventListener("click", () => {
+  document.querySelectorAll(".seg-btn").forEach((b) => { b.classList.toggle("is-active", b === btn); b.setAttribute("aria-selected", String(b === btn)) })
+  document.querySelectorAll("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== btn.dataset.tab })
+}))
+document.querySelectorAll("[data-filter]").forEach((pill) => pill.addEventListener("click", () => {
+  document.querySelectorAll("[data-filter]").forEach((p) => { const on = p === pill; p.classList.toggle("is-on", on); p.setAttribute("aria-pressed", String(on)) })
+  const note = document.getElementById("filter-note"); if (note) note.textContent = "Showing " + pill.dataset.filter.toLowerCase() + " invoices"
+}))

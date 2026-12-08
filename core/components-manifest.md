@@ -25,6 +25,12 @@ All primitives live in the stack starter under `src/components/ui/` (React/Next)
 | StateViews | `.../StateViews.tsx` | exports Loading, Empty ({onAction}), Error ({onRetry}) — used by every data view |
 
 ## Golden layout & operational components (v5 — 11 core Golden components total)
+
+## Golden v0 interactive & precision components (v9 — 9 more, 38 Golden files per main stack)
+Theme presets live in `core/themes/` (`vercel-mono`, `linear-indigo`) — apply via apply-theme; `new-project --theme <name>` scaffolds with one.
+
+## Golden public chrome, widgets & error states (v8 — 12 more, 29 Golden files per main stack)
+Also in every main stack: `lib/theme.tsx` (ThemeProvider + useTheme: light/dark/system, localStorage, matchMedia listener, .dark + data-theme sync; the FOUC inline script in the HTML head applies the stored theme pre-paint) and `components.json` (shadcn CLI config: new-york style, slate base, cssVariables, per-stack css path and rsc flag, @/ aliases). Rich fixtures live in data.ts (rows, chartSeries, kpis, notifications, siteNav, footerLinkGroups). Public metadata: semantic title + description + OpenGraph, public/robots.txt, public/llms.txt (optional machine-readable index for AI/coding agents, not a ranking factor).
 The 7 above plus ChartCard, MotionPrimitives, FormDialog (RHF + Zod) and DataTable (TanStack Table) in the v4 table below are the component set; these 4 v5 additions own page layout and operational surfaces. Vanilla equivalents: `.page-header`, `.split-workspace` / `.split-main` / `.split-scroll` / `.split-composer` / `.split-inspector`, `.alert-surface` (+ `.warning` / `.destructive` / `.success`), `.activity-timeline` in stack 01 `components.css`.
 
 | Component | File | Contract |
@@ -33,6 +39,27 @@ The 7 above plus ChartCard, MotionPrimitives, FormDialog (RHF + Zod) and DataTab
 | SplitWorkspace | `.../SplitWorkspace.tsx` | props: children (primary pane), inspector? (right rail), composer? (bottom bar). `grid lg:grid-cols-[1fr_360px] min-h-[calc(100vh-3.5rem)]`; primary pane scrolls (`overflow-y-auto p-4 sm:p-6 space-y-6`); composer pinned `data-sticky-composer shrink-0 border-t bg-card p-4`; inspector `border-l bg-surface p-5 space-y-6` full height |
 | AlertSurface | `.../AlertSurface.tsx` | props: variant ("info" \| "warning" \| "destructive" \| "success"), title, children?, actions?. `bg-<variant>-subtle border-<variant>-border text-foreground` + 3px left accent bar + variant icon. NEVER a solid status fill — this component replaces hand-rolled alert boxes and flooded rows |
 | ActivityTimeline | `.../ActivityTimeline.tsx` | props: events: TimelineEvent[] { id, time (string, rendered tabular-nums in the left gutter), category, categoryVariant?, summary, resource? (truncated monospace chip), details? (expandable), severity? ("routine" \| "warning" \| "error"), actionLabel?, onAction? }. Row actions are hover/focus-revealed on routine items and always visible on warning/error items |
+| Kbd | `.../Kbd.tsx` | semantic <kbd> shortcut pill: border bg-surface, mono 11px tabular-nums |
+| CopyButton | `.../CopyButton.tsx` | clipboard copy with 1500ms Copy -> Check feedback, aria-label names the value |
+| CommandPalette | `.../CommandPalette.tsx` | Cmd+K/Ctrl+K CommandDialog launcher (pages + actions, Kbd shortcuts) + CommandTrigger (data-command-trigger search button); mount the palette ONCE per shell — AppShell and PageHeader both ship trigger + palette, so when composing them together keep one palette mount |
+| ResponsiveDialog | `.../ResponsiveDialog.tsx` | useIsMobile switch: Dialog >= 768px, bottom Drawer with safe-area padding < 768px |
+| BentoGrid | `.../BentoGrid.tsx` | BentoGrid (md:grid-cols-6) + BentoCard (span 2/3/4/6, eyebrow, optional tabular-nums metric, interactive preview slot) |
+| FilterBar | `.../FilterBar.tsx` | debounced search Input, Popover facet filters with count Badges, removable pills, Reset; controlled, plugs above DataTable/ListDetailPage |
+| InlineEditableText | `.../InlineEditableText.tsx` | click/Enter to edit, Enter/blur commit, Escape revert, hover-border affordance |
+| CodePreviewCard | `.../CodePreviewCard.tsx` | segmented Preview/Code Tabs, CopyButton, bg-surface code pane with tabular-nums line numbers |
+| PromptComposer | `.../PromptComposer.tsx` | auto-growing prompt Textarea (text-base md:text-sm), attachment slot, mode Badge, suggestion chips, Enter submit / Shift+Enter newline, data-sticky-composer |
+| BrandMark | `.../BrandMark.tsx` | dual-theme brand lockup: lightSrc/darkSrc image pair (each shown only in its theme) or the built-in token-coloured vector mark + wordmark |
+| SiteHeader | `.../SiteHeader.tsx` | sticky public top bar (h-16, bg-background/85 backdrop-blur): BrandMark, active nav (siteNav from data), mobile Sheet drawer, theme toggle (useTheme), Sign in + Start free CTAs |
+| SiteFooter | `.../SiteFooter.tsx` | multi-column footer on bg-surface: BrandMark, footerLinkGroups from data, StatusWidget slot (children override), legal row |
+| ProseLayout | `.../ProseLayout.tsx` | legal/docs shell: eyebrow Badge, fluid H1 (--text-h1), tabular-nums updated date, sticky desktop TOC, max-w-prose reading column; composes SiteHeader/SiteFooter |
+| NotificationBell | `.../NotificationBell.tsx` | Popover notification center: unread Badge, ScrollArea feed from data.notifications, tabular-nums relative times, Mark all as read |
+| FileDropzone | `.../FileDropzone.tsx` | keyboard-accessible drag-drop uploader: extension + 10 MB validation, AlertSurface errors, per-file Progress, removable preview cards |
+| HoldingState | `.../HoldingState.tsx` | centered holding screen (verification/waitlist/pending): icon disc, title, description, CTA slot |
+| StatusWidget | `.../StatusWidget.tsx` | rounded-full operational status pill: operational/degraded/outage/maintenance dot + label + optional tabular-nums latency |
+| HeroIllustration | `.../HeroIllustration.tsx` | theme-adaptive geometric SVG (data-illustration), colours strictly var(--primary/--primary-subtle/--card/--border/--chart-1..3) |
+| RouteErrorBoundary | `.../RouteErrorBoundary.tsx` | class error boundary + RouteErrorFallback (AlertSurface + real message + retry). Next: app/error.tsx renders the fallback; TanStack: root errorComponent |
+| NotFoundState | `.../NotFoundState.tsx` | branded 404 on HoldingState (SearchX icon, Back to overview). Next: app/not-found.tsx; TanStack: root notFoundComponent |
+| ForbiddenState | `.../ForbiddenState.tsx` | branded 403 on HoldingState (ShieldAlert icon, access explanation, Back to overview) |
 
 ## Vanilla HTML/CSS/JS equivalents
 `.btn .btn-primary .btn-secondary .btn-ghost`, `.card`, `.input`, `.badge .badge-success .badge-warning .badge-destructive`, `.table`, `.dialog`, `.skeleton`, sections in `index.html`: `#app-shell #metric-grid #data-table #form-dialog #state-views`. Icons: `<svg class="icon"><use href="icons.svg#arrow-right"/></svg>` from the local sprite only.

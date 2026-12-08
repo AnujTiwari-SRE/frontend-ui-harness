@@ -16,7 +16,10 @@ import { LandingPage } from "./components/golden/LandingPage"
 import { AuthFlow } from "./components/golden/AuthFlow"
 import { ListDetailPage } from "./components/golden/ListDetailPage"
 import { OnboardingWizard } from "./components/golden/OnboardingWizard"
-export default function App() {
+import { RouteErrorBoundary } from "./components/golden/RouteErrorBoundary"
+import { NotFoundState } from "./components/golden/NotFoundState"
+export default function App() { return <RouteErrorBoundary><RoutedApp /></RouteErrorBoundary> }
+function RoutedApp() {
   const path = window.location.pathname
   if (path.startsWith("/dashboard")) return <DashboardPage />
   if (path.startsWith("/settings")) return <SettingsPage />
@@ -24,6 +27,8 @@ export default function App() {
   if (path.startsWith("/auth")) return <AuthFlow />
   if (path.startsWith("/customers")) return <ListDetailPage />
   if (path.startsWith("/onboarding")) return <OnboardingWizard />
+  const known = ["/", "/dashboard", "/settings", "/landing", "/auth", "/customers", "/onboarding"]
+  if (!known.some((k) => path === k || path.startsWith(k + "/"))) return <NotFoundState />
   const [status, setStatus] = React.useState<Status>("ready"); const [dialog, setDialog] = React.useState(false)
   return <AppShell title="Revenue operations">
     <MotionStagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><section className="contents" aria-label="Key metrics">

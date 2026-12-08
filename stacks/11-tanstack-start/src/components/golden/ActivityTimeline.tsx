@@ -40,7 +40,7 @@ function TimelineRow({ event }: { event: TimelineEvent }) {
             <Button size="sm" variant="outline" onClick={event.onAction} className={urgent ? "" : "opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"}>{event.actionLabel}</Button>
           ) : null}
         </div>
-        {event.resource ? <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{event.resource}</p> : null}
+        {event.resource ? <p className="mt-1 min-w-0 truncate font-mono text-xs text-muted-foreground">{event.resource}</p> : null}
         {event.details ? (
           <div className="mt-2">
             <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground">

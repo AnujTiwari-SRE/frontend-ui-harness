@@ -53,4 +53,55 @@
   </form>
 </dialog>
 <script type="module" src="app.js"></script>
+
+<!-- Public chrome & SaaS widgets (parity with the React starters' Golden components) -->
+<div class="public-demo">
+  <header class="site-header"><a class="brand-mark" href="#"><span class="brand-tile" aria-hidden="true">R</span><span class="brand-name">RevenueDesk</span></a>
+    <nav class="site-nav" aria-label="Product"><a href="#product" aria-current="page">Product</a><a href="#pricing">Pricing</a><a href="#customers">Customers</a></nav>
+    <div class="site-actions"><button class="btn btn-ghost btn-icon" id="bell-btn" type="button" popovertarget="notif-panel" aria-label="Notifications, 3 unread"><svg class="icon" aria-hidden="true"><use href="icons.svg#bell"/></svg><span class="bell-badge" id="bell-badge">3</span></button>
+      <div class="popover-menu notif-panel" id="notif-panel" popover role="menu" aria-label="Notifications"><p class="menu-label">Notifications</p><ul class="notif-list"><li><strong>Payment failed for Fern and Co</strong><span>Invoice INV-2039 — card declined. <time class="tnum">12 min ago</time></span></li><li><strong>NorthPeak upgraded to Scale</strong><span>Prorated charge applies next cycle. <time class="tnum">1 hr ago</time></span></li><li><strong>Payout on its way</strong><span>Rs. 2,84,300 arrives by Thursday. <time class="tnum">3 hrs ago</time></span></li></ul><button class="btn btn-ghost btn-sm" id="mark-read" type="button">Mark all as read</button></div>
+      <button class="btn btn-ghost menu-btn" id="open-site-drawer" type="button" aria-haspopup="dialog">Menu</button>
+      <button class="btn btn-ghost" type="button">Sign in</button><button class="btn btn-primary" type="button">Start free</button></div></header>
+  <dialog class="dialog drawer" id="site-drawer" aria-label="Site menu"><p class="brand-name">RevenueDesk</p><nav class="nav" aria-label="Site"><a href="#product" aria-current="page" class="nav-active">Product</a><a href="#pricing" class="nav-link">Pricing</a><a href="#customers" class="nav-link">Customers</a></nav><form method="dialog"><button class="btn btn-outline" value="cancel">Close menu</button></form></dialog>
+  <section class="hero"><div><p class="eyebrow">Built for Indian services businesses</p><h2 class="hero-title">Billing that closes the month before the month closes you</h2><p class="muted">RevenueDesk runs invoices, reminders and reconciliation, so month-end finishes in an afternoon.</p></div>
+    <svg data-illustration="true" viewBox="0 0 480 360" role="img" aria-label="Illustration of a revenue dashboard with rising bars and a reconciled ledger" class="hero-illus"><rect x="24" y="24" width="432" height="312" rx="16" class="illus-card"/><rect x="52" y="176" width="64" height="120" rx="8" class="illus-chart1"/><rect x="132" y="152" width="64" height="144" rx="8" class="illus-chart2"/><rect x="212" y="120" width="64" height="176" rx="8" class="illus-primary"/><rect x="308" y="96" width="124" height="88" rx="12" class="illus-subtle"/><path d="M328 152 l20 20 l36 -40" fill="none" class="illus-check" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></section>
+  <section class="prose-wrap"><p class="eyebrow">Legal</p><h2>Privacy, in plain language</h2><p class="muted">Last updated <span class="tnum">2 December 2026</span></p>
+    <div class="prose"><p>We store the invoices, customers and payment records you create, and nothing else. Records stay in your workspace region, are encrypted in transit and at rest, and are never sold or used to train models.</p><p>You can export or delete everything at any time from Settings. Deletion is permanent within 30 days, including backups.</p></div></section>
+  <section class="upload-wrap"><h2>Import invoices</h2>
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload files: press Enter to browse, or drop files here"><p class="dz-title">Drop files here, or press Enter to browse</p><p class="muted">PDF, CSV, PNG or JPG, up to 10 MB each</p><input type="file" id="file-input" class="sr-only" multiple accept=".pdf,.csv,.png,.jpg,.jpeg" aria-label="Choose files to upload"></div>
+    <div id="file-list" class="file-list" aria-live="polite"></div></section>
+  <section class="holding card"><span class="holding-disc" aria-hidden="true"><svg class="icon"><use href="icons.svg#clock"/></svg></span><h2>Verification in progress</h2><p class="muted">We are checking the documents for Bloom Studio. This usually takes one working day — we will email Aria Mehta the moment it clears.</p></section>
+  <footer class="site-footer"><div class="foot-grid"><div><span class="brand-mark"><span class="brand-tile" aria-hidden="true">R</span><span class="brand-name">RevenueDesk</span></span><p class="muted">Revenue operations for Indian services businesses.</p><span class="status-widget" role="status"><span class="status-dot"></span>All systems operational <span class="tnum">182 ms</span></span></div>
+    <nav aria-label="Product links"><p class="foot-head">Product</p><ul><li>Overview</li><li>Pricing</li><li>Changelog</li></ul></nav>
+    <nav aria-label="Company links"><p class="foot-head">Company</p><ul><li>About</li><li>Careers</li><li>Contact</li></ul></nav>
+    <nav aria-label="Legal links"><p class="foot-head">Legal</p><ul><li>Privacy</li><li>Terms</li><li>Security</li></ul></nav></div>
+    <p class="foot-legal muted">© 2026 Ciago Technologies. All rights reserved.</p></footer>
+
+  <section class="bento-wrap"><p class="eyebrow">v0 patterns</p><h2>Interactive proof, not text walls</h2>
+    <div class="bento">
+      <article class="bento-card span4"><p class="eyebrow">Command-first</p><h3>Every workspace opens with a keystroke</h3><p class="muted">Press <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">K</kbd> anywhere in this demo to open the command palette.</p><p><button class="btn btn-outline btn-sm" id="open-palette" data-command-trigger type="button">Search... <kbd class="kbd">Ctrl K</kbd></button></p></article>
+      <article class="bento-card span2"><p class="eyebrow">Workspace ID</p><h3 class="tnum">ws_9f31ciago</h3><p class="muted">Copy it into a support ticket or a CLI flag.</p><p><button class="btn btn-ghost btn-sm" id="copy-id" data-copy="ws_9f31ciago" type="button">Copy ID</button></p></article>
+      <article class="bento-card span2"><p class="eyebrow">Recovered</p><p class="bento-metric tnum">Rs. 2.1 crore</p><p class="muted">Recovered by scheduled reminders this year.</p></article>
+      <article class="bento-card span4"><p class="eyebrow">Code preview</p>
+        <div class="codecard"><div class="codecard-bar"><div class="seg" role="tablist" aria-label="Preview or code"><button class="seg-btn is-active" data-tab="preview" role="tab" aria-selected="true" type="button">Preview</button><button class="seg-btn" data-tab="code" role="tab" aria-selected="false" type="button">Code</button></div><button class="btn btn-ghost btn-sm" data-copy="localci run --verify" type="button">Copy</button></div>
+        <div class="codepane" data-pane="preview"><p class="muted">A live mini-preview of the verification run: 42 checks, 0 failures, 3.5 hours saved this close.</p></div>
+        <div class="codepane code-bg" data-pane="code" hidden><pre><code><span class="ln tnum">1</span> localci run --verify
+<span class="ln tnum">2</span> localci review --pre-push</code></pre></div></div></article>
+    </div>
+    <div class="filterbar" role="group" aria-label="Invoice filters"><span class="muted">Filter invoices:</span>
+      <button class="pill is-on" data-filter="Paid" type="button" aria-pressed="true">Paid</button>
+      <button class="pill" data-filter="Pending" type="button" aria-pressed="false">Pending</button>
+      <button class="pill" data-filter="Failed" type="button" aria-pressed="false">Failed</button>
+      <span class="muted" id="filter-note">Showing paid invoices</span></div>
+  </section>
+  <dialog class="dialog palette" id="command-palette" aria-label="Command palette">
+    <div class="palette-box"><input class="input palette-input" id="palette-input" type="text" placeholder="Search pages and actions..." aria-label="Search pages and actions">
+    <ul class="palette-list" id="palette-list">
+      <li><button type="button" data-href="/">Overview dashboard <kbd class="kbd">G O</kbd></button></li>
+      <li><button type="button" data-href="/customers">Customers and invoices <kbd class="kbd">G C</kbd></button></li>
+      <li><button type="button" data-href="/settings">Workspace settings <kbd class="kbd">G S</kbd></button></li>
+      <li><button type="button" data-href="/dashboard">Run verification on this workspace <kbd class="kbd">R V</kbd></button></li>
+    </ul><p class="muted palette-hint">Esc to close</p></div>
+  </dialog>
+</div>
 </body></html>

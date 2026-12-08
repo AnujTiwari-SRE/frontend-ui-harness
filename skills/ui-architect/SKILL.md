@@ -33,3 +33,12 @@ Match the task to the closest existing pattern before inventing structure:
 
 ## Blueprint output (<= 20 lines)
 Archetype · shell · mode · primary CTA (the one 2% moment) · surface ladder per region · type steps · spacing plan · components reused (exact names) · states required · explicit NOT-this list.
+
+## v7 craft planning (DESIGN.md: Optical Typography / Fluid Responsiveness / High-Craft)
+- Set type from the fluid tokens: display `text-[length:var(--text-display)] tracking-[-0.03em] leading-[1.08]`, H1 `--text-h1` / -0.02em / 1.15, H2 `--text-h2` / -0.015em / 1.25, card titles `text-sm font-semibold tracking-[-0.01em]`; micro-labels `text-[11px] uppercase tracking-[0.06em]`. Weights: medium/semibold only — bold is hero-marketing only.
+- Plan responsiveness in dvh and containers, not vh and breakpoints alone: shells `min-h-dvh`, sticky mobile bars get safe-area padding, workspace panes are `@container` with `@sm:`/`@md:` reflow inside adaptive cards; page bands use `var(--space-section)`.
+- Specify the craft details in the blueprint: concentric radii (xl shell -> lg inner), icon sizes per text size, the empty-state trio (icon disc + title/description + one CTA) and geometry-matched skeletons for every loading state.
+
+## v9 Lovable + v0 combined system (DESIGN.md: v0 Precision & Anti-Slop Rules)
+- Two design languages, one token system: Lovable patterns (theme presets from `core/themes/` — vercel-mono, linear-indigo; SiteHeader/SiteFooter, ProseLayout, HoldingState, FileDropzone, HeroIllustration) for public/product surfaces, v0 patterns (BentoGrid with interactive previews, CommandPalette, ResponsiveDialog, FilterBar, CopyButton, CodePreviewCard, PromptComposer) for workspace density and marketing proof. Pick per surface; never mix palettes — presets swap tokens, not components.
+- Blueprint must name: the ⌘K trigger location, which overlays are ResponsiveDialog, the bento proof for marketing sections, and the anti-slop copy check (domain names/metrics only — no Doe/Acme/Lorem, no purple-cyan gradients).

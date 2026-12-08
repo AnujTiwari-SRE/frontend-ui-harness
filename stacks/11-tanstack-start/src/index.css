@@ -22,6 +22,8 @@
   --color-border:var(--border); --color-border-strong:var(--border-strong); --color-input:var(--input); --color-ring:var(--ring);
   --radius-sm:var(--radius-sm); --radius-md:var(--radius-md); --radius-lg:var(--radius-lg); --radius-xl:var(--radius-xl);
   --font-sans:var(--font-sans); --font-mono:var(--font-mono);
+  --text-display:var(--text-display); --text-h1:var(--text-h1); --text-h2:var(--text-h2);
+  --spacing-section:var(--space-section);
   --color-chart-1:var(--chart-1); --color-chart-2:var(--chart-2); --color-chart-3:var(--chart-3); --color-chart-4:var(--chart-4); --color-chart-5:var(--chart-5);
   --shadow-sm:var(--shadow-sm); --shadow-md:var(--shadow-md); --shadow-lg:var(--shadow-lg);
 }

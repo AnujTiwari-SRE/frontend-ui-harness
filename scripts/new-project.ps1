@@ -5,7 +5,8 @@ param(
   [Parameter(Mandatory = $true)][string]$Stack,
   [Parameter(Mandatory = $true)][string]$Dir,
   [string]$Name = "lovable-harness-app",
-  [string]$Agent = "auto"
+  [string]$Agent = "auto",
+  [string]$Theme = ""
 )
 $ErrorActionPreference = "Stop"
 $Kit = Split-Path $PSScriptRoot -Parent
@@ -32,7 +33,9 @@ New-Item -ItemType Directory -Force -Path (Join-Path $Dir ".claude/agents"), (Jo
 & (Get-Process -Id $PID).Path -ExecutionPolicy Bypass -File (Join-Path $Kit "scripts/install-kit.ps1") -Dir $Dir -Agent $Agent
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Copy-Item (Join-Path $Kit "configs/agents/*") (Join-Path $Dir ".claude/agents") -Recurse -Force
-foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1")) {
+New-Item -ItemType Directory -Force (Join-Path $Dir "themes") | Out-Null
+Copy-Item (Join-Path $Kit "core/themes/*.css") (Join-Path $Dir "themes") -Force
+foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1")) {
   Copy-Item (Join-Path $Kit "scripts/$s") (Join-Path $Dir "scripts/$s") -Force
 }
 foreach ($p in @("architect-prompt.md", "builder-prompt.md", "review-prompt.md")) {
@@ -53,6 +56,8 @@ if (Test-Path $pkg) { (Get-Content -Raw $pkg) -replace "lovable-harness-app", $N
 if ($Stack -ne "html" -and (Test-Path $pkg) -and (Get-Command bun -ErrorAction SilentlyContinue)) {
   Push-Location $Dir; bun install; Pop-Location
 }
+# Brand theme: apply-theme rewrites the primary tokens (default indigo = shipped tokens).
+& (Get-Process -Id $PID).Path -ExecutionPolicy Bypass -File (Join-Path $Dir "scripts/apply-theme.ps1") -Theme $(if ($Theme) { $Theme } elseif ($env:THEME) { $env:THEME } else { "indigo" }) -Dir $Dir
 & (Get-Process -Id $PID).Path -ExecutionPolicy Bypass -File (Join-Path $Dir "scripts/lint-ui.ps1") -Target $Dir
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Output ""

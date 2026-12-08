@@ -22,7 +22,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [] }
 let failures = 0
 const browser = await chromium.launch()
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
@@ -30,6 +30,7 @@ for (const route of routes) {
   for (const [vname, w, h] of [['desktop', 1440, 900], ['mobile', 390, 844]]) {
     for (const theme of ['light', 'dark']) {
       const page = await browser.newPage({ viewport: { width: w, height: h } })
+      await page.addInitScript(() => { window.__cls = 0; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (!e.hadRecentInput) window.__cls += e.value } }).observe({ type: 'layout-shift', buffered: true }) } catch {} })
       const errs = []
       page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()) })
       page.on('pageerror', e => errs.push('pageerror: ' + e.message))
@@ -64,7 +65,7 @@ for (const route of routes) {
       const spatial = await page.evaluate(() => {
         const issues = []
         const desc = (el) => el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal === undefined ? el.className : '').split(' ').filter(Boolean).slice(0, 3).join('.')
-        const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' }
+        const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0' && cs.pointerEvents !== 'none' }
         const effPad = (el) => { const cs = getComputedStyle(el); let pt = parseFloat(cs.paddingTop) || 0, pl = parseFloat(cs.paddingLeft) || 0; if (pt === 0 && pl === 0) { const child = el.querySelector(':scope > *'); if (child) { const c = getComputedStyle(child); pt = parseFloat(c.paddingTop) || 0; pl = parseFloat(c.paddingLeft) || 0 } } return [pt, pl] }
         const cardSet = new Set([...document.querySelectorAll('[data-card], [class*="card"]')].filter(vis))
         // 1. Card padding audit (16px target, 14px floor)
@@ -97,6 +98,42 @@ for (const route of routes) {
       })
       report.spatialChecks.push({ route, viewport: vname, theme, issues: spatial })
       checks.push(...spatial)
+      // v7 craft audits: wrap/clipping (all viewports), tap targets + input zoom (mobile), CLS budget
+      const craft = await page.evaluate((isMobile) => {
+        const issues = []
+        const desc = (el) => el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal === undefined ? el.className : '').split(' ').filter(Boolean).slice(0, 3).join('.')
+        const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' }
+        // Orphan / broken wrap & clipping: headings and buttons wrap to at most 3 lines, never clip
+        document.querySelectorAll('h1, h2, h3, button').forEach((el) => {
+          if (!vis(el)) return
+          const cs = getComputedStyle(el)
+          if (cs.textOverflow !== 'ellipsis' && cs.whiteSpace !== 'nowrap' && el.scrollWidth > el.clientWidth + 2) issues.push('text clipping (scrollWidth > clientWidth): ' + desc(el))
+          const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25
+          const lines = Math.round(el.scrollHeight / lh)
+          if (lines > 3) issues.push('text wraps to ' + lines + ' lines (> 3): ' + desc(el))
+        })
+        let tap = null, fonts = null
+        if (isMobile) {
+          tap = []
+          document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]').forEach((el) => {
+            if (!vis(el)) return
+            if (el.getAttribute('aria-hidden') === 'true') return // hidden form mirrors (e.g. Radix BubbleSelect) are not tap targets
+            if (el.tagName === 'A' && el.closest('p')) return // inline prose links are exempt
+            const r = el.getBoundingClientRect()
+            if (r.width < 36 || r.height < 36) tap.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height))
+          })
+          if (tap.length) issues.push('tap targets < 36px: ' + tap.slice(0, 5).join('; '))
+          fonts = []
+          document.querySelectorAll('input, textarea, select').forEach((el) => { if (!vis(el)) return; const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 16) fonts.push(desc(el) + ' ' + fs + 'px') })
+          if (fonts.length) issues.push('mobile input font-size < 16px (iOS focus-zoom): ' + fonts.slice(0, 5).join('; '))
+        }
+        return { issues: issues.slice(0, 12), tap, fonts }
+      }, vname === 'mobile')
+      if (craft.tap) report.tapTargets.push({ route, viewport: vname, theme, undersized: craft.tap })
+      if (craft.fonts) report.mobileInputFontSize.push({ route, viewport: vname, theme, undersized: craft.fonts })
+      checks.push(...craft.issues)
+      const clsLoad = await page.evaluate(() => window.__cls || 0)
+      report.cls.push({ route, viewport: vname, theme, cls: Math.round(clsLoad * 1000) / 1000 })
       // Interactive smoke tests run once per route on desktop/light to avoid repetition side effects
       const interactive = []
       if (vname === 'desktop' && theme === 'light') {
@@ -120,6 +157,31 @@ for (const route of routes) {
           if (errs.length > errCount) interactive.push('console errors during dialog smoke test')
         }
       }
+      // v9 anti-slop copy scan (overview route) + command palette keyboard/overlay check
+      if (route === '/') {
+        const slop = await page.evaluate(() => { const text = (document.body.innerText || '').toLowerCase(); return ['lorem ipsum', 'john doe', 'jane doe', 'acme inc', 'acme corp'].filter((s) => text.includes(s)) })
+        report.antiSlopCopy.push({ route, found: slop })
+        if (slop.length) interactive.push('anti-slop copy found in rendered text: ' + slop.join(', '))
+      }
+      const cmdTriggerCount = await page.locator('[data-command-trigger]').count()
+      if (cmdTriggerCount > 0) {
+        await page.keyboard.press('Control+k')
+        await page.waitForTimeout(350)
+        const dlgCount = await page.locator('[role="dialog"]:visible').count()
+        const cmdOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+        let cmdClosed = false
+        if (dlgCount > 0) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); cmdClosed = (await page.locator('[role="dialog"]:visible').count()) === 0 }
+        report.commandPalette.push({ route, viewport: vname, theme, trigger: true, opened: dlgCount > 0, overflow: cmdOverflow, closed: cmdClosed })
+        if (!dlgCount) interactive.push('command palette did not open on Ctrl+K')
+        if (cmdOverflow) interactive.push('command palette caused horizontal overflow')
+        if (dlgCount > 0 && !cmdClosed) interactive.push('command palette did not close on Escape')
+      } else {
+        report.commandPalette.push({ route, viewport: vname, theme, trigger: false })
+      }
+      // Final CLS read after the interactive theme-toggle test, so toggle-induced shift counts too
+      const clsFinal = await page.evaluate(() => window.__cls || 0)
+      const clsEntry = report.cls[report.cls.length - 1]; if (clsEntry) clsEntry.cls = Math.round(clsFinal * 1000) / 1000
+      if (clsFinal > 0.1) checks.push('CLS ' + clsFinal.toFixed(3) + ' > 0.1 budget')
       const all = [...errs, ...checks, ...interactive]
       const slug = (route === '/' ? 'home' : route.replace(/\//g, '_')) + '-' + vname + '-' + theme
       const shot = '.verify-artifacts/' + slug + '.png'
