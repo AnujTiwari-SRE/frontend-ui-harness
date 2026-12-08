@@ -128,3 +128,7 @@ Mirrors: GitLab `ciago-technologies-group/frontend-ui-harness` (public) and Bitb
 ### Windows notes
 
 Every `.sh` script has a PowerShell twin with the same name, flags, and exit codes: `lint-ui.ps1` (0 pass, 1 violations, 2 with `-Blocking`), `new-project.ps1`, `install-kit.ps1`, `stop-gate.ps1`, plus `lint-ui.bat` for tools that only run .bat files. Entry files on Windows are always copies, never symlinks (symlinks need admin rights). If PowerShell blocks scripts, run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+## License
+
+Licensed under the Apache License, Version 2.0 — see [LICENSE](LICENSE). Copyright 2026 Anuj Kumar Tiwari (Ciago Technologies).
