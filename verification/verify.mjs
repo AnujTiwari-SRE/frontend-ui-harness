@@ -22,7 +22,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [] }
 let failures = 0
 const browser = await chromium.launch()
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
@@ -178,6 +178,19 @@ for (const route of routes) {
       } else {
         report.commandPalette.push({ route, viewport: vname, theme, trigger: false })
       }
+      // v10 craft gates (Blueprints 00/32): dark canvas must not be chalky; h2 must outrank body text
+      const bpGate = await page.evaluate(() => {
+        const out = { darkL: null, h2Max: 0, bodySize: 0 }
+        const bg = getComputedStyle(document.body).backgroundColor || ''
+        const m = bg.match(/oklch\(\s*([0-9.]+)/)
+        if (m) out.darkL = parseFloat(m[1])
+        out.bodySize = parseFloat(getComputedStyle(document.body).fontSize) || 0
+        document.querySelectorAll('h2').forEach((h) => { const r = h.getBoundingClientRect(); if (r.width > 0 && r.height > 0) out.h2Max = Math.max(out.h2Max, parseFloat(getComputedStyle(h).fontSize) || 0) })
+        return out
+      })
+      report.craftHierarchy.push({ route, viewport: vname, theme, ...bpGate })
+      if (theme === 'dark' && bpGate.darkL !== null && bpGate.darkL > 0.165) checks.push('dark canvas too chalky: body background L ' + bpGate.darkL + ' > 0.165 (Blueprint 00 ladder)')
+      if (bpGate.h2Max > 0 && bpGate.bodySize > 0 && bpGate.h2Max <= bpGate.bodySize) checks.push('flat heading hierarchy: largest h2 ' + bpGate.h2Max + 'px <= body ' + bpGate.bodySize + 'px (Blueprint 00)')
       // Final CLS read after the interactive theme-toggle test, so toggle-induced shift counts too
       const clsFinal = await page.evaluate(() => window.__cls || 0)
       const clsEntry = report.cls[report.cls.length - 1]; if (clsEntry) clsEntry.cls = Math.round(clsFinal * 1000) / 1000
