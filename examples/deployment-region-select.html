@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Deployment Region — Accessible Select Showcase</title>
+
+  <!-- Zero-FOUC Theme Initialization (Light Mode Default) -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('harness-select-theme');
+        if (saved === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans (Display), Inter (Sans), JetBrains Mono (Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            background: 'var(--background)',
+            surface: 'var(--surface)',
+            card: 'var(--card)',
+            elevated: 'var(--elevated)',
+            foreground: 'var(--foreground)',
+            'muted-foreground': 'var(--muted-foreground)',
+            border: 'var(--border)',
+            'border-strong': 'var(--border-strong)',
+            primary: {
+              DEFAULT: 'var(--primary)',
+              foreground: 'var(--primary-foreground)',
+              subtle: 'var(--primary-subtle)',
+              border: 'var(--primary-border)',
+            },
+            success: {
+              DEFAULT: 'var(--success)',
+              subtle: 'var(--success-subtle)',
+              border: 'var(--success-border)',
+            },
+            warning: {
+              DEFAULT: 'var(--warning)',
+              subtle: 'var(--warning-subtle)',
+              border: 'var(--warning-border)',
+            },
+            destructive: {
+              DEFAULT: 'var(--destructive)',
+              subtle: 'var(--destructive-subtle)',
+              border: 'var(--destructive-border)',
+            },
+            ring: 'var(--ring)',
+          },
+          borderRadius: {
+            DEFAULT: 'var(--radius)',
+            lg: 'var(--radius-lg)',
+            xl: 'var(--radius-xl)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       PRECISION-SLATE OKLCH TOKENS (90 / 8 / 2 COLOR BUDGET)
+       ========================================================================= */
+    :root {
+      /* 4-tier neutral surface ladder — Light Mode (Default) */
+      --background: oklch(0.985 0.003 250);
+      --surface: oklch(0.965 0.004 250);
+      --card: oklch(1 0 0);
+      --elevated: oklch(0.955 0.005 250);
+      --foreground: oklch(0.16 0.015 255);
+      --muted-foreground: oklch(0.47 0.014 255);
+      --border: oklch(0.90 0.006 250);
+      --border-strong: oklch(0.81 0.009 250);
+
+      /* Primary accent (2% budget) */
+      --primary: oklch(0.54 0.19 258);
+      --primary-foreground: oklch(0.99 0 0);
+      --primary-subtle: oklch(0.54 0.19 258 / 0.10);
+      --primary-border: oklch(0.54 0.19 258 / 0.28);
+      --ring: oklch(0.54 0.19 258 / 0.35);
+
+      /* Subtle semantic status tokens */
+      --success: oklch(0.52 0.15 152);
+      --success-subtle: oklch(0.52 0.15 152 / 0.10);
+      --success-border: oklch(0.52 0.15 152 / 0.28);
+
+      --warning: oklch(0.62 0.16 70);
+      --warning-subtle: oklch(0.62 0.16 70 / 0.11);
+      --warning-border: oklch(0.62 0.16 70 / 0.30);
+
+      --destructive: oklch(0.55 0.20 25);
+      --destructive-subtle: oklch(0.55 0.20 25 / 0.10);
+      --destructive-border: oklch(0.55 0.20 25 / 0.32);
+
+      /* Concentric geometry & motion tokens */
+      --radius: 0.5rem;      /* 8px */
+      --radius-lg: 0.5rem;   /* 8px — inner options */
+      --radius-xl: 0.75rem;  /* 12px — outer popover & card */
+      --duration-fast: 150ms;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+      /* Surface elevation */
+      --card-shadow: 0 1px 2px 0 oklch(0.16 0.015 255 / 0.05), 0 8px 24px -8px oklch(0.16 0.015 255 / 0.07);
+      --popover-shadow: 0 4px 16px -4px oklch(0.16 0.015 255 / 0.12), 0 1px 3px 0 oklch(0.16 0.015 255 / 0.06);
+    }
+
+    .dark {
+      /* 4-tier neutral surface ladder — Dark Mode */
+      --background: oklch(0.13 0.012 255);
+      --surface: oklch(0.16 0.014 255);
+      --card: oklch(0.19 0.015 255);
+      --elevated: oklch(0.24 0.016 255);
+      --foreground: oklch(0.96 0.005 250);
+      --muted-foreground: oklch(0.67 0.012 250);
+      --border: oklch(0.27 0.015 255);
+      --border-strong: oklch(0.36 0.018 255);
+
+      /* Primary accent (2% budget) */
+      --primary: oklch(0.66 0.17 255);
+      --primary-foreground: oklch(0.13 0.012 255);
+      --primary-subtle: oklch(0.66 0.17 255 / 0.14);
+      --primary-border: oklch(0.66 0.17 255 / 0.34);
+      --ring: oklch(0.66 0.17 255 / 0.40);
+
+      /* Subtle semantic status tokens */
+      --success: oklch(0.72 0.15 152);
+      --success-subtle: oklch(0.72 0.15 152 / 0.12);
+      --success-border: oklch(0.72 0.15 152 / 0.30);
+
+      --warning: oklch(0.78 0.15 72);
+      --warning-subtle: oklch(0.78 0.15 72 / 0.12);
+      --warning-border: oklch(0.78 0.15 72 / 0.32);
+
+      --destructive: oklch(0.68 0.19 25);
+      --destructive-subtle: oklch(0.68 0.19 25 / 0.13);
+      --destructive-border: oklch(0.68 0.19 25 / 0.34);
+
+      /* Dark mode top-edge light catch */
+      --card-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.06), 0 12px 32px -12px oklch(0.05 0.01 255 / 0.55);
+      --popover-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.06), 0 12px 28px -6px oklch(0.04 0.01 255 / 0.65);
+    }
+
+    /* =========================================================================
+       OPTICAL TYPOGRAPHY & ERGONOMICS
+       ========================================================================= */
+    html, body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3 {
+      font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+      text-wrap: balance;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    ::selection {
+      background-color: var(--primary-subtle);
+      color: var(--foreground);
+    }
+
+    .card-surface {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
+    }
+
+    .focus-ring:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .trigger-focus:focus-visible {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+
+    .trigger-error-focus:focus-visible {
+      outline: none;
+      border-color: var(--destructive);
+      box-shadow: 0 0 0 3px var(--destructive-subtle);
+    }
+
+    /* =========================================================================
+       GPU-ONLY POPOVER & CHEVRON ANIMATIONS (NO transition: all)
+       ========================================================================= */
+    .select-chevron {
+      transition: transform var(--duration-fast) var(--ease-out);
+    }
+
+    .select-trigger[aria-expanded="true"] .select-chevron {
+      transform: rotate(180deg);
+    }
+
+    .select-popover {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--popover-shadow);
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+      pointer-events: none;
+      transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+    }
+
+    .select-popover[data-placement="top"] {
+      transform: translateY(4px) scale(0.985);
+    }
+
+    .select-popover[data-open="true"] {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    @keyframes shimmerFade {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+
+    .skeleton-pulse {
+      animation: shimmerFade 1.5s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-dvh bg-background text-foreground">
+
+  <!-- Centered Responsive Container -->
+  <main class="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col justify-center p-4 sm:p-6 lg:p-8">
+
+    <!-- Minimal Page Header -->
+    <header class="mb-5 flex items-center justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <h1 class="min-w-0 truncate font-display text-xl font-semibold tracking-[-0.02em] leading-[1.15] text-foreground">
+          Deployment Region
+        </h1>
+        <span class="shrink-0 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+          Accessible Select
+        </span>
+      </div>
+
+      <!-- Light / Dark Theme Toggle -->
+      <button
+        id="theme-toggle"
+        type="button"
+        aria-label="Toggle color theme"
+        class="focus-ring flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors duration-150 hover:border-border-strong hover:text-foreground md:size-9"
+      >
+        <svg id="icon-sun" class="hidden size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+        <svg id="icon-moon" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Component Showcase Card -->
+    <section class="card-surface rounded-xl p-6 space-y-6" aria-label="Deployment Region Selector">
+
+      <!-- 1. Concentric Segmented State Preview Switcher -->
+      <div class="space-y-2">
+        <span class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+          State Preview
+        </span>
+        <div
+          role="tablist"
+          aria-label="Component state preview"
+          class="grid grid-cols-5 gap-1 rounded-xl border border-border bg-surface p-1.5"
+        >
+          <button type="button" role="tab" data-state="live" aria-selected="true" class="state-tab focus-ring h-9 rounded-lg bg-card px-2 text-xs font-medium text-foreground shadow-xs transition-colors duration-150 md:h-8">Live</button>
+          <button type="button" role="tab" data-state="loading" aria-selected="false" class="state-tab focus-ring h-9 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground md:h-8">Loading</button>
+          <button type="button" role="tab" data-state="empty" aria-selected="false" class="state-tab focus-ring h-9 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground md:h-8">Empty</button>
+          <button type="button" role="tab" data-state="error" aria-selected="false" class="state-tab focus-ring h-9 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground md:h-8">Error</button>
+          <button type="button" role="tab" data-state="disabled" aria-selected="false" class="state-tab focus-ring h-9 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground md:h-8">Disabled</button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           STATE 1: LIVE INTERACTIVE DROPDOWN
+           ===================================================================== -->
+      <div id="panel-live" class="space-y-4">
+        <div class="relative space-y-2" id="select-root">
+          <div class="flex items-center justify-between gap-2">
+            <label id="region-label" for="region-trigger" class="text-xs font-medium text-foreground">
+              Primary cluster region
+            </label>
+            <span class="font-mono text-[11px] text-muted-foreground tabular-nums">6 regions</span>
+          </div>
+
+          <!-- Accessible Combobox Trigger (min-h-11 mobile / h-10 desktop; 16px mobile / 14px desktop) -->
+          <button
+            id="region-trigger"
+            type="button"
+            role="combobox"
+            aria-labelledby="region-label"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="region-listbox"
+            aria-activedescendant=""
+            class="select-trigger trigger-focus flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3.5 text-left text-base text-foreground transition-colors duration-150 hover:border-border-strong md:min-h-[40px] md:text-sm"
+          >
+            <span class="flex min-w-0 flex-1 items-center gap-2.5">
+              <span id="trigger-dot" class="size-2 shrink-0 rounded-full bg-success"></span>
+              <span id="trigger-name" class="min-w-0 truncate font-medium text-foreground">Mumbai</span>
+              <span id="trigger-code" class="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">ap-south-1</span>
+            </span>
+            <svg class="select-chevron size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <!-- Concentric Popover Listbox (rounded-xl + p-1.5 -> inner rounded-lg) -->
+          <div
+            id="region-popover"
+            data-open="false"
+            data-placement="bottom"
+            class="select-popover absolute left-0 right-0 z-40 mt-1.5 p-1.5"
+          >
+            <ul
+              id="region-listbox"
+              role="listbox"
+              aria-labelledby="region-label"
+              tabindex="-1"
+              class="max-h-64 space-y-0.5 overflow-y-auto focus:outline-none"
+            >
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+        </div>
+
+        <!-- Selected Value Summary Strip + CopyButton -->
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3.5 py-3">
+          <div class="flex min-w-0 items-center gap-2.5">
+            <svg class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />
+            </svg>
+            <div class="min-w-0">
+              <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Selected Endpoint</p>
+              <p class="mt-0.5 flex items-center gap-2 text-xs text-foreground">
+                <span id="summary-code" class="truncate font-mono font-medium">ap-south-1</span>
+                <span class="text-muted-foreground">&middot;</span>
+                <span id="summary-latency" class="font-mono text-muted-foreground tabular-nums">12 ms</span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            id="copy-region-btn"
+            type="button"
+            aria-label="Copy region code"
+            class="focus-ring inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:border-border-strong hover:bg-elevated md:h-8"
+          >
+            <svg id="copy-icon" class="size-3.5 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+            </svg>
+            <svg id="check-icon" class="hidden size-3.5 shrink-0 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <span id="copy-label">Copy code</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           STATE 2: LOADING (Geometry-Matched Skeleton — Zero CLS)
+           ===================================================================== -->
+      <div id="panel-loading" class="hidden space-y-4" aria-busy="true" aria-label="Loading deployment regions">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="skeleton-pulse h-4 w-36 rounded bg-elevated"></div>
+            <div class="skeleton-pulse h-3.5 w-14 rounded bg-elevated"></div>
+          </div>
+          <div class="skeleton-pulse h-[44px] w-full rounded-lg border border-border bg-surface md:h-[40px]"></div>
+        </div>
+        <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3.5 py-3">
+          <div class="space-y-1.5">
+            <div class="skeleton-pulse h-3 w-28 rounded bg-elevated"></div>
+            <div class="skeleton-pulse h-3.5 w-36 rounded bg-elevated"></div>
+          </div>
+          <div class="skeleton-pulse h-8 w-24 rounded-lg bg-elevated"></div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           STATE 3: EMPTY (3-Part Actionable Empty State)
+           ===================================================================== -->
+      <div id="panel-empty" class="hidden">
+        <div class="flex flex-col items-center rounded-lg border border-border bg-surface px-6 py-7 text-center">
+          <div class="flex size-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />
+            </svg>
+          </div>
+          <h2 class="mt-3 font-display text-sm font-semibold tracking-[-0.01em] text-foreground">No available regions found</h2>
+          <p class="mt-1 max-w-xs text-xs text-muted-foreground">Your workspace currently has no active cloud zones configured for deployment.</p>
+          <button
+            id="empty-reload-btn"
+            type="button"
+            class="focus-ring mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium text-primary-foreground transition-opacity duration-150 hover:opacity-95 md:h-9"
+          >
+            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" />
+            </svg>
+            Reload regions
+          </button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           STATE 4: ERROR (Destructive Border + Subtle Tinted Error Row + Retry)
+           ===================================================================== -->
+      <div id="panel-error" class="hidden space-y-3">
+        <div class="space-y-2">
+          <label for="region-trigger-error" class="block text-xs font-medium text-foreground">
+            Primary cluster region
+          </label>
+          <button
+            id="region-trigger-error"
+            type="button"
+            role="combobox"
+            aria-expanded="false"
+            aria-invalid="true"
+            aria-describedby="region-error-msg"
+            class="trigger-error-focus flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg border border-destructive-border bg-surface px-3.5 text-left text-base text-muted-foreground md:min-h-[40px] md:text-sm"
+          >
+            <span class="min-w-0 truncate">Select a deployment region...</span>
+            <svg class="size-4 shrink-0 text-destructive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" />
+            </svg>
+          </button>
+        </div>
+
+        <div
+          id="region-error-msg"
+          role="alert"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive-border bg-destructive-subtle px-3.5 py-2.5"
+        >
+          <div class="flex min-w-0 items-center gap-2 text-xs text-foreground">
+            <svg class="size-3.5 shrink-0 text-destructive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4" /><path d="M12 17h.01" />
+            </svg>
+            <span class="min-w-0">Failed to fetch region latency telemetry (HTTP 503).</span>
+          </div>
+          <button
+            id="error-retry-btn"
+            type="button"
+            class="focus-ring inline-flex h-8 shrink-0 items-center rounded-md border border-destructive-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-elevated"
+          >
+            Retry fetch
+          </button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           STATE 5: DISABLED (Non-Interactive Muted Affordance)
+           ===================================================================== -->
+      <div id="panel-disabled" class="hidden space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-muted-foreground">Primary cluster region</span>
+          <span class="font-mono text-[11px] text-muted-foreground">Locked by policy</span>
+        </div>
+        <button
+          type="button"
+          role="combobox"
+          disabled
+          aria-disabled="true"
+          aria-expanded="false"
+          class="flex min-h-[44px] w-full cursor-not-allowed items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3.5 text-left text-base text-muted-foreground opacity-60 md:min-h-[40px] md:text-sm"
+        >
+          <span class="flex min-w-0 items-center gap-2.5">
+            <span class="size-2 shrink-0 rounded-full bg-muted-foreground"></span>
+            <span class="min-w-0 truncate font-medium">Mumbai</span>
+            <span class="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px]">ap-south-1</span>
+          </span>
+          <svg class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Footer Keyboard Shortcut Hints -->
+      <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-[11px] text-muted-foreground">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center gap-1">
+            <kbd class="inline-flex h-5 items-center rounded border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-muted-foreground">↑</kbd>
+            <kbd class="inline-flex h-5 items-center rounded border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-muted-foreground">↓</kbd>
+            navigate
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <kbd class="inline-flex h-5 items-center rounded border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-muted-foreground">Enter</kbd>
+            select
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <kbd class="inline-flex h-5 items-center rounded border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-muted-foreground">Esc</kbd>
+            close
+          </span>
+        </div>
+        <span class="font-mono text-[11px] text-muted-foreground">Type to search</span>
+      </footer>
+
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       ACCESSIBLE DROPDOWN & STATE CONTROLLER
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. CLOUD REGION DATA (Realistic, Domain-Authentic)
+         ----------------------------------------------------------------------- */
+      const REGIONS = [
+        { id: 'opt-bom', name: 'Mumbai',       code: 'ap-south-1',     latency: '12 ms',  status: 'operational', disabled: false },
+        { id: 'opt-sin', name: 'Singapore',    code: 'ap-southeast-1', latency: '38 ms',  status: 'operational', disabled: false },
+        { id: 'opt-fra', name: 'Frankfurt',    code: 'eu-central-1',   latency: '114 ms', status: 'operational', disabled: false },
+        { id: 'opt-lhr', name: 'London',       code: 'eu-west-2',      latency: '128 ms', status: 'operational', disabled: false },
+        { id: 'opt-iad', name: 'N. Virginia',  code: 'us-east-1',      latency: '196 ms', status: 'operational', disabled: false },
+        { id: 'opt-pdx', name: 'Oregon',       code: 'us-west-2',      latency: '234 ms', status: 'maintenance', disabled: true  }
+      ];
+
+      let selectedIndex = 0;
+      let activeIndex = 0;
+      let isOpen = false;
+      let typeaheadBuffer = '';
+      let typeaheadTimer = null;
+
+      /* DOM References */
+      const trigger = document.getElementById('region-trigger');
+      const popover = document.getElementById('region-popover');
+      const listbox = document.getElementById('region-listbox');
+      const selectRoot = document.getElementById('select-root');
+
+      const triggerDot = document.getElementById('trigger-dot');
+      const triggerName = document.getElementById('trigger-name');
+      const triggerCode = document.getElementById('trigger-code');
+      const summaryCode = document.getElementById('summary-code');
+      const summaryLatency = document.getElementById('summary-latency');
+
+      /* -----------------------------------------------------------------------
+         2. THEME TOGGLE (Light Default + Dark Persisted)
+         ----------------------------------------------------------------------- */
+      const iconSun = document.getElementById('icon-sun');
+      const iconMoon = document.getElementById('icon-moon');
+
+      function syncThemeIcons() {
+        const isDark = document.documentElement.classList.contains('dark');
+        iconSun.classList.toggle('hidden', !isDark);
+        iconMoon.classList.toggle('hidden', isDark);
+      }
+
+      syncThemeIcons();
+
+      document.getElementById('theme-toggle').addEventListener('click', function () {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        document.documentElement.classList.toggle('dark', nextDark);
+        try { localStorage.setItem('harness-select-theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+        syncThemeIcons();
+      });
+
+      /* -----------------------------------------------------------------------
+         3. STATE PREVIEW SWITCHER (Live | Loading | Empty | Error | Disabled)
+         ----------------------------------------------------------------------- */
+      function setPreviewState(mode) {
+        closeMenu(false);
+        ['live', 'loading', 'empty', 'error', 'disabled'].forEach(function (panel) {
+          document.getElementById('panel-' + panel).classList.toggle('hidden', panel !== mode);
+        });
+        document.querySelectorAll('.state-tab').forEach(function (tab) {
+          const active = tab.getAttribute('data-state') === mode;
+          tab.setAttribute('aria-selected', String(active));
+          tab.className = active
+            ? 'state-tab focus-ring h-9 rounded-lg bg-card px-2 text-xs font-medium text-foreground shadow-xs transition-colors duration-150 md:h-8'
+            : 'state-tab focus-ring h-9 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground md:h-8';
+        });
+      }
+
+      document.querySelectorAll('.state-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          setPreviewState(tab.getAttribute('data-state'));
+        });
+      });
+
+      document.getElementById('empty-reload-btn').addEventListener('click', function () {
+        setPreviewState('loading');
+        setTimeout(function () { setPreviewState('live'); }, 450);
+      });
+
+      document.getElementById('error-retry-btn').addEventListener('click', function () {
+        setPreviewState('loading');
+        setTimeout(function () { setPreviewState('live'); }, 450);
+      });
+
+      /* -----------------------------------------------------------------------
+         4. RENDER OPTIONS & SELECTION STATE
+         ----------------------------------------------------------------------- */
+      function renderOptions() {
+        listbox.innerHTML = REGIONS.map(function (region, idx) {
+          const isSelected = idx === selectedIndex;
+          const isActive = idx === activeIndex;
+
+          const baseClasses = region.disabled
+            ? 'flex min-h-[40px] cursor-not-allowed items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm text-muted-foreground opacity-60'
+            : 'flex min-h-[40px] cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors duration-100 ' +
+              (isActive ? 'bg-elevated text-foreground' : isSelected ? 'bg-primary-subtle text-foreground' : 'text-foreground hover:bg-elevated');
+
+          const statusMarkup = region.status === 'maintenance'
+            ? '<span class="shrink-0 rounded-full border border-warning-border bg-warning-subtle px-2 py-0.5 text-[11px] font-medium text-foreground">Maintenance</span>'
+            : '<span class="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">' + region.latency + '</span>';
+
+          const checkMarkup = isSelected
+            ? '<svg class="size-4 shrink-0 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+            : '<span class="size-4 shrink-0" aria-hidden="true"></span>';
+
+          return (
+            '<li id="' + region.id + '" role="option" data-index="' + idx + '" aria-selected="' + isSelected + '" aria-disabled="' + region.disabled + '" class="' + baseClasses + '">' +
+              '<span class="flex min-w-0 flex-1 items-center gap-2">' +
+                checkMarkup +
+                '<span class="min-w-0 truncate font-medium">' + region.name + '</span>' +
+                '<span class="shrink-0 font-mono text-xs text-muted-foreground">' + region.code + '</span>' +
+              '</span>' +
+              statusMarkup +
+            '</li>'
+          );
+        }).join('');
+
+        trigger.setAttribute('aria-activedescendant', isOpen ? REGIONS[activeIndex].id : '');
+      }
+
+      function updateSelectedDisplay() {
+        const current = REGIONS[selectedIndex];
+        triggerName.textContent = current.name;
+        triggerCode.textContent = current.code;
+        summaryCode.textContent = current.code;
+        summaryLatency.textContent = current.latency;
+        triggerDot.className = 'size-2 shrink-0 rounded-full ' + (current.status === 'operational' ? 'bg-success' : 'bg-warning');
+      }
+
+      /* -----------------------------------------------------------------------
+         5. POPOVER OPEN / CLOSE + AUTO VIEWPORT FLIP
+         ----------------------------------------------------------------------- */
+      function positionPopover() {
+        const rect = trigger.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const flipUp = spaceBelow < 280 && rect.top > 280;
+
+        popover.setAttribute('data-placement', flipUp ? 'top' : 'bottom');
+        if (flipUp) {
+          popover.style.top = 'auto';
+          popover.style.bottom = 'calc(100% + 6px)';
+          popover.style.marginTop = '0';
+        } else {
+          popover.style.top = '100%';
+          popover.style.bottom = 'auto';
+          popover.style.marginTop = '6px';
+        }
+      }
+
+      function openMenu() {
+        if (isOpen) return;
+        isOpen = true;
+        activeIndex = selectedIndex;
+        positionPopover();
+        trigger.setAttribute('aria-expanded', 'true');
+        popover.setAttribute('data-open', 'true');
+        renderOptions();
+        scrollActiveIntoView();
+      }
+
+      function closeMenu(restoreFocus) {
+        if (!isOpen) return;
+        isOpen = false;
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.setAttribute('aria-activedescendant', '');
+        popover.setAttribute('data-open', 'false');
+        if (restoreFocus) trigger.focus();
+      }
+
+      function selectIndex(idx) {
+        if (REGIONS[idx] && !REGIONS[idx].disabled) {
+          selectedIndex = idx;
+          activeIndex = idx;
+          updateSelectedDisplay();
+          renderOptions();
+          closeMenu(true);
+        }
+      }
+
+      function moveActive(step) {
+        let next = activeIndex;
+        for (let i = 0; i < REGIONS.length; i++) {
+          next = (next + step + REGIONS.length) % REGIONS.length;
+          if (!REGIONS[next].disabled) {
+            activeIndex = next;
+            renderOptions();
+            scrollActiveIntoView();
+            return;
+          }
+        }
+      }
+
+      function jumpToEdge(fromEnd) {
+        const indices = REGIONS.map(function (_, i) { return i; });
+        if (fromEnd) indices.reverse();
+        const found = indices.find(function (i) { return !REGIONS[i].disabled; });
+        if (found !== undefined) {
+          activeIndex = found;
+          renderOptions();
+          scrollActiveIntoView();
+        }
+      }
+
+      function scrollActiveIntoView() {
+        const el = document.getElementById(REGIONS[activeIndex].id);
+        if (el && el.scrollIntoView) {
+          el.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         6. POINTER & KEYBOARD EVENTS (Full WAI-ARIA Combobox / Listbox)
+         ----------------------------------------------------------------------- */
+      trigger.addEventListener('click', function () {
+        if (isOpen) closeMenu(false);
+        else openMenu();
+      });
+
+      listbox.addEventListener('click', function (e) {
+        const optionEl = e.target.closest('[role="option"]');
+        if (!optionEl) return;
+        const idx = Number(optionEl.getAttribute('data-index'));
+        selectIndex(idx);
+      });
+
+      listbox.addEventListener('mousemove', function (e) {
+        const optionEl = e.target.closest('[role="option"]');
+        if (!optionEl) return;
+        const idx = Number(optionEl.getAttribute('data-index'));
+        if (!REGIONS[idx].disabled && idx !== activeIndex) {
+          activeIndex = idx;
+          renderOptions();
+        }
+      });
+
+      trigger.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (!isOpen) openMenu();
+          else moveActive(1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!isOpen) openMenu();
+          else moveActive(-1);
+        } else if (e.key === 'Home' && isOpen) {
+          e.preventDefault();
+          jumpToEdge(false);
+        } else if (e.key === 'End' && isOpen) {
+          e.preventDefault();
+          jumpToEdge(true);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (!isOpen) openMenu();
+          else selectIndex(activeIndex);
+        } else if (e.key === 'Escape' && isOpen) {
+          e.preventDefault();
+          closeMenu(true);
+        } else if (e.key === 'Tab' && isOpen) {
+          closeMenu(false);
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          // Type-ahead character search
+          typeaheadBuffer += e.key.toLowerCase();
+          clearTimeout(typeaheadTimer);
+          typeaheadTimer = setTimeout(function () { typeaheadBuffer = ''; }, 600);
+
+          const matchIdx = REGIONS.findIndex(function (r) {
+            return !r.disabled && (r.name.toLowerCase().startsWith(typeaheadBuffer) || r.code.toLowerCase().startsWith(typeaheadBuffer));
+          });
+          if (matchIdx !== -1) {
+            if (!isOpen) openMenu();
+            activeIndex = matchIdx;
+            renderOptions();
+            scrollActiveIntoView();
+          }
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        if (isOpen && !selectRoot.contains(e.target)) {
+          closeMenu(false);
+        }
+      });
+
+      /* -----------------------------------------------------------------------
+         7. COPY BUTTON (1500ms Copy -> Check Micro-Feedback)
+         ----------------------------------------------------------------------- */
+      const copyBtn = document.getElementById('copy-region-btn');
+      const copyIcon = document.getElementById('copy-icon');
+      const checkIcon = document.getElementById('check-icon');
+      const copyLabel = document.getElementById('copy-label');
+      let copyTimer = null;
+
+      copyBtn.addEventListener('click', function () {
+        const code = REGIONS[selectedIndex].code;
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+
+        copyIcon.classList.add('hidden');
+        checkIcon.classList.remove('hidden');
+        copyLabel.textContent = 'Copied';
+
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          copyIcon.classList.remove('hidden');
+          checkIcon.classList.add('hidden');
+          copyLabel.textContent = 'Copy code';
+        }, 1500);
+      });
+
+      /* Initialize */
+      updateSelectedDisplay();
+      renderOptions();
+    })();
+  </script>
+</body>
+</html>

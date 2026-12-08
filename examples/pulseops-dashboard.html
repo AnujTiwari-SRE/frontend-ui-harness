@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PulseOps — Cloud Infrastructure &amp; Service Operations</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans (Display), Inter (Sans), JetBrains Mono (Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            background: 'var(--background)',
+            surface: 'var(--surface)',
+            card: 'var(--card)',
+            elevated: 'var(--elevated)',
+            border: 'var(--border)',
+            'border-strong': 'var(--border-strong)',
+            foreground: 'var(--foreground)',
+            'muted-foreground': 'var(--muted-foreground)',
+            primary: {
+              DEFAULT: 'var(--primary)',
+              foreground: 'var(--primary-foreground)',
+              subtle: 'var(--primary-subtle)',
+              border: 'var(--primary-border)',
+            },
+            success: {
+              DEFAULT: 'var(--success)',
+              subtle: 'var(--success-subtle)',
+              border: 'var(--success-border)',
+            },
+            warning: {
+              DEFAULT: 'var(--warning)',
+              subtle: 'var(--warning-subtle)',
+              border: 'var(--warning-border)',
+            },
+            destructive: {
+              DEFAULT: 'var(--destructive)',
+              subtle: 'var(--destructive-subtle)',
+              border: 'var(--destructive-border)',
+            },
+            info: {
+              DEFAULT: 'var(--info)',
+              subtle: 'var(--info-subtle)',
+              border: 'var(--info-border)',
+            },
+            chart: {
+              1: 'var(--chart-1)',
+              2: 'var(--chart-2)',
+              3: 'var(--chart-3)',
+              4: 'var(--chart-4)',
+              5: 'var(--chart-5)',
+            },
+          },
+          borderRadius: {
+            sm: 'var(--radius-sm)',
+            md: 'var(--radius-md)',
+            lg: 'var(--radius-lg)',
+            xl: 'var(--radius-xl)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       FRONTEND-UI-HARNESS: PRECISION-SLATE OKLCH TOKENS (90 / 8 / 2 HARMONY)
+       ========================================================================= */
+    :root {
+      /* 4-tier neutral surface ladder — Light Mode */
+      --background: oklch(0.985 0.003 250);
+      --surface: oklch(0.965 0.004 250);
+      --card: oklch(1 0 0);
+      --elevated: oklch(0.975 0.004 250);
+      --border: oklch(0.90 0.006 250);
+      --border-strong: oklch(0.82 0.008 250);
+      --foreground: oklch(0.16 0.015 255);
+      --muted-foreground: oklch(0.47 0.014 255);
+
+      /* Primary accent (2% budget) */
+      --primary: oklch(0.54 0.19 258);
+      --primary-foreground: oklch(0.99 0 0);
+      --primary-subtle: oklch(0.54 0.19 258 / 0.10);
+      --primary-border: oklch(0.54 0.19 258 / 0.28);
+
+      /* Subtle semantic status tokens */
+      --success: oklch(0.52 0.15 152);
+      --success-subtle: oklch(0.52 0.15 152 / 0.10);
+      --success-border: oklch(0.52 0.15 152 / 0.28);
+
+      --warning: oklch(0.62 0.16 70);
+      --warning-subtle: oklch(0.62 0.16 70 / 0.11);
+      --warning-border: oklch(0.62 0.16 70 / 0.30);
+
+      --destructive: oklch(0.55 0.20 25);
+      --destructive-subtle: oklch(0.55 0.20 25 / 0.10);
+      --destructive-border: oklch(0.55 0.20 25 / 0.28);
+
+      --info: oklch(0.54 0.15 240);
+      --info-subtle: oklch(0.54 0.15 240 / 0.10);
+      --info-border: oklch(0.54 0.15 240 / 0.28);
+
+      /* Chart series tokens */
+      --chart-1: oklch(0.54 0.19 258);
+      --chart-2: oklch(0.58 0.15 178);
+      --chart-3: oklch(0.64 0.16 72);
+      --chart-4: oklch(0.56 0.16 305);
+      --chart-5: oklch(0.58 0.18 22);
+
+      /* Concentric radius scale */
+      --radius: 0.625rem;
+      --radius-sm: calc(var(--radius) - 4px);
+      --radius-md: calc(var(--radius) - 2px);
+      --radius-lg: var(--radius);
+      --radius-xl: calc(var(--radius) + 4px);
+
+      /* Surface depth */
+      --card-shadow: 0 1px 2px 0 oklch(0.16 0.015 255 / 0.05), 0 4px 12px -4px oklch(0.16 0.015 255 / 0.04);
+      --backdrop-scrim: oklch(0.13 0.012 255 / 0.45);
+    }
+
+    .dark {
+      /* 4-tier neutral surface ladder — Dark Mode */
+      --background: oklch(0.13 0.012 255);
+      --surface: oklch(0.16 0.014 255);
+      --card: oklch(0.19 0.015 255);
+      --elevated: oklch(0.23 0.016 255);
+      --border: oklch(0.27 0.015 255);
+      --border-strong: oklch(0.35 0.018 255);
+      --foreground: oklch(0.96 0.005 250);
+      --muted-foreground: oklch(0.67 0.012 250);
+
+      /* Primary accent (2% budget) */
+      --primary: oklch(0.66 0.17 255);
+      --primary-foreground: oklch(0.13 0.012 255);
+      --primary-subtle: oklch(0.66 0.17 255 / 0.14);
+      --primary-border: oklch(0.66 0.17 255 / 0.34);
+
+      /* Subtle semantic status tokens */
+      --success: oklch(0.72 0.15 152);
+      --success-subtle: oklch(0.72 0.15 152 / 0.12);
+      --success-border: oklch(0.72 0.15 152 / 0.30);
+
+      --warning: oklch(0.78 0.15 72);
+      --warning-subtle: oklch(0.78 0.15 72 / 0.12);
+      --warning-border: oklch(0.78 0.15 72 / 0.32);
+
+      --destructive: oklch(0.68 0.19 25);
+      --destructive-subtle: oklch(0.68 0.19 25 / 0.13);
+      --destructive-border: oklch(0.68 0.19 25 / 0.32);
+
+      --info: oklch(0.72 0.14 240);
+      --info-subtle: oklch(0.72 0.14 240 / 0.12);
+      --info-border: oklch(0.72 0.14 240 / 0.30);
+
+      /* Chart series tokens */
+      --chart-1: oklch(0.66 0.17 255);
+      --chart-2: oklch(0.72 0.14 176);
+      --chart-3: oklch(0.78 0.15 72);
+      --chart-4: oklch(0.70 0.15 305);
+      --chart-5: oklch(0.68 0.18 24);
+
+      /* Subtle top-edge light catch for dark mode cards */
+      --card-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.06);
+      --backdrop-scrim: oklch(0.06 0.01 255 / 0.68);
+    }
+
+    /* =========================================================================
+       OPTICAL TYPOGRAPHY, ERGONOMICS & SCROLLBARS
+       ========================================================================= */
+    html, body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+      text-wrap: balance;
+    }
+
+    p {
+      text-wrap: pretty;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    ::selection {
+      background: var(--primary-subtle);
+      color: var(--foreground);
+    }
+
+    /* Theme-matched thin scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .card-surface {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
+    }
+
+    /* Native dialog backdrop */
+    dialog::backdrop {
+      background-color: var(--backdrop-scrim);
+      backdrop-filter: blur(4px);
+    }
+
+    /* GPU-only animations (transform & opacity only) */
+    @keyframes shimmerFade {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+    .skeleton-pulse {
+      animation: shimmerFade 1.5s ease-in-out infinite;
+    }
+
+    @keyframes toastSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-enter {
+      animation: toastSlideIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Safe focus-visible ring */
+    .focus-ring:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Reduced motion override */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-dvh bg-background text-foreground selection:bg-primary-subtle">
+
+  <!-- =========================================================================
+       MOBILE SIDEBAR OVERLAY SCRIM
+       ========================================================================= -->
+  <div id="mobile-sidebar-scrim" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs lg:hidden" aria-hidden="true"></div>
+
+  <div class="flex min-h-dvh w-full">
+
+    <!-- =======================================================================
+         LEFT SIDEBAR (240px Desktop, Slide-Over Drawer Mobile)
+         ======================================================================= -->
+    <aside id="app-sidebar" aria-label="Primary Navigation" class="fixed inset-y-0 left-0 z-50 flex w-[240px] shrink-0 -translate-x-full flex-col border-r border-border bg-surface transition-transform duration-200 ease-out lg:static lg:translate-x-0">
+      <!-- BrandMark Header -->
+      <div class="flex h-14 items-center justify-between border-b border-border px-4">
+        <a href="#overview" class="focus-ring flex items-center gap-2.5 rounded-md py-1">
+          <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+          </span>
+          <span class="font-display text-[15px] font-semibold tracking-[-0.02em] text-foreground">PulseOps</span>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="focus-ring flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-elevated hover:text-foreground lg:hidden">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 space-y-1 overflow-y-auto p-3" id="sidebar-nav">
+        <p class="px-2.5 pb-1.5 pt-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Operations</p>
+
+        <button type="button" data-nav="Overview" class="nav-item focus-ring flex h-10 w-full items-center gap-2.5 rounded-md bg-primary-subtle px-2.5 text-sm font-medium text-foreground border border-primary-border md:h-9">
+          <svg class="size-4 shrink-0 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" />
+          </svg>
+          <span class="min-w-0 truncate">Overview</span>
+        </button>
+
+        <button type="button" data-nav="Deployments" class="nav-item focus-ring flex h-10 w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-medium text-muted-foreground hover:bg-elevated hover:text-foreground md:h-9">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" /><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+          </svg>
+          <span class="min-w-0 truncate">Deployments</span>
+        </button>
+
+        <button type="button" data-nav="Services" class="nav-item focus-ring flex h-10 w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-medium text-muted-foreground hover:bg-elevated hover:text-foreground md:h-9">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="8" x="2" y="2" rx="2" ry="2" /><rect width="20" height="8" x="2" y="14" rx="2" ry="2" /><line x1="6" x2="6.01" y1="6" y2="6" /><line x1="6" x2="6.01" y1="18" y2="18" />
+          </svg>
+          <span class="min-w-0 truncate">Services</span>
+          <span class="ml-auto rounded-full bg-elevated px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums" id="sidebar-service-count">6</span>
+        </button>
+
+        <button type="button" data-nav="Observability" class="nav-item focus-ring flex h-10 w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-medium text-muted-foreground hover:bg-elevated hover:text-foreground md:h-9">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" />
+          </svg>
+          <span class="min-w-0 truncate">Observability</span>
+        </button>
+
+        <button type="button" data-nav="Alerts" class="nav-item focus-ring flex h-10 w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-medium text-muted-foreground hover:bg-elevated hover:text-foreground md:h-9">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4" /><path d="M12 17h.01" />
+          </svg>
+          <span class="min-w-0 truncate">Alerts</span>
+          <span class="ml-auto rounded-full border border-warning-border bg-warning-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-foreground tabular-nums">1</span>
+        </button>
+
+        <button type="button" data-nav="Settings" class="nav-item focus-ring flex h-10 w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-medium text-muted-foreground hover:bg-elevated hover:text-foreground md:h-9">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />
+          </svg>
+          <span class="min-w-0 truncate">Settings</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Environment Card -->
+      <div class="border-t border-border p-3">
+        <div class="card-surface rounded-lg p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Cluster</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-subtle px-2 py-0.5 text-[11px] font-medium text-foreground">
+              <span class="size-1.5 rounded-full bg-success"></span>
+              Synced
+            </span>
+          </div>
+          <p class="mt-1.5 truncate font-mono text-xs font-medium text-foreground">prod-ap-south-1</p>
+          <p class="mt-0.5 text-xs text-muted-foreground tabular-nums">k8s v1.31.2 &middot; 3 AZs</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =======================================================================
+         RIGHT WORKSPACE SHELL (Sticky PageHeader + Scrollable Main Content)
+         ======================================================================= -->
+    <div class="flex min-w-0 flex-1 flex-col">
+
+      <!-- Sticky PageHeader (56px / h-14) -->
+      <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <!-- Left: Mobile Menu + Page Title + Environment Badge -->
+        <div class="flex min-w-0 items-center gap-2.5">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="focus-ring flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-elevated lg:hidden">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+          </button>
+
+          <h1 id="header-page-title" class="min-w-0 truncate font-display text-base font-semibold tracking-[-0.02em] leading-[1.15] text-foreground sm:text-lg">Overview</h1>
+
+          <span class="hidden shrink-0 items-center rounded-full border border-border bg-surface px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground sm:inline-flex">
+            prod-ap-south-1
+          </span>
+        </div>
+
+        <!-- Center/Right Controls -->
+        <div class="flex items-center gap-2">
+          <!-- Interactive State Preview Segmented Switcher (Desktop/Tablet) -->
+          <div role="tablist" aria-label="UI state preview" class="hidden items-center rounded-lg border border-border bg-surface p-1 xl:flex" id="state-switcher-desktop">
+            <button type="button" role="tab" data-state="live" aria-selected="true" class="state-tab focus-ring rounded-md bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-xs">Live</button>
+            <button type="button" role="tab" data-state="loading" aria-selected="false" class="state-tab focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">Loading</button>
+            <button type="button" role="tab" data-state="empty" aria-selected="false" class="state-tab focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">Empty</button>
+            <button type="button" role="tab" data-state="error" aria-selected="false" class="state-tab focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">Error</button>
+          </div>
+
+          <!-- Search / CommandPalette Trigger -->
+          <button id="open-command-palette" type="button" data-command-trigger="true" aria-label="Open command palette" class="focus-ring flex h-10 items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-sm text-muted-foreground hover:border-border-strong hover:text-foreground md:h-9 md:w-44 lg:w-52">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+            </svg>
+            <span class="hidden min-w-0 flex-1 truncate text-left text-xs md:inline">Search...</span>
+            <kbd class="hidden h-5 items-center rounded border border-border bg-card px-1.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums md:inline-flex">⌘K</kbd>
+          </button>
+
+          <!-- StatusWidget Pill -->
+          <span class="hidden h-9 items-center gap-1.5 rounded-full border border-success-border bg-success-subtle px-3 text-xs font-medium text-foreground lg:inline-flex">
+            <span class="size-2 rounded-full bg-success"></span>
+            Operational
+          </span>
+
+          <!-- NotificationBell Popover -->
+          <div class="relative">
+            <button id="notification-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications" class="focus-ring relative flex size-10 items-center justify-center rounded-md border border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground md:size-9">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              <span id="notification-dot" class="absolute right-2 top-2 size-2 rounded-full bg-warning ring-2 ring-surface"></span>
+            </button>
+
+            <div id="notification-popover" role="dialog" aria-label="Notifications" class="card-surface absolute right-0 top-12 z-40 hidden w-80 max-w-[calc(100vw-2rem)] rounded-xl p-4 shadow-lg">
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-border">
+                <span class="text-sm font-semibold text-foreground">Notifications</span>
+                <button id="mark-all-read" type="button" class="focus-ring rounded px-1.5 py-0.5 text-xs font-medium text-primary hover:underline">Mark all as read</button>
+              </div>
+              <ul id="notification-list" class="mt-2 divide-y divide-border text-xs">
+                <!-- Populated by JS -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Light / Dark Theme Toggle -->
+          <button id="theme-toggle" type="button" aria-label="Toggle color theme" class="focus-ring flex size-10 items-center justify-center rounded-md border border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground md:size-9">
+            <svg id="icon-sun" class="hidden size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <svg id="icon-moon" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+
+          <!-- Primary CTA (2% accent budget) -->
+          <button id="open-deploy-dialog" type="button" class="focus-ring inline-flex h-10 shrink-0 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-transform duration-150 hover:opacity-95 active:scale-[0.99] md:h-9">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" /><path d="M12 5v14" />
+            </svg>
+            <span class="hidden sm:inline">Deploy service</span>
+            <span class="sm:hidden">Deploy</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile / Tablet State Preview Bar (shown below xl) -->
+      <div class="flex items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2 sm:px-6 xl:hidden">
+        <span class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">View State</span>
+        <div role="tablist" aria-label="Mobile UI state preview" class="flex items-center rounded-lg border border-border bg-card p-1" id="state-switcher-mobile">
+          <button type="button" role="tab" data-state="live" aria-selected="true" class="state-tab focus-ring rounded-md bg-elevated px-2.5 py-1 text-xs font-medium text-foreground">Live</button>
+          <button type="button" role="tab" data-state="loading" aria-selected="false" class="state-tab focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground">Loading</button>
+          <button type="button" role="tab" data-state="empty" aria-selected="false" class="state-tab focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground">Empty</button>
+          <button type="button" role="tab" data-state="error" aria-selected="false" class="state-tab focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground">Error</button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           MAIN CONTENT WORKSPACE (p-4 sm:p-6 lg:p-8, space-y-6)
+           ===================================================================== -->
+      <main class="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">
+
+        <!-- STATE 1: LIVE VIEW -->
+        <div id="view-live" class="space-y-6">
+
+          <!-- SECTION 1: 4 Container-Aware MetricCards -->
+          <section aria-label="Key Metrics" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <!-- KPI 1 -->
+            <article class="card-surface rounded-xl p-4 sm:p-5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Requests / min</span>
+                <span class="inline-flex items-center rounded-full border border-success-border bg-success-subtle px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">+12.4%</span>
+              </div>
+              <p class="mt-2.5 font-display text-2xl font-semibold tracking-[-0.02em] text-foreground tabular-nums">148,420</p>
+              <p class="mt-1 text-xs text-muted-foreground tabular-nums">Peak 162,900 req/m &middot; 24h window</p>
+            </article>
+
+            <!-- KPI 2 -->
+            <article class="card-surface rounded-xl p-4 sm:p-5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">P99 Latency</span>
+                <span class="inline-flex items-center rounded-full border border-success-border bg-success-subtle px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">-6.2%</span>
+              </div>
+              <p class="mt-2.5 font-display text-2xl font-semibold tracking-[-0.02em] text-foreground tabular-nums">42 ms</p>
+              <p class="mt-1 text-xs text-muted-foreground tabular-nums">SLO target &lt; 80 ms &middot; p50: 14 ms</p>
+            </article>
+
+            <!-- KPI 3 -->
+            <article class="card-surface rounded-xl p-4 sm:p-5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Error Rate</span>
+                <span class="inline-flex items-center rounded-full border border-success-border bg-success-subtle px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">-0.03%</span>
+              </div>
+              <p class="mt-2.5 font-display text-2xl font-semibold tracking-[-0.02em] text-foreground tabular-nums">0.08%</p>
+              <p class="mt-1 text-xs text-muted-foreground tabular-nums">5xx budget 99.2% remaining</p>
+            </article>
+
+            <!-- KPI 4 -->
+            <article class="card-surface rounded-xl p-4 sm:p-5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Active Pods</span>
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-subtle px-2 py-0.5 text-xs font-medium text-foreground">
+                  <span class="size-1.5 rounded-full bg-success"></span>
+                  Healthy
+                </span>
+              </div>
+              <p class="mt-2.5 font-display text-2xl font-semibold tracking-[-0.02em] text-foreground tabular-nums">64 / 64</p>
+              <p class="mt-1 text-xs text-muted-foreground tabular-nums">Auto-scaling cap: 96 pods</p>
+            </article>
+          </section>
+
+          <!-- SECTION 2: Asymmetric 12-Col Grid (8-Col ChartCard + 4-Col ActivityTimeline) -->
+          <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+            <!-- LEFT (8 cols): Interactive ChartCard -->
+            <div class="card-surface flex flex-col rounded-xl p-5 lg:col-span-8">
+              <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="min-w-0">
+                  <h2 class="font-display text-base font-semibold tracking-[-0.015em] text-foreground">Traffic &amp; P99 Latency</h2>
+                  <p class="mt-0.5 text-xs text-muted-foreground">Edge ingress throughput (k req/m) vs. tail response latency (ms)</p>
+                </div>
+
+                <!-- Concentric Segmented Timeframe Switcher -->
+                <div role="tablist" aria-label="Chart timeframe" class="inline-flex items-center rounded-lg border border-border bg-surface p-1">
+                  <button type="button" role="tab" data-range="24h" aria-selected="true" class="chart-range-btn focus-ring rounded-md bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-xs tabular-nums">24h</button>
+                  <button type="button" role="tab" data-range="7d" aria-selected="false" class="chart-range-btn focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground tabular-nums">7d</button>
+                  <button type="button" role="tab" data-range="30d" aria-selected="false" class="chart-range-btn focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground tabular-nums">30d</button>
+                </div>
+              </div>
+
+              <!-- Legend -->
+              <div class="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                <span class="inline-flex items-center gap-2">
+                  <span class="size-2.5 rounded-xs" style="background-color: var(--chart-1);"></span>
+                  Throughput (k req/m)
+                </span>
+                <span class="inline-flex items-center gap-2">
+                  <span class="size-2.5 rounded-xs" style="background-color: var(--chart-2);"></span>
+                  P99 Latency (ms)
+                </span>
+              </div>
+
+              <!-- Responsive SVG Multi-Series Chart Container -->
+              <div class="relative mt-4 min-h-[250px] w-full flex-1" id="chart-container">
+                <svg id="ops-chart" class="h-[260px] w-full overflow-visible" viewBox="0 0 720 260" preserveAspectRatio="none" role="img" aria-label="Multi-series area and line chart showing requests per minute and P99 latency over time">
+                  <defs>
+                    <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="var(--chart-1)" stop-opacity="0.26" />
+                      <stop offset="100%" stop-color="var(--chart-1)" stop-opacity="0.01" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Grid lines, paths, axes, and hover markers rendered by JS -->
+                </svg>
+
+                <!-- Crosshair Hover Tooltip -->
+                <div id="chart-tooltip" class="card-surface pointer-events-none absolute left-0 top-0 z-20 hidden w-48 rounded-lg p-3 text-xs shadow-md">
+                  <p id="tooltip-time" class="font-mono text-[11px] font-medium text-muted-foreground tabular-nums"></p>
+                  <div class="mt-2 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-muted-foreground">
+                        <span class="size-2 rounded-xs" style="background-color: var(--chart-1);"></span>
+                        Traffic
+                      </span>
+                      <span id="tooltip-req" class="font-mono font-medium text-foreground tabular-nums"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-muted-foreground">
+                        <span class="size-2 rounded-xs" style="background-color: var(--chart-2);"></span>
+                        P99 Latency
+                      </span>
+                      <span id="tooltip-lat" class="font-mono font-medium text-foreground tabular-nums"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT (4 cols): ActivityTimeline -->
+            <div class="card-surface flex flex-col rounded-xl p-5 lg:col-span-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-display text-base font-semibold tracking-[-0.015em] text-foreground">Recent Activity</h2>
+                <span class="font-mono text-[11px] font-medium text-muted-foreground tabular-nums">UTC+5:30</span>
+              </div>
+
+              <ol id="activity-timeline" class="mt-4 space-y-3">
+                <!-- Populated by JS -->
+              </ol>
+            </div>
+          </section>
+
+          <!-- SECTION 3: FilterBar + Sortable DataTable ("Active Services") -->
+          <section class="card-surface rounded-xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="min-w-0">
+                <h2 class="font-display text-base font-semibold tracking-[-0.015em] text-foreground">Active Services</h2>
+                <p class="mt-0.5 text-xs text-muted-foreground">Production workloads running across ap-south-1 and us-east-1</p>
+              </div>
+              <span id="table-count-label" class="font-mono text-xs text-muted-foreground tabular-nums">6 services</span>
+            </div>
+
+            <!-- FilterBar -->
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <!-- Search Input (16px mobile, 14px desktop) -->
+              <div class="relative min-w-[200px] flex-1 sm:max-w-xs">
+                <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                </svg>
+                <input id="service-search" type="search" placeholder="Filter services or owners..." class="focus-ring h-10 w-full rounded-md border border-border bg-surface pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground hover:border-border-strong md:h-9 md:text-sm" />
+              </div>
+
+              <!-- Custom Accessible Status Dropdown Popover (NO raw <select>) -->
+              <div class="relative">
+                <button id="status-dropdown-btn" type="button" aria-haspopup="listbox" aria-expanded="false" class="focus-ring inline-flex h-10 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-foreground hover:border-border-strong md:h-9">
+                  <span class="text-xs text-muted-foreground">Status:</span>
+                  <span id="status-dropdown-label" class="text-xs font-medium text-foreground">All</span>
+                  <svg class="size-3.5 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                <div id="status-dropdown-menu" role="listbox" aria-label="Filter by status" class="card-surface absolute left-0 top-11 z-30 hidden w-44 rounded-lg p-1 shadow-lg">
+                  <button type="button" role="option" data-status-opt="All" class="status-opt focus-ring flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium text-foreground hover:bg-elevated">All</button>
+                  <button type="button" role="option" data-status-opt="Healthy" class="status-opt focus-ring flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium text-foreground hover:bg-elevated">Healthy</button>
+                  <button type="button" role="option" data-status-opt="Degraded" class="status-opt focus-ring flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium text-foreground hover:bg-elevated">Degraded</button>
+                  <button type="button" role="option" data-status-opt="Deploying" class="status-opt focus-ring flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium text-foreground hover:bg-elevated">Deploying</button>
+                </div>
+              </div>
+
+              <!-- Clickable Status Filter Pills -->
+              <div class="hidden flex-wrap items-center gap-1.5 md:flex" id="status-pills">
+                <button type="button" data-pill="All" class="status-pill focus-ring h-8 rounded-full border border-primary-border bg-primary-subtle px-3 text-xs font-medium text-foreground">All</button>
+                <button type="button" data-pill="Healthy" class="status-pill focus-ring h-8 rounded-full border border-border bg-surface px-3 text-xs font-medium text-muted-foreground hover:text-foreground">Healthy</button>
+                <button type="button" data-pill="Degraded" class="status-pill focus-ring h-8 rounded-full border border-border bg-surface px-3 text-xs font-medium text-muted-foreground hover:text-foreground">Degraded</button>
+                <button type="button" data-pill="Deploying" class="status-pill focus-ring h-8 rounded-full border border-border bg-surface px-3 text-xs font-medium text-muted-foreground hover:text-foreground">Deploying</button>
+              </div>
+
+              <button id="reset-filters-btn" type="button" class="focus-ring ml-auto hidden h-10 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-elevated hover:text-foreground md:h-9">
+                Reset
+              </button>
+            </div>
+
+            <!-- Sortable DataTable -->
+            <div class="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table class="w-full border-collapse text-left text-sm">
+                <thead class="border-b border-border bg-surface">
+                  <tr>
+                    <th class="px-4 py-3">
+                      <button type="button" data-sort="name" class="sort-btn focus-ring inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground hover:text-foreground">
+                        Service <span class="sort-indicator"></span>
+                      </button>
+                    </th>
+                    <th class="hidden px-4 py-3 md:table-cell">
+                      <button type="button" data-sort="region" class="sort-btn focus-ring inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground hover:text-foreground">
+                        Region <span class="sort-indicator"></span>
+                      </button>
+                    </th>
+                    <th class="px-4 py-3">
+                      <button type="button" data-sort="latency" class="sort-btn focus-ring inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground hover:text-foreground">
+                        Latency <span class="sort-indicator"></span>
+                      </button>
+                    </th>
+                    <th class="hidden px-4 py-3 sm:table-cell">
+                      <button type="button" data-sort="uptime" class="sort-btn focus-ring inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground hover:text-foreground">
+                        Uptime <span class="sort-indicator"></span>
+                      </button>
+                    </th>
+                    <th class="px-4 py-3">
+                      <button type="button" data-sort="status" class="sort-btn focus-ring inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground hover:text-foreground">
+                        Status <span class="sort-indicator"></span>
+                      </button>
+                    </th>
+                    <th class="hidden px-4 py-3 lg:table-cell">
+                      <button type="button" data-sort="lastDeploy" class="sort-btn focus-ring inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground hover:text-foreground">
+                        Last Deploy <span class="sort-indicator"></span>
+                      </button>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="services-tbody" class="divide-y divide-border bg-card">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ===================================================================
+             STATE 2: LOADING VIEW (Geometry-Matched Shimmer Skeletons)
+             =================================================================== -->
+        <div id="view-loading" class="hidden space-y-6" aria-busy="true" aria-label="Loading operations telemetry">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="card-surface rounded-xl p-5 space-y-3"><div class="skeleton-pulse h-3 w-24 rounded bg-elevated"></div><div class="skeleton-pulse h-7 w-32 rounded bg-elevated"></div><div class="skeleton-pulse h-3 w-40 rounded bg-elevated"></div></div>
+            <div class="card-surface rounded-xl p-5 space-y-3"><div class="skeleton-pulse h-3 w-24 rounded bg-elevated"></div><div class="skeleton-pulse h-7 w-24 rounded bg-elevated"></div><div class="skeleton-pulse h-3 w-36 rounded bg-elevated"></div></div>
+            <div class="card-surface rounded-xl p-5 space-y-3"><div class="skeleton-pulse h-3 w-24 rounded bg-elevated"></div><div class="skeleton-pulse h-7 w-20 rounded bg-elevated"></div><div class="skeleton-pulse h-3 w-44 rounded bg-elevated"></div></div>
+            <div class="card-surface rounded-xl p-5 space-y-3"><div class="skeleton-pulse h-3 w-24 rounded bg-elevated"></div><div class="skeleton-pulse h-7 w-28 rounded bg-elevated"></div><div class="skeleton-pulse h-3 w-36 rounded bg-elevated"></div></div>
+          </div>
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div class="card-surface rounded-xl p-5 lg:col-span-8 space-y-4">
+              <div class="flex justify-between"><div class="skeleton-pulse h-5 w-44 rounded bg-elevated"></div><div class="skeleton-pulse h-7 w-28 rounded bg-elevated"></div></div>
+              <div class="skeleton-pulse h-[260px] w-full rounded-lg bg-elevated"></div>
+            </div>
+            <div class="card-surface rounded-xl p-5 lg:col-span-4 space-y-4">
+              <div class="skeleton-pulse h-5 w-32 rounded bg-elevated"></div>
+              <div class="skeleton-pulse h-14 w-full rounded-lg bg-elevated"></div>
+              <div class="skeleton-pulse h-14 w-full rounded-lg bg-elevated"></div>
+              <div class="skeleton-pulse h-14 w-full rounded-lg bg-elevated"></div>
+              <div class="skeleton-pulse h-14 w-full rounded-lg bg-elevated"></div>
+            </div>
+          </div>
+          <div class="card-surface rounded-xl p-5 space-y-3">
+            <div class="skeleton-pulse h-5 w-36 rounded bg-elevated"></div>
+            <div class="skeleton-pulse h-10 w-full rounded-md bg-elevated"></div>
+            <div class="skeleton-pulse h-12 w-full rounded-md bg-elevated"></div>
+            <div class="skeleton-pulse h-12 w-full rounded-md bg-elevated"></div>
+            <div class="skeleton-pulse h-12 w-full rounded-md bg-elevated"></div>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             STATE 3: EMPTY VIEW (Actionable 3-Part Empty State)
+             =================================================================== -->
+        <div id="view-empty" class="hidden">
+          <div class="card-surface mx-auto my-12 flex max-w-lg flex-col items-center rounded-xl p-8 text-center">
+            <div class="flex size-10 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="20" height="8" x="2" y="2" rx="2" ry="2" /><rect width="20" height="8" x="2" y="14" rx="2" ry="2" /><line x1="6" x2="6.01" y1="6" y2="6" /><line x1="6" x2="6.01" y1="18" y2="18" />
+              </svg>
+            </div>
+            <h2 class="mt-4 font-display text-base font-semibold tracking-[-0.015em] text-foreground">No services deployed in this cluster</h2>
+            <p class="mt-1.5 max-w-sm text-sm text-muted-foreground">Connect a container image or trigger your first rollout to begin collecting traffic and latency telemetry.</p>
+            <button id="empty-deploy-cta" type="button" class="focus-ring mt-5 inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-95 md:h-9">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" /><path d="M12 5v14" />
+              </svg>
+              Deploy service
+            </button>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             STATE 4: ERROR VIEW (Tinted Destructive AlertSurface + Retry)
+             =================================================================== -->
+        <div id="view-error" class="hidden">
+          <div role="alert" class="mx-auto my-12 max-w-xl rounded-xl border border-destructive-border bg-destructive-subtle p-6" style="border-left-width: 3px; border-left-color: var(--destructive);">
+            <div class="flex items-start gap-3.5">
+              <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-destructive-border bg-card text-destructive">
+                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" />
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <h2 class="font-display text-base font-semibold tracking-[-0.015em] text-foreground">Telemetry stream disconnected</h2>
+                <p class="mt-1 text-sm text-muted-foreground">Unable to reach Prometheus gateway in <span class="font-mono text-xs text-foreground">prod-ap-south-1</span> (HTTP 503). Metrics and service statuses may be stale.</p>
+                <div class="mt-4 flex flex-wrap items-center gap-2">
+                  <button id="error-retry-btn" type="button" class="focus-ring inline-flex h-10 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:opacity-95 md:h-9">
+                    Retry connection
+                  </button>
+                  <span class="font-mono text-xs text-muted-foreground tabular-nums">ERR_GATEWAY_TIMEOUT &middot; 503</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       COMMAND PALETTE (Native <dialog>, Cmd+K / Ctrl+K)
+       ========================================================================= -->
+  <dialog id="command-dialog" aria-label="Command Palette" class="card-surface m-auto w-[min(560px,calc(100vw-2rem))] rounded-xl p-0 text-foreground shadow-2xl">
+    <div class="flex items-center gap-2.5 border-b border-border px-4 py-3">
+      <svg class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+      </svg>
+      <input id="command-input" type="text" placeholder="Type a command, service, or view..." class="w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none md:text-sm" />
+      <kbd class="inline-flex h-5 shrink-0 items-center rounded border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-muted-foreground">ESC</kbd>
+    </div>
+    <div id="command-results" role="listbox" class="max-h-80 overflow-y-auto p-2 space-y-1">
+      <!-- Populated by JS -->
+    </div>
+    <div class="flex items-center justify-between border-t border-border bg-surface px-4 py-2 text-[11px] text-muted-foreground">
+      <span>Use <kbd class="rounded border border-border bg-card px-1 font-mono">↑</kbd> <kbd class="rounded border border-border bg-card px-1 font-mono">↓</kbd> to navigate</span>
+      <span><kbd class="rounded border border-border bg-card px-1 font-mono">↵</kbd> to select</span>
+    </div>
+  </dialog>
+
+  <!-- =========================================================================
+       RESPONSIVE DIALOG ("Deploy service" — Desktop Modal / Mobile Bottom Drawer)
+       ========================================================================= -->
+  <div id="deploy-overlay" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/55 backdrop-blur-xs md:items-center md:p-4" role="dialog" aria-modal="true" aria-labelledby="deploy-dialog-title">
+    <div id="deploy-panel" class="card-surface w-full max-w-lg rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl md:rounded-xl md:p-6">
+      <!-- Mobile Drawer Handle -->
+      <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border-strong md:hidden"></div>
+
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="deploy-dialog-title" class="font-display text-base font-semibold tracking-[-0.015em] text-foreground">Deploy service</h2>
+          <p class="mt-0.5 text-xs text-muted-foreground">Roll out a new container revision to production clusters.</p>
+        </div>
+        <button id="close-deploy-dialog" type="button" aria-label="Close deploy dialog" class="focus-ring flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-elevated hover:text-foreground">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="deploy-form" class="mt-5 space-y-4" novalidate>
+        <div class="space-y-1.5">
+          <label for="deploy-name" class="block text-xs font-medium text-foreground">Service name</label>
+          <input id="deploy-name" name="name" type="text" placeholder="e.g. search-ranker-api" class="focus-ring h-10 w-full rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted-foreground md:h-9 md:text-sm" />
+          <p id="deploy-name-err" class="hidden text-xs text-destructive"></p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <!-- Custom Accessible Region Select (NO raw <select>) -->
+          <div class="relative space-y-1.5">
+            <span class="block text-xs font-medium text-foreground">Target region</span>
+            <button id="deploy-region-btn" type="button" aria-haspopup="listbox" aria-expanded="false" class="focus-ring flex h-10 w-full items-center justify-between rounded-md border border-border bg-surface px-3 text-base text-foreground md:h-9 md:text-sm">
+              <span id="deploy-region-value" class="font-mono text-xs">ap-south-1</span>
+              <svg class="size-3.5 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <div id="deploy-region-menu" role="listbox" class="card-surface absolute left-0 top-[68px] z-30 hidden w-full rounded-lg p-1 shadow-lg">
+              <button type="button" role="option" data-region-opt="ap-south-1" class="region-opt focus-ring flex w-full rounded-md px-2.5 py-2 text-left font-mono text-xs text-foreground hover:bg-elevated">ap-south-1</button>
+              <button type="button" role="option" data-region-opt="us-east-1" class="region-opt focus-ring flex w-full rounded-md px-2.5 py-2 text-left font-mono text-xs text-foreground hover:bg-elevated">us-east-1</button>
+              <button type="button" role="option" data-region-opt="eu-central-1" class="region-opt focus-ring flex w-full rounded-md px-2.5 py-2 text-left font-mono text-xs text-foreground hover:bg-elevated">eu-central-1</button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="deploy-owner" class="block text-xs font-medium text-foreground">Service owner</label>
+            <input id="deploy-owner" name="owner" type="text" placeholder="e.g. Priya Nair" class="focus-ring h-10 w-full rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted-foreground md:h-9 md:text-sm" />
+            <p id="deploy-owner-err" class="hidden text-xs text-destructive"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancel-deploy-btn" type="button" class="focus-ring h-10 rounded-md border border-border bg-surface px-4 text-sm font-medium text-foreground hover:bg-elevated md:h-9">Cancel</button>
+          <button type="submit" class="focus-ring h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-95 md:h-9">Trigger rollout</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       SEMANTIC TOAST REGION
+       ========================================================================= -->
+  <div id="toast-region" aria-live="polite" class="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2"></div>
+
+  <!-- =========================================================================
+       APPLICATION LOGIC
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. DOMAIN SEED DATA (Zero Lorem Ipsum / John Doe / Acme)
+         ----------------------------------------------------------------------- */
+      const servicesData = [
+        { id: 'svc-9a41', name: 'edge-gateway-ap-south', owner: 'Priya Nair', region: 'ap-south-1', latency: 18, uptime: 99.99, status: 'Healthy', lastDeploy: '12m ago' },
+        { id: 'svc-4f20', name: 'auth-token-service', owner: 'Rohan Kulkarni', region: 'ap-south-1', latency: 29, uptime: 99.98, status: 'Healthy', lastDeploy: '48m ago' },
+        { id: 'svc-7c88', name: 'billing-ledger-worker', owner: 'Maya Chen', region: 'us-east-1', latency: 114, uptime: 99.64, status: 'Degraded', lastDeploy: '2h ago' },
+        { id: 'svc-2e15', name: 'vector-index-shard', owner: 'Arjun Mehta', region: 'ap-south-1', latency: 41, uptime: 99.95, status: 'Healthy', lastDeploy: '3h ago' },
+        { id: 'svc-6b03', name: 'telemetry-ingestor', owner: 'Devika Rao', region: 'eu-central-1', latency: 36, uptime: 99.97, status: 'Deploying', lastDeploy: 'Just now' },
+        { id: 'svc-1d79', name: 'webhook-dispatcher', owner: 'Kabir Shah', region: 'us-east-1', latency: 52, uptime: 99.91, status: 'Healthy', lastDeploy: '5h ago' }
+      ];
+
+      const activityData = [
+        { id: 'act-1', time: '01:08', type: 'warning', title: 'Elevated P99 latency on billing-ledger-worker', detail: 'Queue depth exceeded 1,200 jobs in us-east-1', sha: 'sha-8e4c19a' },
+        { id: 'act-2', time: '00:54', type: 'routine', title: 'Rollout started for telemetry-ingestor', detail: 'Canary 25% traffic shift by Devika Rao', sha: 'sha-3b91f02' },
+        { id: 'act-3', time: '00:31', type: 'routine', title: 'Autoscaler added 4 pods to edge-gateway', detail: 'CPU utilization stabilized at 58%', sha: 'sha-7d20a4c' },
+        { id: 'act-4', time: '23:49', type: 'routine', title: 'TLS certificate rotated for ap-south-1', detail: 'Zero dropped handshakes verified', sha: 'sha-1f6c88e' }
+      ];
+
+      const notificationsData = [
+        { id: 'n1', title: 'billing-ledger-worker P99 > 100ms', time: '3m ago', unread: true },
+        { id: 'n2', title: 'telemetry-ingestor canary passed smoke tests', time: '17m ago', unread: true },
+        { id: 'n3', title: 'Weekly SLO error budget report ready', time: '2h ago', unread: false }
+      ];
+
+      const chartDatasets = {
+        '24h': [
+          { label: '00:00', req: 112, lat: 38 },
+          { label: '03:00', req: 98,  lat: 34 },
+          { label: '06:00', req: 121, lat: 39 },
+          { label: '09:00', req: 146, lat: 46 },
+          { label: '12:00', req: 162, lat: 51 },
+          { label: '15:00', req: 154, lat: 47 },
+          { label: '18:00', req: 149, lat: 44 },
+          { label: '21:00', req: 138, lat: 40 },
+          { label: 'Now',   req: 148, lat: 42 }
+        ],
+        '7d': [
+          { label: 'Wed', req: 128, lat: 44 },
+          { label: 'Thu', req: 135, lat: 46 },
+          { label: 'Fri', req: 152, lat: 49 },
+          { label: 'Sat', req: 119, lat: 37 },
+          { label: 'Sun', req: 114, lat: 35 },
+          { label: 'Mon', req: 144, lat: 43 },
+          { label: 'Tue', req: 148, lat: 42 }
+        ],
+        '30d': [
+          { label: 'W1', req: 118, lat: 48 },
+          { label: 'W2', req: 129, lat: 45 },
+          { label: 'W3', req: 141, lat: 44 },
+          { label: 'W4', req: 148, lat: 42 }
+        ]
+      };
+
+      /* -----------------------------------------------------------------------
+         2. APPLICATION STATE
+         ----------------------------------------------------------------------- */
+      const state = {
+        viewMode: 'live',
+        chartRange: '24h',
+        searchQuery: '',
+        statusFilter: 'All',
+        sortKey: 'name',
+        sortDir: 'asc',
+        deployRegion: 'ap-south-1',
+        cmdIndex: 0
+      };
+
+      /* -----------------------------------------------------------------------
+         3. UTILITIES (Clipboard with iframe fallback, Toast, Escape HTML)
+         ----------------------------------------------------------------------- */
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (m) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+      }
+
+      function copyToClipboard(text, btnEl) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+        } catch (err) {
+          // Fallback ignored if restricted
+        }
+        document.body.removeChild(textarea);
+
+        if (btnEl) {
+          const originalHtml = btnEl.innerHTML;
+          btnEl.innerHTML = '<svg class="size-3.5 shrink-0 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          setTimeout(function () {
+            btnEl.innerHTML = originalHtml;
+          }, 1500);
+        }
+        showToast('Copied ' + text + ' to clipboard');
+      }
+
+      function showToast(message) {
+        const region = document.getElementById('toast-region');
+        const toast = document.createElement('div');
+        toast.className = 'toast-enter card-surface pointer-events-auto flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-xs font-medium text-foreground shadow-lg';
+        toast.innerHTML =
+          '<span class="size-2 shrink-0 rounded-full bg-success"></span>' +
+          '<span class="min-w-0 truncate">' + escapeHtml(message) + '</span>';
+        region.appendChild(toast);
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          toast.style.transition = 'opacity 150ms ease, transform 150ms ease';
+          setTimeout(function () { toast.remove(); }, 180);
+        }, 2800);
+      }
+
+      /* -----------------------------------------------------------------------
+         4. THEME TOGGLE (Persistent Dark/Light)
+         ----------------------------------------------------------------------- */
+      const rootEl = document.documentElement;
+      const iconSun = document.getElementById('icon-sun');
+      const iconMoon = document.getElementById('icon-moon');
+
+      function applyTheme(mode) {
+        if (mode === 'light') {
+          rootEl.classList.remove('dark');
+          iconSun.classList.remove('hidden');
+          iconMoon.classList.add('hidden');
+        } else {
+          rootEl.classList.add('dark');
+          iconSun.classList.add('hidden');
+          iconMoon.classList.remove('hidden');
+        }
+        try { localStorage.setItem('pulseops-theme', mode); } catch (e) {}
+      }
+
+      (function initTheme() {
+        let saved = 'dark';
+        try { saved = localStorage.getItem('pulseops-theme') || 'dark'; } catch (e) {}
+        applyTheme(saved);
+      })();
+
+      document.getElementById('theme-toggle').addEventListener('click', function () {
+        applyTheme(rootEl.classList.contains('dark') ? 'light' : 'dark');
+      });
+
+      /* -----------------------------------------------------------------------
+         5. SIDEBAR NAVIGATION & MOBILE DRAWER
+         ----------------------------------------------------------------------- */
+      const sidebar = document.getElementById('app-sidebar');
+      const scrim = document.getElementById('mobile-sidebar-scrim');
+
+      function toggleMobileSidebar(open) {
+        if (open) {
+          sidebar.classList.remove('-translate-x-full');
+          scrim.classList.remove('hidden');
+        } else {
+          sidebar.classList.add('-translate-x-full');
+          scrim.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('open-mobile-sidebar').addEventListener('click', function () { toggleMobileSidebar(true); });
+      document.getElementById('close-mobile-sidebar').addEventListener('click', function () { toggleMobileSidebar(false); });
+      scrim.addEventListener('click', function () { toggleMobileSidebar(false); });
+
+      document.querySelectorAll('.nav-item').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.nav-item').forEach(function (el) {
+            el.className = 'nav-item focus-ring flex h-10 w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-medium text-muted-foreground hover:bg-elevated hover:text-foreground md:h-9';
+            const svg = el.querySelector('svg');
+            if (svg) svg.classList.remove('text-primary');
+          });
+          btn.className = 'nav-item focus-ring flex h-10 w-full items-center gap-2.5 rounded-md bg-primary-subtle px-2.5 text-sm font-medium text-foreground border border-primary-border md:h-9';
+          const activeSvg = btn.querySelector('svg');
+          if (activeSvg) activeSvg.classList.add('text-primary');
+
+          document.getElementById('header-page-title').textContent = btn.getAttribute('data-nav');
+          toggleMobileSidebar(false);
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+         6. UI STATE PREVIEW SWITCHER (Live | Loading | Empty | Error)
+         ----------------------------------------------------------------------- */
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        ['live', 'loading', 'empty', 'error'].forEach(function (m) {
+          document.getElementById('view-' + m).classList.toggle('hidden', m !== mode);
+        });
+        document.querySelectorAll('.state-tab').forEach(function (tab) {
+          const active = tab.getAttribute('data-state') === mode;
+          tab.setAttribute('aria-selected', String(active));
+          if (active) {
+            tab.classList.add('bg-card', 'text-foreground', 'shadow-xs');
+            tab.classList.remove('text-muted-foreground');
+          } else {
+            tab.classList.remove('bg-card', 'text-foreground', 'shadow-xs');
+            tab.classList.add('text-muted-foreground');
+          }
+        });
+      }
+
+      document.querySelectorAll('.state-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          setViewMode(tab.getAttribute('data-state'));
+        });
+      });
+
+      document.getElementById('error-retry-btn').addEventListener('click', function () {
+        setViewMode('loading');
+        setTimeout(function () {
+          setViewMode('live');
+          showToast('Reconnected to prod-ap-south-1 telemetry');
+        }, 550);
+      });
+
+      /* -----------------------------------------------------------------------
+         7. INTERACTIVE SVG MULTI-SERIES CHART (var(--chart-1) & var(--chart-2))
+         ----------------------------------------------------------------------- */
+      function renderChart() {
+        const svg = document.getElementById('ops-chart');
+        const data = chartDatasets[state.chartRange];
+        const W = 720, H = 260;
+        const padL = 40, padR = 16, padT = 16, padB = 30;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const maxReq = 180, minReq = 80;
+        const maxLat = 70, minLat = 20;
+
+        const ptsReq = data.map(function (d, i) {
+          const x = padL + (plotW * i) / (data.length - 1);
+          const y = padT + plotH - ((d.req - minReq) / (maxReq - minReq)) * plotH;
+          return { x, y, d };
+        });
+
+        const ptsLat = data.map(function (d, i) {
+          const x = padL + (plotW * i) / (data.length - 1);
+          const y = padT + plotH - ((d.lat - minLat) / (maxLat - minLat)) * plotH;
+          return { x, y, d };
+        });
+
+        function smoothPath(pts) {
+          let p = 'M ' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+          for (let i = 0; i < pts.length - 1; i++) {
+            const xc = (pts[i].x + pts[i + 1].x) / 2;
+            p += ' C ' + xc.toFixed(1) + ' ' + pts[i].y.toFixed(1) + ', ' + xc.toFixed(1) + ' ' + pts[i + 1].y.toFixed(1) + ', ' + pts[i + 1].x.toFixed(1) + ' ' + pts[i + 1].y.toFixed(1);
+          }
+          return p;
+        }
+
+        const reqLine = smoothPath(ptsReq);
+        const reqArea = reqLine + ' L ' + ptsReq[ptsReq.length - 1].x.toFixed(1) + ' ' + (padT + plotH) + ' L ' + ptsReq[0].x.toFixed(1) + ' ' + (padT + plotH) + ' Z';
+        const latLine = smoothPath(ptsLat);
+
+        let html = svg.querySelector('defs').outerHTML;
+
+        // Horizontal gridlines & Y-axis labels
+        [80, 110, 140, 170].forEach(function (val) {
+          const y = padT + plotH - ((val - minReq) / (maxReq - minReq)) * plotH;
+          html += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" />';
+          html += '<text x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" fill="var(--muted-foreground)" font-family="JetBrains Mono, monospace" font-size="10">' + val + 'k</text>';
+        });
+
+        // X-axis labels
+        ptsReq.forEach(function (pt) {
+          html += '<text x="' + pt.x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" fill="var(--muted-foreground)" font-family="JetBrains Mono, monospace" font-size="10">' + escapeHtml(pt.d.label) + '</text>';
+        });
+
+        // Area + Lines
+        html += '<path d="' + reqArea + '" fill="url(#chartAreaGrad)" />';
+        html += '<path d="' + reqLine + '" fill="none" stroke="var(--chart-1)" stroke-width="2" stroke-linecap="round" />';
+        html += '<path d="' + latLine + '" fill="none" stroke="var(--chart-2)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />';
+
+        // Hover crosshair line & dots (hidden initially)
+        html += '<line id="chart-crosshair" x1="0" y1="' + padT + '" x2="0" y2="' + (padT + plotH) + '" stroke="var(--border-strong)" stroke-width="1" style="display:none" />';
+        html += '<circle id="chart-dot-req" r="4" fill="var(--chart-1)" stroke="var(--card)" stroke-width="2" style="display:none" />';
+        html += '<circle id="chart-dot-lat" r="4" fill="var(--chart-2)" stroke="var(--card)" stroke-width="2" style="display:none" />';
+
+        // Transparent interactive hover zones
+        ptsReq.forEach(function (pt, idx) {
+          const bandW = plotW / data.length;
+          html += '<rect x="' + (pt.x - bandW / 2).toFixed(1) + '" y="' + padT + '" width="' + bandW.toFixed(1) + '" height="' + plotH + '" fill="transparent" data-idx="' + idx + '" class="chart-hit cursor-crosshair" />';
+        });
+
+        svg.innerHTML = html;
+
+        const tooltip = document.getElementById('chart-tooltip');
+        const crosshair = document.getElementById('chart-crosshair');
+        const dotReq = document.getElementById('chart-dot-req');
+        const dotLat = document.getElementById('chart-dot-lat');
+        const container = document.getElementById('chart-container');
+
+        svg.querySelectorAll('.chart-hit').forEach(function (rect) {
+          rect.addEventListener('mouseenter', function () {
+            const idx = Number(rect.getAttribute('data-idx'));
+            const pr = ptsReq[idx];
+            const pl = ptsLat[idx];
+
+            crosshair.setAttribute('x1', pr.x);
+            crosshair.setAttribute('x2', pr.x);
+            crosshair.style.display = 'block';
+
+            dotReq.setAttribute('cx', pr.x);
+            dotReq.setAttribute('cy', pr.y);
+            dotReq.style.display = 'block';
+
+            dotLat.setAttribute('cx', pl.x);
+            dotLat.setAttribute('cy', pl.y);
+            dotLat.style.display = 'block';
+
+            document.getElementById('tooltip-time').textContent = 'Window: ' + pr.d.label;
+            document.getElementById('tooltip-req').textContent = pr.d.req + ',400 /m';
+            document.getElementById('tooltip-lat').textContent = pr.d.lat + ' ms';
+
+            const box = container.getBoundingClientRect();
+            const relX = (pr.x / W) * box.width;
+            const left = relX > box.width - 210 ? relX - 204 : relX + 14;
+            tooltip.style.transform = 'translate(' + Math.max(8, left).toFixed(0) + 'px, 16px)';
+            tooltip.classList.remove('hidden');
+          });
+        });
+
+        svg.addEventListener('mouseleave', function () {
+          crosshair.style.display = 'none';
+          dotReq.style.display = 'none';
+          dotLat.style.display = 'none';
+          tooltip.classList.add('hidden');
+        });
+      }
+
+      document.querySelectorAll('.chart-range-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.chartRange = btn.getAttribute('data-range');
+          document.querySelectorAll('.chart-range-btn').forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-selected', String(active));
+            b.className = active
+              ? 'chart-range-btn focus-ring rounded-md bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-xs tabular-nums'
+              : 'chart-range-btn focus-ring rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground tabular-nums';
+          });
+          renderChart();
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+         8. ACTIVITY TIMELINE (Tinted Warning AlertSurface + CopyButton + Hover)
+         ----------------------------------------------------------------------- */
+      function renderTimeline() {
+        const list = document.getElementById('activity-timeline');
+        list.innerHTML = activityData.map(function (item) {
+          const isWarn = item.type === 'warning';
+          const cardClass = isWarn
+            ? 'rounded-lg border border-warning-border bg-warning-subtle p-3'
+            : 'group rounded-lg border border-border bg-surface p-3 hover:border-border-strong';
+          const leftBar = isWarn ? 'style="border-left-width: 3px; border-left-color: var(--warning);"' : '';
+          const inspectClass = isWarn
+            ? 'focus-ring rounded border border-warning-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-elevated'
+            : 'focus-ring rounded border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100';
+
+          return (
+            '<li class="relative flex gap-3">' +
+              '<div class="flex w-11 shrink-0 flex-col items-center pt-1">' +
+                '<span class="font-mono text-[11px] text-muted-foreground tabular-nums">' + escapeHtml(item.time) + '</span>' +
+                '<span class="mt-2 w-px flex-1 bg-border"></span>' +
+              '</div>' +
+              '<div class="min-w-0 flex-1 ' + cardClass + '" ' + leftBar + '>' +
+                '<div class="flex items-start justify-between gap-2">' +
+                  '<p class="min-w-0 text-xs font-medium leading-snug text-foreground">' + escapeHtml(item.title) + '</p>' +
+                  '<button type="button" data-inspect="' + escapeHtml(item.id) + '" class="' + inspectClass + '">Inspect</button>' +
+                '</div>' +
+                '<p class="mt-1 text-xs text-muted-foreground">' + escapeHtml(item.detail) + '</p>' +
+                '<div class="mt-2 flex items-center gap-1.5">' +
+                  '<span class="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">' + escapeHtml(item.sha) + '</span>' +
+                  '<button type="button" data-copy="' + escapeHtml(item.sha) + '" aria-label="Copy deployment SHA" class="copy-btn focus-ring inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-elevated hover:text-foreground">' +
+                    '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+            '</li>'
+          );
+        }).join('');
+
+        list.querySelectorAll('.copy-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            copyToClipboard(btn.getAttribute('data-copy'), btn);
+          });
+        });
+
+        list.querySelectorAll('[data-inspect]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            showToast('Opened trace inspector for ' + btn.getAttribute('data-inspect'));
+          });
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         9. SORTABLE & FILTERABLE DATA TABLE
+         ----------------------------------------------------------------------- */
+      function getStatusBadge(status) {
+        if (status === 'Healthy') {
+          return '<span class="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-subtle px-2.5 py-0.5 text-xs font-medium text-foreground"><span class="size-1.5 rounded-full bg-success"></span>Healthy</span>';
+        }
+        if (status === 'Degraded') {
+          return '<span class="inline-flex items-center gap-1.5 rounded-full border border-warning-border bg-warning-subtle px-2.5 py-0.5 text-xs font-medium text-foreground"><span class="size-1.5 rounded-full bg-warning"></span>Degraded</span>';
+        }
+        return '<span class="inline-flex items-center gap-1.5 rounded-full border border-info-border bg-info-subtle px-2.5 py-0.5 text-xs font-medium text-foreground"><span class="size-1.5 rounded-full bg-info"></span>Deploying</span>';
+      }
+
+      function renderTable() {
+        const q = state.searchQuery.trim().toLowerCase();
+        let rows = servicesData.filter(function (s) {
+          const matchesStatus = state.statusFilter === 'All' || s.status === state.statusFilter;
+          const matchesQuery = !q || s.name.toLowerCase().includes(q) || s.owner.toLowerCase().includes(q) || s.region.toLowerCase().includes(q);
+          return matchesStatus && matchesQuery;
+        });
+
+        rows.sort(function (a, b) {
+          const av = a[state.sortKey];
+          const bv = b[state.sortKey];
+          const cmp = typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv));
+          return state.sortDir === 'asc' ? cmp : -cmp;
+        });
+
+        const tbody = document.getElementById('services-tbody');
+        document.getElementById('table-count-label').textContent = rows.length + ' of ' + servicesData.length + ' services';
+        document.getElementById('sidebar-service-count').textContent = String(servicesData.length);
+
+        const resetBtn = document.getElementById('reset-filters-btn');
+        resetBtn.classList.toggle('hidden', state.statusFilter === 'All' && !q);
+
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-muted-foreground">No services match your current filters.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map(function (s) {
+          return (
+            '<tr class="hover:bg-elevated/60">' +
+              '<td class="px-4 py-3">' +
+                '<div class="flex items-center gap-2">' +
+                  '<div class="min-w-0">' +
+                    '<p class="truncate font-mono text-xs font-medium text-foreground">' + escapeHtml(s.name) + '</p>' +
+                    '<p class="truncate text-xs text-muted-foreground">' + escapeHtml(s.owner) + '</p>' +
+                  '</div>' +
+                  '<button type="button" data-copy="' + escapeHtml(s.id) + '" aria-label="Copy service ID" class="copy-btn focus-ring ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-surface hover:text-foreground">' +
+                    '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>' +
+                  '</button>' +
+                '</div>' +
+              '</td>' +
+              '<td class="hidden px-4 py-3 font-mono text-xs text-muted-foreground md:table-cell">' + escapeHtml(s.region) + '</td>' +
+              '<td class="px-4 py-3 font-mono text-xs text-foreground tabular-nums">' + s.latency + ' ms</td>' +
+              '<td class="hidden px-4 py-3 font-mono text-xs text-foreground tabular-nums sm:table-cell">' + s.uptime.toFixed(2) + '%</td>' +
+              '<td class="px-4 py-3">' + getStatusBadge(s.status) + '</td>' +
+              '<td class="hidden px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums lg:table-cell">' + escapeHtml(s.lastDeploy) + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        tbody.querySelectorAll('.copy-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            copyToClipboard(btn.getAttribute('data-copy'), btn);
+          });
+        });
+      }
+
+      function setStatusFilter(val) {
+        state.statusFilter = val;
+        document.getElementById('status-dropdown-label').textContent = val;
+        document.getElementById('status-dropdown-menu').classList.add('hidden');
+        document.getElementById('status-dropdown-btn').setAttribute('aria-expanded', 'false');
+
+        document.querySelectorAll('.status-pill').forEach(function (p) {
+          const active = p.getAttribute('data-pill') === val;
+          p.className = active
+            ? 'status-pill focus-ring h-8 rounded-full border border-primary-border bg-primary-subtle px-3 text-xs font-medium text-foreground'
+            : 'status-pill focus-ring h-8 rounded-full border border-border bg-surface px-3 text-xs font-medium text-muted-foreground hover:text-foreground';
+        });
+        renderTable();
+      }
+
+      document.getElementById('service-search').addEventListener('input', function (e) {
+        state.searchQuery = e.target.value;
+        renderTable();
+      });
+
+      document.getElementById('status-dropdown-btn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        const menu = document.getElementById('status-dropdown-menu');
+        const isOpen = !menu.classList.contains('hidden');
+        menu.classList.toggle('hidden', isOpen);
+        this.setAttribute('aria-expanded', String(!isOpen));
+      });
+
+      document.querySelectorAll('.status-opt').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          setStatusFilter(opt.getAttribute('data-status-opt'));
+        });
+      });
+
+      document.querySelectorAll('.status-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          setStatusFilter(pill.getAttribute('data-pill'));
+        });
+      });
+
+      document.getElementById('reset-filters-btn').addEventListener('click', function () {
+        state.searchQuery = '';
+        document.getElementById('service-search').value = '';
+        setStatusFilter('All');
+      });
+
+      document.querySelectorAll('.sort-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const key = btn.getAttribute('data-sort');
+          if (state.sortKey === key) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortKey = key;
+            state.sortDir = 'asc';
+          }
+          document.querySelectorAll('.sort-indicator').forEach(function (el) { el.textContent = ''; });
+          btn.querySelector('.sort-indicator').textContent = state.sortDir === 'asc' ? '↑' : '↓';
+          renderTable();
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+         10. NOTIFICATION BELL POPOVER
+         ----------------------------------------------------------------------- */
+      function renderNotifications() {
+        const list = document.getElementById('notification-list');
+        const hasUnread = notificationsData.some(function (n) { return n.unread; });
+        document.getElementById('notification-dot').classList.toggle('hidden', !hasUnread);
+
+        list.innerHTML = notificationsData.map(function (n) {
+          return (
+            '<li class="flex items-start gap-2.5 py-2.5">' +
+              '<span class="mt-1.5 size-1.5 shrink-0 rounded-full ' + (n.unread ? 'bg-primary' : 'bg-border-strong') + '"></span>' +
+              '<div class="min-w-0 flex-1">' +
+                '<p class="text-xs font-medium text-foreground">' + escapeHtml(n.title) + '</p>' +
+                '<p class="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">' + escapeHtml(n.time) + '</p>' +
+              '</div>' +
+            '</li>'
+          );
+        }).join('');
+      }
+
+      document.getElementById('notification-trigger').addEventListener('click', function (e) {
+        e.stopPropagation();
+        const pop = document.getElementById('notification-popover');
+        const isOpen = !pop.classList.contains('hidden');
+        pop.classList.toggle('hidden', isOpen);
+        this.setAttribute('aria-expanded', String(!isOpen));
+      });
+
+      document.getElementById('mark-all-read').addEventListener('click', function () {
+        notificationsData.forEach(function (n) { n.unread = false; });
+        renderNotifications();
+        showToast('All notifications marked as read');
+      });
+
+      /* -----------------------------------------------------------------------
+         11. COMMAND PALETTE (Cmd+K / Ctrl+K)
+         ----------------------------------------------------------------------- */
+      const cmdDialog = document.getElementById('command-dialog');
+      const cmdInput = document.getElementById('command-input');
+      const cmdResults = document.getElementById('command-results');
+
+      function getCommandItems() {
+        const base = [
+          { group: 'Quick Actions', label: 'Deploy new service', kbd: 'D', run: function () { openDeployDialog(); } },
+          { group: 'Quick Actions', label: 'Toggle Light / Dark theme', kbd: 'T', run: function () { applyTheme(rootEl.classList.contains('dark') ? 'light' : 'dark'); } },
+          { group: 'View States', label: 'Switch to Live view', kbd: '1', run: function () { setViewMode('live'); } },
+          { group: 'View States', label: 'Switch to Loading skeleton view', kbd: '2', run: function () { setViewMode('loading'); } },
+          { group: 'View States', label: 'Switch to Empty state view', kbd: '3', run: function () { setViewMode('empty'); } },
+          { group: 'View States', label: 'Switch to Error state view', kbd: '4', run: function () { setViewMode('error'); } }
+        ];
+        servicesData.forEach(function (s) {
+          base.push({
+            group: 'Services',
+            label: s.name + ' (' + s.region + ')',
+            kbd: s.status,
+            run: function () {
+              setViewMode('live');
+              state.searchQuery = s.name;
+              document.getElementById('service-search').value = s.name;
+              renderTable();
+            }
+          });
+        });
+        return base;
+      }
+
+      let filteredCommands = [];
+
+      function renderCommands() {
+        const q = cmdInput.value.trim().toLowerCase();
+        filteredCommands = getCommandItems().filter(function (c) {
+          return !q || c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q);
+        });
+        state.cmdIndex = Math.min(state.cmdIndex, Math.max(0, filteredCommands.length - 1));
+
+        if (filteredCommands.length === 0) {
+          cmdResults.innerHTML = '<p class="px-3 py-6 text-center text-xs text-muted-foreground">No matching commands found.</p>';
+          return;
+        }
+
+        cmdResults.innerHTML = filteredCommands.map(function (c, idx) {
+          const active = idx === state.cmdIndex;
+          return (
+            '<button type="button" role="option" aria-selected="' + active + '" data-cmd-idx="' + idx + '" class="cmd-item flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium ' +
+              (active ? 'bg-primary-subtle text-foreground border border-primary-border' : 'border border-transparent text-muted-foreground hover:bg-elevated hover:text-foreground') + '">' +
+              '<span class="min-w-0 truncate">' + escapeHtml(c.label) + '</span>' +
+              '<kbd class="ml-2 shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">' + escapeHtml(c.kbd) + '</kbd>' +
+            '</button>'
+          );
+        }).join('');
+
+        cmdResults.querySelectorAll('.cmd-item').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = Number(btn.getAttribute('data-cmd-idx'));
+            cmdDialog.close();
+            filteredCommands[idx].run();
+          });
+        });
+      }
+
+      function openCommandPalette() {
+        cmdInput.value = '';
+        state.cmdIndex = 0;
+        renderCommands();
+        cmdDialog.showModal();
+        cmdInput.focus();
+      }
+
+      document.getElementById('open-command-palette').addEventListener('click', openCommandPalette);
+      cmdInput.addEventListener('input', function () { state.cmdIndex = 0; renderCommands(); });
+
+      cmdInput.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.cmdIndex = (state.cmdIndex + 1) % Math.max(1, filteredCommands.length);
+          renderCommands();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.cmdIndex = (state.cmdIndex - 1 + filteredCommands.length) % Math.max(1, filteredCommands.length);
+          renderCommands();
+        } else if (e.key === 'Enter' && filteredCommands[state.cmdIndex]) {
+          e.preventDefault();
+          cmdDialog.close();
+          filteredCommands[state.cmdIndex].run();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (cmdDialog.open) cmdDialog.close();
+          else openCommandPalette();
+        }
+        if (e.key === 'Escape') {
+          closeDeployDialog();
+          document.getElementById('notification-popover').classList.add('hidden');
+          document.getElementById('status-dropdown-menu').classList.add('hidden');
+        }
+      });
+
+      /* -----------------------------------------------------------------------
+         12. RESPONSIVE DEPLOY DIALOG (Desktop Modal / Mobile Bottom Drawer)
+         ----------------------------------------------------------------------- */
+      const deployOverlay = document.getElementById('deploy-overlay');
+
+      function openDeployDialog() {
+        deployOverlay.classList.remove('hidden');
+        deployOverlay.classList.add('flex');
+        document.getElementById('deploy-name').focus();
+      }
+
+      function closeDeployDialog() {
+        deployOverlay.classList.add('hidden');
+        deployOverlay.classList.remove('flex');
+        document.getElementById('deploy-name-err').classList.add('hidden');
+        document.getElementById('deploy-owner-err').classList.add('hidden');
+      }
+
+      document.getElementById('open-deploy-dialog').addEventListener('click', openDeployDialog);
+      document.getElementById('empty-deploy-cta').addEventListener('click', openDeployDialog);
+      document.getElementById('close-deploy-dialog').addEventListener('click', closeDeployDialog);
+      document.getElementById('cancel-deploy-btn').addEventListener('click', closeDeployDialog);
+      deployOverlay.addEventListener('click', function (e) {
+        if (e.target === deployOverlay) closeDeployDialog();
+      });
+
+      // Custom Region Select inside Deploy Dialog
+      document.getElementById('deploy-region-btn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        const menu = document.getElementById('deploy-region-menu');
+        menu.classList.toggle('hidden');
+      });
+
+      document.querySelectorAll('.region-opt').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          state.deployRegion = opt.getAttribute('data-region-opt');
+          document.getElementById('deploy-region-value').textContent = state.deployRegion;
+          document.getElementById('deploy-region-menu').classList.add('hidden');
+        });
+      });
+
+      document.getElementById('deploy-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const nameInput = document.getElementById('deploy-name');
+        const ownerInput = document.getElementById('deploy-owner');
+        const nameErr = document.getElementById('deploy-name-err');
+        const ownerErr = document.getElementById('deploy-owner-err');
+
+        let valid = true;
+        if (!nameInput.value.trim()) {
+          nameErr.textContent = 'Service name is required (e.g. search-ranker-api).';
+          nameErr.classList.remove('hidden');
+          valid = false;
+        } else {
+          nameErr.classList.add('hidden');
+        }
+
+        if (!ownerInput.value.trim()) {
+          ownerErr.textContent = 'Please assign an owner for this rollout.';
+          ownerErr.classList.remove('hidden');
+          valid = false;
+        } else {
+          ownerErr.classList.add('hidden');
+        }
+
+        if (!valid) return;
+
+        const newId = 'svc-' + Math.random().toString(16).slice(2, 6);
+        const newSha = 'sha-' + Math.random().toString(16).slice(2, 9);
+        servicesData.unshift({
+          id: newId,
+          name: nameInput.value.trim(),
+          owner: ownerInput.value.trim(),
+          region: state.deployRegion,
+          latency: 24,
+          uptime: 100.00,
+          status: 'Deploying',
+          lastDeploy: 'Just now'
+        });
+
+        activityData.unshift({
+          id: 'act-' + Date.now(),
+          time: 'Now',
+          type: 'routine',
+          title: 'Rollout triggered for ' + nameInput.value.trim(),
+          detail: 'Deploying to ' + state.deployRegion + ' by ' + ownerInput.value.trim(),
+          sha: newSha
+        });
+
+        nameInput.value = '';
+        ownerInput.value = '';
+        closeDeployDialog();
+        setViewMode('live');
+        renderTable();
+        renderTimeline();
+        showToast('Rollout triggered for ' + servicesData[0].name);
+      });
+
+      // Global click-outside dismissal for popovers
+      document.addEventListener('click', function () {
+        document.getElementById('notification-popover').classList.add('hidden');
+        document.getElementById('status-dropdown-menu').classList.add('hidden');
+        document.getElementById('deploy-region-menu').classList.add('hidden');
+      });
+
+      /* -----------------------------------------------------------------------
+         13. INITIAL RENDER
+         ----------------------------------------------------------------------- */
+      renderChart();
+      renderTimeline();
+      renderTable();
+      renderNotifications();
+    })();
+  </script>
+</body>
+</html>
