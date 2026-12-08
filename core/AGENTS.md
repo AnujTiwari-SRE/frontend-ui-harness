@@ -64,6 +64,9 @@
 - skills/ui-architect|ui-builder|ui-verify|
   ui-hydrate — deep guidance, on demand only.
 
+## Blueprints (auto-routing, default-unless-overridden)
+Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`). State the selection (`Active Blueprints: 00 + …`) in the plan; an explicit user override replaces only the detail it names.
+
 ## Bottom priority (re-read before finishing)
 Tokens only. Lucide only. Real copy. Errors
 surface. Five states. 2-4 files. Lint + verify

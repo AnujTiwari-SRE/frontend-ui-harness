@@ -123,7 +123,8 @@ GOOD:
 Type is set optically, not by raw scale steps. Fluid sizes come from tokens: `--text-display`, `--text-h1`, `--text-h2` (clamp-based, in tokens.css).
 - Hero/Display: `text-[length:var(--text-display)] font-semibold tracking-[-0.03em] leading-[1.08]`
 - Page H1: `text-[length:var(--text-h1)] font-semibold tracking-[-0.02em] leading-[1.15]`
-- Section H2: `text-[length:var(--text-h2)] font-semibold tracking-[-0.015em] leading-[1.25]`
+- Section H2: `text-[length:var(--text-h2)] font-semibold tracking-[-0.015em] leading-[1.25]` — H2 always renders 16px–18px, visibly larger than the 14px body; a flat 14px section heading is a defect (verify.mjs fails any page whose largest h2 is no bigger than body text).
+- Dark surfaces use the deep obsidian-slate ladder in tokens.css (background L 0.125, surface 0.155, card 0.185, elevated 0.225, border 0.265) with the specular card top edge (`inset 0 1px 0 0 oklch(1 0 0 / 0.06)` in `--shadow-sm`/`--shadow-md`); chalky L ≥ 0.18 canvases and loud L ≥ 0.35 borders are banned (verify.mjs dark-canvas gate).
 - Card Title H3: `text-sm font-semibold tracking-[-0.01em] leading-snug`
 - Body: `text-sm leading-relaxed text-foreground`; editorial/long-form: `text-base leading-[1.65] max-w-prose`
 - Micro-labels / eyebrows / table headers: `text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground`

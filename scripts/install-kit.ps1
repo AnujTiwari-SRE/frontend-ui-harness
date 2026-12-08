@@ -43,6 +43,10 @@ function Copy-Skills([string]$Dest) {
 }
 Copy-Skills (Join-Path $Dir ".agents/skills")
 if ((Want "claude") -or (Want "muse")) { Copy-Skills (Join-Path $Dir ".claude/skills") }
+# v10: blueprint library must arrive complete (34 files) wherever skills land.
+foreach ($bpDir in @((Join-Path $Dir ".agents/skills/ui-builder/blueprints"), (Join-Path $Dir ".claude/skills/ui-builder/blueprints"))) {
+  if (Test-Path $bpDir) { $n = (Get-ChildItem $bpDir -Filter *.md).Count; if ($n -ne 34) { Write-Warning "install-kit: $bpDir has $n blueprint files (expected 34)" } }
+}
 if (Want "cursor") { Copy-Skills (Join-Path $Dir ".cursor/skills") }
 if (Want "codex") {
   Copy-Skills (Join-Path $Dir ".codex/skills")

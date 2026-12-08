@@ -33,6 +33,7 @@ function Scan-File([string]$f) {
   if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { return }
   $lines = @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)
   $allowSvg = ($lines -join "`n") -match 'lint-ui-allow-svg'
+  $script:AllowNativeSelect = ($lines -join "`n") -match 'lint-ui-allow-native-select'
   $allowLayout = ($lines -join "`n") -match 'lint-ui-allow-layout-anim'
   $inKeyframes = $false
   for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -58,7 +59,7 @@ function Scan-File([string]$f) {
     if ($line -match $CatchPat) { Note "${f}:${n}: empty-catch: let errors surface" }
     if ($line -match $EmojiPat) { Note "${f}:${n}: emoji-in-control: use a Lucide icon, not an emoji" }
     # v5 checks (parity with lint-ui.sh)
-    if ($f -match '\.(tsx|jsx)$' -and $line -cmatch '<select\b' -and $script:HasSelectPrimitive) { Note "${f}:${n}: raw-select: use the styled Select primitive (components/ui/select), never a raw <select>" }
+    if ($f -match '\.(tsx|jsx|html|vue|svelte)$' -and $line -cmatch '<select\b' -and -not $script:AllowNativeSelect) { Note "${f}:${n}: raw-select: use a custom ARIA listbox (Blueprint 13) or the styled Select primitive, never a raw <select>" }
     if ($line -match '<(div|section|article|tr|li|Card)\b[^>]*\bbg-(warning|destructive|success)\b' -and $line -notmatch '-subtle|-foreground|/10|/15|/20') { Note "${f}:${n}: solid-status-fill: use bg-<status>-subtle + border-<status>-border (or AlertSurface), never a solid status fill on a container" }
     if ($line -match '(<Card\b|<CardHeader\b|<CardContent\b|<CardFooter\b|data-card)[^>]*[\s""]p-[0-3][\s""]') { Note "${f}:${n}: cramped-card-padding: cards need p-5 (p-4 minimum on compact tiles) - p-0..p-3 on a Card is banned" }
     # v9 anti-slop: placeholder copy + un-tokenized AI gradient cliches (parity with lint-ui.sh)

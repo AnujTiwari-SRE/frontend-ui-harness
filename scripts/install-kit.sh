@@ -38,6 +38,10 @@ if want zed; then mkdir -p "$DIR/.zed"; cp "$KIT/.zed/rules.md" "$DIR/.zed/rules
 # skills: every agent reads the same SKILL.md format; install to all locations that apply
 mkdir -p "$DIR/.agents/skills"; cp -r "$KIT/skills/." "$DIR/.agents/skills/"
 if want claude || want muse; then mkdir -p "$DIR/.claude/skills"; cp -r "$KIT/skills/." "$DIR/.claude/skills/"; fi
+# v10: blueprint library must arrive complete (34 files) wherever skills land.
+for BP_DIR in "$DIR/.agents/skills/ui-builder/blueprints" "$DIR/.claude/skills/ui-builder/blueprints"; do
+  if [ -d "$BP_DIR" ]; then N=$(ls "$BP_DIR"/*.md 2>/dev/null | wc -l); [ "$N" -eq 34 ] || echo "install-kit: warning: $BP_DIR has $N blueprint files (expected 34)" >&2; fi
+done
 if want cursor; then mkdir -p "$DIR/.cursor/skills"; cp -r "$KIT/skills/." "$DIR/.cursor/skills/"; fi
 if want codex; then mkdir -p "$DIR/.codex/skills"; cp -r "$KIT/skills/." "$DIR/.codex/skills/"; cp "$KIT/configs/codex-config.toml" "$DIR/.codex/config.toml"; fi
 if want claude; then mkdir -p "$DIR/.claude"; cp "$KIT/configs/claude-settings.json" "$DIR/.claude/settings.json"; cp "$KIT/configs/mcp.json" "$DIR/.mcp.json"; fi

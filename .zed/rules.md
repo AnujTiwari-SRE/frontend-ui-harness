@@ -13,3 +13,5 @@ Canonical rules live in core/AGENTS.md - read it first. Design system: core/DESI
 9. Forms: React Hook Form + Zod. Data grids: TanStack Table. No hand-rolled equivalents.
 
 Verify before claiming done - Mac/Linux: bash scripts/lint-ui.sh - Windows: powershell -File scripts/lint-ui.ps1 - both must exit 0, plus typecheck and browser verification (verification/verify.mjs).
+
+Blueprints: before building any UI, load core/blueprints/ROUTER.md and execute the Baseline (00) + the matching page blueprint (01-12) + matching component blueprints (13-32) by default, unless the user explicitly overrides a detail.

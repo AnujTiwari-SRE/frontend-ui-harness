@@ -38,3 +38,8 @@ The JS starters ship dev-only react-grab: on localhost, hold Ctrl+C (Windows/Lin
 - Compose BOTH systems from the Goldens: public chrome (SiteHeader, SiteFooter, ProseLayout, HoldingState, FileDropzone, HeroIllustration, BrandMark) and v0 workspace kit (CommandPalette + CommandTrigger in every shell, ResponsiveDialog for modal forms/inspectors, FilterBar above tables, BentoGrid + CodePreviewCard for proof sections, PromptComposer for AI surfaces, CopyButton on every ID/token/URL/code block, Kbd for shortcut hints, InlineEditableText for rename-in-place).
 - Anti-slop copy is lint law: realistic domain names, numbers and microcopy; action verbs on buttons (Create workspace, Export CSV, Run verification); no Lorem ipsum / John Doe / Jane Doe / Acme, no emoji in headings/buttons/badges, no from-purple-*/to-cyan-* gradients.
 - Theme presets (core/themes/vercel-mono.css, linear-indigo.css) apply via apply-theme — components never change when the preset does.
+
+## v10 blueprint execution (auto-routing library)
+- Before writing code, read the selected blueprint files from `skills/ui-builder/blueprints/` (installed copy) or `core/blueprints/` (kit copy): always `00-visual-craft-baseline.md`, plus the page blueprint (01–12) and component blueprints (13–32) named in the architect plan's Active Blueprints line.
+- Implement all 8 sections of every active blueprint verbatim — tokens, layout, anatomy, keyboard/ARIA, 5 states, anti-patterns — unless the user explicitly overrides a named detail. An override replaces only that detail.
+- Raw `<select>` never ships (Blueprint 13); dark surfaces use the recalibrated ladder (Blueprint 00); if the built UI disagrees with a blueprint, the blueprint wins and the disagreement is reported, not silently kept.

@@ -24,3 +24,7 @@ Six on-demand skills, one format every agent reads: a `SKILL.md` with `name` + `
 - **Any other agent or a plain chat** — paste the SKILL.md; it is self-contained.
 
 Install or refresh all six: macOS/Linux `bash scripts/install-kit.sh --agent <agent>` · Windows `powershell -ExecutionPolicy Bypass -File scripts/install-kit.ps1 -Agent <agent>`. Scaffold a new project with them included: `bash scripts/new-project.sh --stack <html|react|nextjs|tanstack-start> --dir <path>` · `powershell -ExecutionPolicy Bypass -File scripts/new-project.ps1 -Stack <stack> -Dir <path>`.
+
+## Blueprint library (auto-routing, ships with ui-builder)
+
+`core/blueprints/` holds 34 pre-built master-prompt blueprints — `ROUTER.md` plus `00-visual-craft-baseline.md` through `32-ui-redesign-polish-audit.md` — mirrored into `skills/ui-builder/blueprints/` so every install carries them. When a user asks for a UI without specifying design details, the agent automatically loads the Baseline (00), one page blueprint (01–12), and 1–3 component blueprints (13–32), implements all 8 sections of each, and audits against their Section 8 anti-patterns (see `ui-architect` for the mandatory Active Blueprints plan line, `ui-builder` for execution, `ui-verify` for the audit).

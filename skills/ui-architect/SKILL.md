@@ -32,7 +32,7 @@ Match the task to the closest existing pattern before inventing structure:
 - Hierarchy by size and weight, not boxes and shadows: state what the user sees first, second, third.
 
 ## Blueprint output (<= 20 lines)
-Archetype · shell · mode · primary CTA (the one 2% moment) · surface ladder per region · type steps · spacing plan · components reused (exact names) · states required · explicit NOT-this list.
+Active Blueprints: 00 + <page 01–12> + <components 13–32> (selected via `core/blueprints/ROUTER.md` — mandatory first line of every plan; the Default-Unless-Overridden Law applies) · archetype · shell · mode · primary CTA (the one 2% moment) · surface ladder per region · type steps · spacing plan · components reused (exact names) · states required · explicit NOT-this list.
 
 ## v7 craft planning (DESIGN.md: Optical Typography / Fluid Responsiveness / High-Craft)
 - Set type from the fluid tokens: display `text-[length:var(--text-display)] tracking-[-0.03em] leading-[1.08]`, H1 `--text-h1` / -0.02em / 1.15, H2 `--text-h2` / -0.015em / 1.25, card titles `text-sm font-semibold tracking-[-0.01em]`; micro-labels `text-[11px] uppercase tracking-[0.06em]`. Weights: medium/semibold only — bold is hero-marketing only.
