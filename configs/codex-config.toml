@@ -1,0 +1,13 @@
+# Optional. Core works without this. This only automates lint + verify.
+# Codex CLI reads AGENTS.md natively. Codex has no blocking post-edit hook
+# equivalent in stable releases, so the gate is a manual instruction:
+# before claiming any UI task complete, run the lint and typecheck and fix
+# every violation. Never skip the gate.
+#   Mac/Linux:  bash scripts/lint-ui.sh
+#   Windows:    powershell -File scripts/lint-ui.ps1
+
+# Playwright MCP (optional, browser verification only - never required
+# for tokens, components, or prompts):
+# [mcp_servers.playwright]
+# command = "npx"
+# args = ["-y", "@playwright/mcp@latest"]

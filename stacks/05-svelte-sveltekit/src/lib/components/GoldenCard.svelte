@@ -1,0 +1,2 @@
+<script lang="ts">import * as Card from "$lib/components/ui/card"; import { Button } from "$lib/components/ui/button"; import ArrowRight from "lucide-svelte/icons/arrow-right"</script>
+<Card.Root class="bg-card border-border shadow-sm"><Card.Header><Card.Title>Weekly revenue</Card.Title></Card.Header><Card.Content class="space-y-4"><p class="text-muted-foreground">$48,210 from 1,204 orders this week.</p><Button class="bg-primary text-primary-foreground">View report <ArrowRight class="ml-2 h-4 w-4"/></Button></Card.Content></Card.Root>

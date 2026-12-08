@@ -1,0 +1,70 @@
+# install-kit.ps1 - install the harness adapters into an EXISTING project (PowerShell twin of install-kit.sh).
+#   powershell -File scripts/install-kit.ps1 -Dir <project> [-Agent auto|muse|claude|codex|gemini|cursor|windsurf|vscode|zed|chat|all]
+# Copies only pointers and generated entry files. Never fails because one agent folder is missing.
+param(
+  [Parameter(Mandatory = $true)][string]$Dir,
+  [string]$Agent = "auto"
+)
+$ErrorActionPreference = "Continue"
+$Kit = Split-Path $PSScriptRoot -Parent
+New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+if ($Agent -eq "auto") {
+  if ($env:CLAUDECODE) { $Agent = "claude" }
+  elseif ($env:CODEX_SANDBOX -or $env:CODEX_CLI) { $Agent = "codex" }
+  elseif ($env:GEMINI_CLI) { $Agent = "gemini" }
+  elseif ($env:CURSOR_CLI -or $env:CURSOR_AGENT) { $Agent = "cursor" }
+  else { $Agent = "all" }
+  Write-Output "install-kit: auto-detected agent: $Agent"
+}
+function Want([string]$a) { return ($Agent -eq "all" -or $Agent -eq $a) }
+$header = "<!-- Generated from core/AGENTS.md - the canonical source. Edit core/AGENTS.md, then re-run the installer to regenerate this file. -->"
+$core = Get-Content -Raw (Join-Path $Kit "core/AGENTS.md")
+Set-Content -Path (Join-Path $Dir "AGENTS.md") -Value ($header + "`n" + $core) -Encoding UTF8
+if ((Want "claude") -or (Want "muse")) { Set-Content -Path (Join-Path $Dir "CLAUDE.md") -Value ($header + "`n" + $core) -Encoding UTF8 }
+if (Want "gemini") { Set-Content -Path (Join-Path $Dir "GEMINI.md") -Value ($header + "`n" + $core) -Encoding UTF8 }
+if (Want "cursor") {
+  New-Item -ItemType Directory -Force -Path (Join-Path $Dir ".cursor/rules") | Out-Null
+  Copy-Item (Join-Path $Kit ".cursor/rules/harness.mdc") (Join-Path $Dir ".cursor/rules/harness.mdc") -Force
+  Copy-Item (Join-Path $Kit "configs/cursor-mcp.json") (Join-Path $Dir ".cursor/mcp.json") -Force
+}
+if (Want "windsurf") { Copy-Item (Join-Path $Kit ".windsurfrules") (Join-Path $Dir ".windsurfrules") -Force }
+if (Want "vscode") {
+  New-Item -ItemType Directory -Force -Path (Join-Path $Dir ".vscode") | Out-Null
+  Copy-Item (Join-Path $Kit ".vscode/muse-instructions.md") (Join-Path $Dir ".vscode/muse-instructions.md") -Force
+  Copy-Item (Join-Path $Kit "configs/vscode-mcp.json") (Join-Path $Dir ".vscode/mcp.json") -Force
+}
+if (Want "zed") {
+  New-Item -ItemType Directory -Force -Path (Join-Path $Dir ".zed") | Out-Null
+  Copy-Item (Join-Path $Kit ".zed/rules.md") (Join-Path $Dir ".zed/rules.md") -Force
+}
+function Copy-Skills([string]$Dest) {
+  New-Item -ItemType Directory -Force -Path $Dest | Out-Null
+  Copy-Item (Join-Path $Kit "skills/*") $Dest -Recurse -Force
+}
+Copy-Skills (Join-Path $Dir ".agents/skills")
+if ((Want "claude") -or (Want "muse")) { Copy-Skills (Join-Path $Dir ".claude/skills") }
+if (Want "cursor") { Copy-Skills (Join-Path $Dir ".cursor/skills") }
+if (Want "codex") {
+  Copy-Skills (Join-Path $Dir ".codex/skills")
+  Copy-Item (Join-Path $Kit "configs/codex-config.toml") (Join-Path $Dir ".codex/config.toml") -Force
+}
+if (Want "claude") {
+  New-Item -ItemType Directory -Force -Path (Join-Path $Dir ".claude") | Out-Null
+  Copy-Item (Join-Path $Kit "configs/claude-settings.json") (Join-Path $Dir ".claude/settings.json") -Force
+  Copy-Item (Join-Path $Kit "configs/mcp.json") (Join-Path $Dir ".mcp.json") -Force
+}
+if (Want "gemini") {
+  New-Item -ItemType Directory -Force -Path (Join-Path $Dir ".gemini") | Out-Null
+  Copy-Item (Join-Path $Kit "configs/gemini-settings.json") (Join-Path $Dir ".gemini/settings.json") -Force
+}
+if ($Agent -eq "muse" -or $Agent -eq "all") {
+  $museSkills = $env:MUSE_SKILLS_DIR
+  if (-not $museSkills) { $museSkills = Join-Path $HOME "workspace/custom-skills" }
+  try { Copy-Skills $museSkills } catch { Write-Output "install-kit: skipped Muse custom-skills (not writable)" }
+}
+if ($Agent -eq "chat") {
+  Write-Output "Browser chat AIs: no files to install. Upload these 6 files as Project Knowledge:"
+  Write-Output "  core/AGENTS.md, core/DESIGN.md, core/tokens.css, core/components-manifest.md, core/prompts/architect-prompt.md, core/prompts/builder-prompt.md"
+}
+Write-Output "install-kit: adapters for agent '$Agent' installed into $Dir"
+exit 0

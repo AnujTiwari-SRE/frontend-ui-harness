@@ -1,0 +1,52 @@
+<!-- Generated from core/AGENTS.md - the canonical source. Edit core/AGENTS.md, then re-run scripts/install-kit.sh (Mac/Linux) or scripts/install-kit.ps1 (Windows) to regenerate this file. -->
+# UI Policy — NON-NEGOTIABLE
+
+## Top priority (overrides everything else)
+1. Tokens ONLY. No raw hex/rgb/hsl, no raw palette
+   classes in components. Raw values live in
+   tokens.css only. See DESIGN.md.
+2. Icons: Lucide only. No inline svg, no emoji icons.
+3. Real copy only. No lorem, filler or sample text.
+4. Never swallow errors. No empty catch blocks.
+5. Five states, first pass: default, hover/focus,
+   loading skeleton, empty (with CTA), error (retry).
+6. Surgical diffs: touch only the 2-4 files named
+   by the Context Packet. See ui-hydrate skill.
+7. Assemble manifest primitives. Never hand-roll
+   dialog, menu, select, tabs, popover or toast.
+8. Charts use var(--chart-1..5) only. Motion:
+   skills/ui-motion — tokens, GPU props only.
+9. Forms: React Hook Form + Zod. Grids:
+   TanStack Table. No hand-rolled equivalents.
+
+## Workflow (in order, every UI task)
+1. HYDRATE: run the ui-hydrate skill / context-
+   hydrator agent. Get the <=25-line Context Packet.
+2. ARCHITECT: <=20-line blueprint (prompts/
+   architect-prompt.md) for new surfaces only.
+3. BUILD: prompts/builder-prompt.md, Golden first.
+4. VERIFY: lint, typecheck, browser. Fix, repeat.
+
+## Exact commands (Mac/Linux, then Windows)
+- Lint one project:  bash scripts/lint-ui.sh
+  Windows:           powershell -File scripts/lint-ui.ps1
+- Lint one file:     bash scripts/lint-ui.sh <file>
+  Windows:           powershell -File scripts/lint-ui.ps1 -Target <file>
+- Typecheck:         bunx tsc --noEmit   (Windows: bun x tsc --noEmit)
+- Dev (react/next):  bun run dev
+- Build:             bun run build
+- Browser verify:    node verification/verify.mjs
+  --url http://localhost:5173 --routes /
+
+## Pointers (read on demand, not by default)
+- DESIGN.md — type, spacing, layout, anti-slop.
+- tokens.css — every semantic token that exists.
+- components-manifest.md — imports + props.
+- prompts/stack-rules.md — this stack's rules.
+- skills/ui-architect|ui-builder|ui-verify|
+  ui-hydrate — deep guidance, on demand only.
+
+## Bottom priority (re-read before finishing)
+Tokens only. Lucide only. Real copy. Errors
+surface. Five states. 2-4 files. Lint + verify
+pass, or the task is not finished.

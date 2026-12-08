@@ -1,0 +1,2 @@
+<script setup lang="ts">import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"; import { Button } from "@/components/ui/button"; import { ArrowRight } from "lucide-vue-next"</script>
+<template><Card class="bg-card border-border shadow-sm"><CardHeader><CardTitle>Weekly revenue</CardTitle></CardHeader><CardContent class="space-y-4"><p class="text-muted-foreground">$48,210 from 1,204 orders this week.</p><Button class="bg-primary text-primary-foreground">View report <ArrowRight class="ml-2 h-4 w-4"/></Button></CardContent></Card></template>

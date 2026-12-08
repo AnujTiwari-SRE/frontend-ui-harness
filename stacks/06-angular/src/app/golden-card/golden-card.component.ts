@@ -1,0 +1,3 @@
+import {Component} from '@angular/core'; import {MatCardModule} from '@angular/material/card'; import {MatButtonModule} from '@angular/material/button';
+@Component({selector:'app-golden-card',standalone:true,imports:[MatCardModule,MatButtonModule],template:`<mat-card class='golden'><h2>Weekly revenue</h2><p class='muted'>$48,210 from 1,204 orders this week.</p><button mat-flat-button color='primary'>View report</button></mat-card>`,styles:[`.golden{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius-lg);padding:var(--space-6)} .muted{color:hsl(var(--muted-foreground))}`]})
+export class GoldenCardComponent{}

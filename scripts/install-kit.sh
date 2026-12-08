@@ -1,0 +1,54 @@
+#!/bin/bash
+# install-kit.sh — install the harness adapters into an EXISTING project.
+#   bash scripts/install-kit.sh --dir <project> [--agent auto|muse|claude|codex|gemini|cursor|windsurf|vscode|zed|chat|all]
+# Copies only pointers and generated entry files: AGENTS.md stays the canonical
+# content (copied from core/AGENTS.md), CLAUDE.md/GEMINI.md are copies of it
+# (copies, not symlinks, so Windows works without admin rights), short-form
+# rules files point back to core/. Skills are copied as-is. Never fails because
+# one agent folder is missing — folders are created as needed.
+set -u
+KIT="$(cd "$(dirname "$0")/.." && pwd)"
+DIR=""; AGENT="auto"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dir) DIR="$2"; shift 2;;
+    --agent) AGENT="$2"; shift 2;;
+    *) echo "Unknown argument: $1" >&2; exit 2;;
+  esac
+done
+[ -n "$DIR" ] || { echo "--dir is required" >&2; exit 2; }
+mkdir -p "$DIR"
+if [ "$AGENT" = "auto" ]; then
+  if [ -n "${CLAUDECODE:-}" ]; then AGENT="claude";
+  elif [ -n "${CODEX_SANDBOX:-}" ] || [ -n "${CODEX_CLI:-}" ]; then AGENT="codex";
+  elif [ -n "${GEMINI_CLI:-}" ]; then AGENT="gemini";
+  elif [ -n "${CURSOR_CLI:-}" ] || [ -n "${CURSOR_AGENT:-}" ]; then AGENT="cursor";
+  else AGENT="all"; fi
+  echo "install-kit: auto-detected agent: $AGENT"
+fi
+HEADER="<!-- Generated from core/AGENTS.md - the canonical source. Edit core/AGENTS.md, then re-run the installer to regenerate this file. -->"
+{ echo "$HEADER"; cat "$KIT/core/AGENTS.md"; } > "$DIR/AGENTS.md"
+want(){ [ "$AGENT" = "all" ] || [ "$AGENT" = "$1" ]; }
+if want claude || want muse; then { echo "$HEADER"; cat "$KIT/core/AGENTS.md"; } > "$DIR/CLAUDE.md"; fi
+if want gemini; then { echo "$HEADER"; cat "$KIT/core/AGENTS.md"; } > "$DIR/GEMINI.md"; fi
+if want cursor; then mkdir -p "$DIR/.cursor/rules"; cp "$KIT/.cursor/rules/harness.mdc" "$DIR/.cursor/rules/harness.mdc"; cp "$KIT/configs/cursor-mcp.json" "$DIR/.cursor/mcp.json"; fi
+if want windsurf; then cp "$KIT/.windsurfrules" "$DIR/.windsurfrules"; fi
+if want vscode; then mkdir -p "$DIR/.vscode"; cp "$KIT/.vscode/muse-instructions.md" "$DIR/.vscode/muse-instructions.md"; cp "$KIT/configs/vscode-mcp.json" "$DIR/.vscode/mcp.json"; fi
+if want zed; then mkdir -p "$DIR/.zed"; cp "$KIT/.zed/rules.md" "$DIR/.zed/rules.md"; fi
+# skills: every agent reads the same SKILL.md format; install to all locations that apply
+mkdir -p "$DIR/.agents/skills"; cp -r "$KIT/skills/." "$DIR/.agents/skills/"
+if want claude || want muse; then mkdir -p "$DIR/.claude/skills"; cp -r "$KIT/skills/." "$DIR/.claude/skills/"; fi
+if want cursor; then mkdir -p "$DIR/.cursor/skills"; cp -r "$KIT/skills/." "$DIR/.cursor/skills/"; fi
+if want codex; then mkdir -p "$DIR/.codex/skills"; cp -r "$KIT/skills/." "$DIR/.codex/skills/"; cp "$KIT/configs/codex-config.toml" "$DIR/.codex/config.toml"; fi
+if want claude; then mkdir -p "$DIR/.claude"; cp "$KIT/configs/claude-settings.json" "$DIR/.claude/settings.json"; cp "$KIT/configs/mcp.json" "$DIR/.mcp.json"; fi
+if want gemini; then mkdir -p "$DIR/.gemini"; cp "$KIT/configs/gemini-settings.json" "$DIR/.gemini/settings.json"; fi
+if [ "$AGENT" = "muse" ] || [ "$AGENT" = "all" ]; then
+  MUSE_SKILLS="${MUSE_SKILLS_DIR:-$HOME/workspace/custom-skills}"
+  mkdir -p "$MUSE_SKILLS" 2>/dev/null && cp -r "$KIT/skills/." "$MUSE_SKILLS/" 2>/dev/null || echo "install-kit: skipped Muse custom-skills (not writable)"
+fi
+if [ "$AGENT" = "chat" ]; then
+  echo "Browser chat AIs: no files to install. Upload these 6 files as Project Knowledge:"
+  echo "  core/AGENTS.md, core/DESIGN.md, core/tokens.css, core/components-manifest.md, core/prompts/architect-prompt.md, core/prompts/builder-prompt.md"
+fi
+echo "install-kit: adapters for agent '$AGENT' installed into $DIR"
+exit 0

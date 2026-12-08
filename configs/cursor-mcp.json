@@ -1,0 +1,12 @@
+{
+  "_comment": "Optional. Core works without this. This only automates lint + verify.",
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ]
+    }
+  }
+}

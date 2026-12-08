@@ -1,0 +1,18 @@
+{
+  "_comment": "Optional. Core works without this. This only automates lint + verify. Gemini CLI hook support varies by version; if hooks are unavailable, use the manual gate below.",
+  "_manual_gate": "Before claiming any UI task complete, run the lint (Mac/Linux: bash scripts/lint-ui.sh - Windows: powershell -File scripts/lint-ui.ps1) and the typecheck, and fix every violation. Never skip the gate.",
+  "hooks": {
+    "AfterTool": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash scripts/lint-ui.sh --hook-stdin --blocking",
+            "timeout": 60000
+          }
+        ]
+      }
+    ]
+  }
+}

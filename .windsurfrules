@@ -1,0 +1,15 @@
+# UI Harness - non-negotiable rules (short form)
+
+Canonical rules live in core/AGENTS.md - read it first. Design system: core/DESIGN.md. Tokens: core/tokens.css. Components: core/components-manifest.md. This file is only a pointer plus the 9 rules in short form; it never replaces the core files.
+
+1. Tokens ONLY - no raw hex/rgb/hsl, no raw palette classes (bg-blue-500). Raw values live in core/tokens.css only.
+2. Icons: Lucide only - no inline SVG, no emoji as icons.
+3. Real copy only - no lorem ipsum, no sample or filler text.
+4. Never swallow errors - no empty catch blocks.
+5. Five states on the first pass: default, hover/focus, loading skeleton, empty (with CTA), error (with retry).
+6. Surgical diffs - touch only the 2-4 files named by the Context Packet (see skills/ui-hydrate).
+7. Assemble manifest primitives - never hand-roll dialog, menu, select, tabs, popover, or toast.
+8. Charts use var(--chart-1..5) only. Motion uses token durations/easings and GPU properties only (transform, opacity, clip-path, filter).
+9. Forms: React Hook Form + Zod. Data grids: TanStack Table. No hand-rolled equivalents.
+
+Verify before claiming done - Mac/Linux: bash scripts/lint-ui.sh - Windows: powershell -File scripts/lint-ui.ps1 - both must exit 0, plus typecheck and browser verification (verification/verify.mjs).

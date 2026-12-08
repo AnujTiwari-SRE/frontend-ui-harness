@@ -1,0 +1,6 @@
+/* Motion layer — token durations/easings only, GPU props only (transform, opacity). */
+[data-motion-reveal] { opacity: 0; transform: translateY(16px); transition: opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out); }
+[data-motion-reveal].is-visible { opacity: 1; transform: translateY(0); }
+[data-motion-reveal][data-immediate] { opacity: 1; transform: none; }
+.metric-value { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { [data-motion-reveal] { opacity: 1; transform: none; transition: none; } }

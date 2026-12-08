@@ -1,0 +1,115 @@
+# Components Manifest — assemble these, invent nothing
+
+All primitives live in the stack starter under `src/components/ui/` (React/Next) or `components.css` classes (vanilla). Variants use semantic tokens only.
+
+## Primitives (React / Next.js — import paths are exact)
+| Component | Import | Variants / props |
+|---|---|---|
+| Button | `@/components/ui/button` (react: `../components/ui/button`) | variant: default \| secondary \| outline \| ghost \| destructive; size: sm \| default \| lg; disabled; type |
+| Card | same folder `/card` | Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter |
+| Input | `/input` | type, placeholder (real instruction, never filler), aria-invalid, disabled |
+| Label | native `<label htmlFor>` | always paired with a control id |
+| Badge | `/badge` | variant: default \| secondary \| success \| warning \| destructive \| outline |
+| Skeleton | `/skeleton` | className for size only (bg-muted) |
+| Table | `/table` | Table, TableHeader, TableBody, TableRow, TableHead, TableCell |
+| Tabs | `/tabs` | Tabs, TabsList, TabsTrigger, TabsContent; value/defaultValue; keyboard arrows native to buttons |
+| Dialog (FormDialog pattern) | `/dialog` | native `<dialog>` wrapper: open, onClose, title, description, children, footer; Escape + backdrop close, focus returns to trigger |
+
+## Golden components (copy their patterns, do not redesign them)
+| Component | File (react / next) | Contract |
+|---|---|---|
+| AppShell | `src/components/golden/AppShell.tsx` / `components/golden/AppShell.tsx` | props: title, nav items, children; owns sidebar/topbar + theme toggle |
+| MetricCard | `.../MetricCard.tsx` | props: label, value, delta, deltaLabel; delta coloured by token + arrow icon + text (never colour alone) |
+| DataTable | `.../DataTable.tsx` | props: rows of {id, customer, plan, status, amount}; sortable Amount header; status Badge |
+| FormDialog | `.../FormDialog.tsx` | props: open, onClose, onSubmit; labelled Name/Email/Plan fields with error text |
+| StateViews | `.../StateViews.tsx` | exports Loading, Empty ({onAction}), Error ({onRetry}) — used by every data view |
+
+## Vanilla HTML/CSS/JS equivalents
+`.btn .btn-primary .btn-secondary .btn-ghost`, `.card`, `.input`, `.badge .badge-success .badge-warning .badge-destructive`, `.table`, `.dialog`, `.skeleton`, sections in `index.html`: `#app-shell #metric-grid #data-table #form-dialog #state-views`. Icons: `<svg class="icon"><use href="icons.svg#arrow-right"/></svg>` from the local sprite only.
+
+## Other stacks
+04 Vue/Nuxt: shadcn-vue (Reka) equivalents, same prop contracts. 05 Svelte: shadcn-svelte (Bits). 06 Angular: Material/Spartan mapped to tokens. 07 Astro: vanilla classes + islands. 08 Remix/Solid/Qwik: framework port of the React primitives. 09 Expo: React Native Reusables. 10 Bootstrap/MUI/AntD/Chakra: theme fed from tokens.json. In every case: same tokens, same 5 states, same copy rules.
+
+## Interactive primitives added in v3 (React / Next.js — Radix + Sonner)
+All in `src/components/ui/` (react) or `components/ui/` (next). Next.js copies are `"use client"`. Styled ONLY with semantic tokens.
+
+| Component | File | Exports | Key props / usage |
+|---|---|---|---|
+| Dialog | `ui/dialog.tsx` | Dialog, DialogTrigger, DialogClose, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription | Radix Dialog. `<Dialog open onOpenChange><DialogContent><DialogHeader><DialogTitle>…` — focus trap, Escape, portal built in |
+| Tabs | `ui/tabs.tsx` | Tabs, TabsList, TabsTrigger, TabsContent | Radix Tabs: `<Tabs defaultValue="a"><TabsList><TabsTrigger value="a">…` arrow-key nav built in |
+| Select | `ui/select.tsx` | Select, SelectValue, SelectTrigger, SelectContent, SelectItem, SelectLabel | Radix Select: `<Select value onValueChange><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="…">` |
+| DropdownMenu | `ui/dropdown-menu.tsx` | DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuGroup | `<DropdownMenu><DropdownMenuTrigger asChild><Button>…</Button></DropdownMenuTrigger><DropdownMenuContent align="end">…` |
+| Sheet | `ui/sheet.tsx` | Sheet, SheetTrigger, SheetClose, SheetContent ({side: left\|right}) | Radix Dialog as drawer: mobile nav + detail drawers |
+| Popover | `ui/popover.tsx` | Popover, PopoverTrigger, PopoverContent ({align, sideOffset}) | Radix Popover |
+| Tooltip | `ui/tooltip.tsx` | TooltipProvider, Tooltip, TooltipTrigger, TooltipContent | Wrap the app once in TooltipProvider (AppShell already does) |
+| Textarea | `ui/textarea.tsx` | Textarea | native textarea, token classes, aria-invalid support |
+| Label | `ui/label.tsx` | Label | Radix Label, htmlFor pairs with control id |
+| Checkbox | `ui/checkbox.tsx` | Checkbox | Radix Checkbox: checked, onCheckedChange (boolean \| "indeterminate") |
+| Switch | `ui/switch.tsx` | Switch | Radix Switch: checked, onCheckedChange (boolean) |
+| Toast | `ui/toast.tsx` + `ui/toaster.tsx` | toast (sonner), Toaster | `<Toaster/>` is mounted by AppShell. Call `toast.success(msg, { description })` / `toast.error(...)`; variants are semantic (success/warning/destructive via sonner types + token classes) |
+| Button (upgraded) | `ui/button.tsx` | Button, buttonVariants | now supports `asChild` (Radix Slot) for Trigger composition |
+
+Golden updates: `AppShell` uses Sheet (mobile drawer), DropdownMenu (account), Tooltip (theme toggle, carries `data-theme-toggle`), and mounts Toaster. `FormDialog` uses Label + Select + Textarea + Switch + Checkbox and fires a success toast on submit. The page's Add-customer button carries `data-dialog-trigger` for verify.mjs.
+
+## Vanilla equivalents (stack 01)
+Classes in `components.css`: `.select`, `.textarea`, `.switch` (checkbox with role="switch"), `.check`, `.drawer` (native `<dialog>` slide-over, Escape/backdrop close), `.popover-menu` (native Popover API + fallback), `.toast-region` / `.toast` / `.toast-warning` / `.toast-destructive` (role="status", aria-live="polite", `showToast(msg, variant)` in app.js). Markup anchors: `#nav-drawer`, `#account-menu`, `#toast-region`, `[data-theme-toggle]`, `[data-dialog-trigger]`.
+
+## v4 additions — Motion, Charts, Forms, Grids (React / Next.js / TanStack Start)
+
+| Piece | File | Contract |
+|---|---|---|
+| ChartContainer / ChartTooltip / ChartTooltipContent | `components/ui/chart.tsx` | props: config (Record<key, {label, color: var(--chart-N)}>), className; renders data-chart wrapper with min-h-[240px] + ResponsiveContainer. Tooltip content is token-styled with tabular-nums |
+| ChartCard | `components/golden/ChartCard.tsx` | Multi-series AreaChart (growth/scale), role="img" + aria-label + text summary, grid stroke var(--border), animation disabled under reduced motion |
+| MotionPrimitives | `components/golden/MotionPrimitives.tsx` | MotionReveal ({immediate?} — whileInView once/"some", or instant for above-fold), MotionStagger + MotionStaggerItem (stagger 0.06, total <= 350ms), KineticCounter ({value, format} tabular-nums, snaps under reduced motion), VectorPathDraw (token strokes, lint-ui-allow-svg annotated) |
+| FormDialog (RHF + Zod) | `components/golden/FormDialog.tsx` | Pattern: z.object schema + zodResolver + useForm; Controller for Select/Switch/Checkbox; register for text fields; errors via formState.errors with aria-invalid + aria-describedby + role="alert"; submit disabled while isSubmitting; toast.success on success |
+| DataTable (TanStack Table) | `components/golden/DataTable.tsx` | Pattern: useReactTable + ColumnDef[]; sorting (Amount header), global search filter, status column facet filter, pagination (pageSize 3) with Previous/Next + page count, filtered-empty state with a Clear-filters recovery action |
+
+Motion rules live in skills/ui-motion/SKILL.md; chart rules in core/DESIGN.md (Data Visualization) and rulebook 26. Apps are wrapped in <MotionConfig reducedMotion="user"> (React: main.tsx; Next: components/MotionProvider.tsx; TanStack Start: __root shell).
+
+---
+
+## 46-component contract (all main stacks: 02, 03, 11)
+
+Every main stack ships the full 46-file `components/ui/` set with identical file names and exports. The 28 components below were added in the components pass; import paths are `@/components/ui/<name>` in Next.js and relative (`../ui/<name>` from golden, `./<name>` inside ui) in React and TanStack Start. Variants use class-variance-authority; all classes are semantic tokens only.
+
+- **accordion** — `@/components/ui/accordion` — exports: Accordion, AccordionItem, AccordionTrigger, AccordionContent
+- **alert** — `@/components/ui/alert` — exports: Alert, AlertTitle, AlertDescription
+- **alert-dialog** — `@/components/ui/alert-dialog` — exports: AlertDialog, AlertDialogPortal, AlertDialogOverlay, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogFooter, AlertDialogTitle, AlertDialogDescription, AlertDialogAction
+- **aspect-ratio** — `@/components/ui/aspect-ratio` — exports: AspectRatio
+- **avatar** — `@/components/ui/avatar` — exports: Avatar, AvatarImage, AvatarFallback
+- **breadcrumb** — `@/components/ui/breadcrumb` — exports: Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator, BreadcrumbEllipsis
+- **calendar** — `@/components/ui/calendar` — exports: Calendar, CalendarDayButton
+- **carousel** — `@/components/ui/carousel` — exports: type CarouselApi, Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext
+- **collapsible** — `@/components/ui/collapsible` — exports: Collapsible, CollapsibleTrigger, CollapsibleContent
+- **command** — `@/components/ui/command` — exports: Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut, CommandSeparator
+- **context-menu** — `@/components/ui/context-menu` — exports: ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ContextMenuCheckboxItem, ContextMenuRadioItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuShortcut, ContextMenuGroup
+- **drawer** — `@/components/ui/drawer` — exports: Drawer, DrawerPortal, DrawerOverlay, DrawerTrigger, DrawerClose, DrawerContent, DrawerHeader, DrawerFooter, DrawerTitle, DrawerDescription
+- **form** — `@/components/ui/form` — exports: useFormField, Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage, FormField
+- **hover-card** — `@/components/ui/hover-card` — exports: HoverCard, HoverCardTrigger, HoverCardContent
+- **input-otp** — `@/components/ui/input-otp` — exports: InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator
+- **menubar** — `@/components/ui/menubar` — exports: Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSeparator, MenubarLabel, MenubarCheckboxItem, MenubarRadioGroup, MenubarRadioItem
+- **navigation-menu** — `@/components/ui/navigation-menu` — exports: navigationMenuTriggerStyle, NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuContent, NavigationMenuTrigger, NavigationMenuLink, NavigationMenuIndicator, NavigationMenuViewport
+- **pagination** — `@/components/ui/pagination` — exports: Pagination, PaginationContent, PaginationLink, PaginationItem, PaginationPrevious, PaginationNext, PaginationEllipsis
+- **progress** — `@/components/ui/progress` — exports: Progress
+- **radio-group** — `@/components/ui/radio-group` — exports: RadioGroup, RadioGroupItem
+- **resizable** — `@/components/ui/resizable` — exports: ResizablePanelGroup, ResizablePanel, ResizableHandle
+- **scroll-area** — `@/components/ui/scroll-area` — exports: ScrollArea, ScrollBar
+- **separator** — `@/components/ui/separator` — exports: Separator
+- **sidebar** — `@/components/ui/sidebar` — exports: Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInput, SidebarInset
+- **slider** — `@/components/ui/slider` — exports: Slider
+- **sonner** — `@/components/ui/sonner` — exports: Toaster
+- **toggle** — `@/components/ui/toggle` — exports: Toggle, toggleVariants
+- **toggle-group** — `@/components/ui/toggle-group` — exports: ToggleGroup, ToggleGroupItem
+
+Notes: `sonner.tsx` is the canonical toast wrapper (exports `Toaster`); the old `toast.tsx`/`toaster.tsx` stubs were consolidated into it, so importers use `ui/sonner` and `toast` comes from the `sonner` package. `sidebar.tsx` needs the `use-mobile` hook (`hooks/use-mobile`) and maps its sidebar colours onto the harness tokens (`bg-surface`, `bg-accent`, `ring-ring`). `calendar.tsx` uses react-day-picker v9; `command.tsx` uses cmdk; `drawer.tsx` uses vaul; `carousel.tsx` uses embla-carousel-react; `resizable.tsx` uses react-resizable-panels v4; `input-otp.tsx` uses input-otp; `form.tsx` pairs with react-hook-form. Button contract (reference): default h-9 px-4, sm h-8 px-3, lg h-10 px-8, icon h-9 w-9. Card contract: rounded-xl border bg-card shadow, header/content p-6 (content pt-0).
+
+## Golden page patterns (13 per main stack)
+
+The original 7 (AppShell, MetricCard, DataTable, FormDialog, ChartCard, StateViews, MotionPrimitives) plus 6 page patterns, assembled only from the manifest primitives above. Every data view routes through StateViews (Loading / Empty with action / Error with onRetry).
+- **LandingPage** — marketing page: header, hero (max-w-7xl, py-24), feature rows, social proof, pricing teaser, CTA band, footer. No bento grid, no gradient hero.
+- **AuthFlow** — login / signup / forgot-password modes in one card; react-hook-form + Zod, aria-described errors, submitting state, success state per mode.
+- **DashboardPage** — AppShell + MetricCard row + ChartCard + DataTable with switchable loading / empty / error states via StateViews.
+- **ListDetailPage** — searchable, status-filterable, sortable invoice list with pagination beside a detail panel; filtered-empty state clears filters via StateViews.Empty.
+- **SettingsPage** — Tabs for Profile (form + Select), Appearance (theme Switch wired to the document class), Notifications (Switch list), Danger zone (destructive Dialog confirm).
+- **OnboardingWizard** — 3 steps (Workspace, Plan radio cards, Invite) with Progress, per-step validation and error text, back/next, and a completion state.
+- Routes wired in every main stack: `/dashboard`, `/settings`, `/landing`, `/auth`, `/customers`, `/onboarding` (React: path switch in App.tsx; Next.js: app router pages; TanStack Start: file routes).

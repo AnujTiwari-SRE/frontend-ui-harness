@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- lint-ui-allow-svg : icons below are sprite <use> references to icons.svg only, never hand-drawn paths -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Ops — Revenue Operations</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="motion.css">
+<script>(function(){var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");document.documentElement.dataset.theme="dark"}})();</script>
+</head>
+<body>
+<div class="shell" id="app-shell">
+  <aside class="sidebar" aria-label="Primary"><p class="brand">Northwind Ops</p><p class="muted side-sub">Revenue operations</p>
+    <nav class="nav"><a href="#" aria-current="page" class="nav-active">Overview</a><a href="#" class="nav-link">Customers</a><a href="#" class="nav-link">Settings</a></nav></aside>
+  <div class="main">
+    <header class="topbar"><div class="topbar-left"><button class="btn btn-outline btn-sm menu-btn" id="open-drawer" type="button" aria-expanded="false" aria-controls="nav-drawer">Menu</button><h1>Revenue operations</h1></div>
+      <div class="topbar-right"><button class="btn btn-ghost btn-sm" id="account-btn" type="button" popovertarget="account-menu" aria-haspopup="menu">Aria Mehta</button>
+      <div class="popover-menu" id="account-menu" popover role="menu"><p class="menu-label">Aria Mehta — Bloom Studio</p><a href="#" role="menuitem">Profile settings</a><a href="#" role="menuitem">Billing and plans</a><a href="#" role="menuitem">Sign out</a></div></div>
+      <button class="btn btn-outline" id="theme-toggle" data-theme-toggle type="button" aria-label="Toggle colour theme"><svg class="icon" aria-hidden="true"><use href="icons.svg#moon"/></svg><span>Theme</span></button></header>
+    <main class="content">
+      <section class="metric-grid" id="metric-grid" aria-label="Key metrics" data-motion-reveal data-immediate>
+        <article class="card metric"><h2 class="metric-label">Collected this week</h2><p class="metric-value" data-counter="149685" data-counter-prefix="Rs. ">Rs. 1,49,685</p><p class="metric-delta success"><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-up"/></svg>+12.4% <span class="muted">vs last week</span></p></article>
+        <article class="card metric"><h2 class="metric-label">Awaiting payment</h2><p class="metric-value">Rs. 96,500</p><p class="metric-delta destructive"><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-down"/></svg>-3.1% <span class="muted">vs last week</span></p></article>
+        <article class="card metric"><h2 class="metric-label">Active customers</h2><p class="metric-value">128</p><p class="metric-delta success"><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-up"/></svg>+4.8% <span class="muted">this month</span></p></article>
+      </section>
+      <section class="card" id="data-table" data-motion-reveal>
+        <div class="card-head"><div><h2>Latest invoices</h2><p class="muted">Paid, pending and failed invoices for the last 30 days.</p></div>
+          <div class="actions"><button class="btn btn-outline btn-sm" data-preview="loading" type="button">Preview loading</button><button class="btn btn-outline btn-sm" data-preview="empty" type="button">Preview empty</button><button class="btn btn-outline btn-sm" data-preview="error" type="button">Preview error</button><button class="btn btn-primary btn-sm" id="open-dialog" data-dialog-trigger type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#plus"/></svg>Add customer</button></div></div>
+        <div id="state-views"></div>
+        <div class="table-wrap" id="table-wrap"><table class="table"><thead><tr><th>Invoice</th><th>Customer</th><th>Plan</th><th>Status</th><th class="num"><button class="btn btn-ghost btn-sm" id="sort-amount" type="button" aria-label="Sort by amount">Amount</button></th></tr></thead>
+        <tbody id="rows"></tbody></table></div>
+      </section>
+    </main>
+  </div>
+</div>
+<dialog class="dialog drawer" id="nav-drawer" aria-label="Navigation menu">
+  <p class="brand">Northwind Ops</p><p class="muted side-sub">Revenue operations</p>
+  <nav class="nav"><a href="#" aria-current="page" class="nav-active">Overview</a><a href="#" class="nav-link">Customers</a><a href="#" class="nav-link">Settings</a></nav>
+  <form method="dialog"><button class="btn btn-outline" value="cancel">Close menu</button></form>
+</dialog>
+<div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+<dialog class="dialog" id="form-dialog" aria-labelledby="dialog-title">
+  <form method="dialog" id="customer-form">
+    <div class="dialog-head"><div><h2 id="dialog-title">Add a customer</h2><p class="muted">The customer receives an invite and their first invoice draft.</p></div>
+    <button class="btn btn-ghost btn-sm" value="cancel" formnovalidate aria-label="Close dialog"><svg class="icon" aria-hidden="true"><use href="icons.svg#x"/></svg></button></div>
+    <div class="field"><label for="cust-name">Customer name</label><input class="input" id="cust-name" placeholder="Bloom Studio" aria-describedby="cust-help"><p class="muted" id="cust-help">We send one invite email. No marketing mail.</p></div>
+    <div class="field"><label for="cust-email">Work email</label><input class="input" id="cust-email" type="email" placeholder="aria@bloomstudio.in"></div>
+    <div class="field"><label for="cust-plan">Plan</label><select class="select" id="cust-plan"><option>Starter — Rs. 12,400 per year</option><option selected>Growth — Rs. 48,210 per year</option><option>Scale — Rs. 96,500 per year</option></select></div>
+    <div class="field"><label for="cust-notes">Internal notes</label><textarea class="textarea" id="cust-notes" rows="3" placeholder="Referred by the Jaipur founders meetup; prefers UPI payments."></textarea></div>
+    <div class="field switch-row"><label for="cust-invite">Send invite email</label><input class="switch" id="cust-invite" type="checkbox" role="switch" checked></div>
+    <div class="field check-row"><input class="check" id="cust-draft" type="checkbox" checked><label for="cust-draft">Create the first invoice draft</label></div>
+    <p class="form-error" id="form-error" role="alert" hidden></p>
+    <div class="dialog-foot"><button class="btn btn-outline" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" id="submit-customer" value="default">Add customer</button></div>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body></html>
