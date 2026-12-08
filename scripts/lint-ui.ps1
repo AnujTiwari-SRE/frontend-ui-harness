@@ -8,6 +8,15 @@ param(
 )
 $ErrorActionPreference = "Continue"
 $script:Violations = [System.Collections.Generic.List[string]]::new()
+$script:HasSelectPrimitive = $false
+foreach ($base in @((Get-Location).Path, (Split-Path $PSScriptRoot -Parent))) {
+  if (-not $script:HasSelectPrimitive) {
+    foreach ($cand in @("components/ui/select.tsx", "src/components/ui/select.tsx")) {
+      if (Test-Path (Join-Path $base $cand)) { $script:HasSelectPrimitive = $true; break }
+    }
+    if (-not $script:HasSelectPrimitive -and (Get-ChildItem -Path (Join-Path $base "stacks") -Recurse -Filter "select.tsx" -ErrorAction SilentlyContinue | Select-Object -First 1)) { $script:HasSelectPrimitive = $true }
+  }
+}
 function Note([string]$m) { $script:Violations.Add($m) }
 
 $SkipPattern = 'tokens\.css|tailwind-v4-theme\.css|tokens\.json|node_modules|\.next|dist|icons\.svg|sprite|\.md$|\.json$|\.lock$|bun\.lock|package-lock|yarn\.lock'
@@ -42,6 +51,10 @@ function Scan-File([string]$f) {
     if ($line -match '(?i)lorem ipsum|sample text|FIXME|TODO:') { Note "${f}:${n}: placeholder: $($line.Trim())" }
     if ($line -match $CatchPat) { Note "${f}:${n}: empty-catch: let errors surface" }
     if ($line -match $EmojiPat) { Note "${f}:${n}: emoji-in-control: use a Lucide icon, not an emoji" }
+    # v5 checks (parity with lint-ui.sh)
+    if ($f -match '\.(tsx|jsx)$' -and $line -cmatch '<select\b' -and $script:HasSelectPrimitive) { Note "${f}:${n}: raw-select: use the styled Select primitive (components/ui/select), never a raw <select>" }
+    if ($line -match '<(div|section|article|tr|li|Card)\b[^>]*\bbg-(warning|destructive|success)\b' -and $line -notmatch '-subtle|-foreground|/10|/15|/20') { Note "${f}:${n}: solid-status-fill: use bg-<status>-subtle + border-<status>-border (or AlertSurface), never a solid status fill on a container" }
+    if ($line -match '(<Card\b|<CardHeader\b|<CardContent\b|<CardFooter\b|data-card)[^>]*[\s""]p-[0-3][\s""]') { Note "${f}:${n}: cramped-card-padding: cards need p-5 (p-4 minimum on compact tiles) - p-0..p-3 on a Card is banned" }
   }
 }
 

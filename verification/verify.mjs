@@ -20,7 +20,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [] }
 let failures = 0
 const browser = await chromium.launch()
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
@@ -44,7 +44,10 @@ for (const route of routes) {
       })
       // Contrast sanity (WCAG 2.1): body text >= 4.5, primary button >= 3.0
       const colours = await page.evaluate(() => {
-        const parse = (s) => { const m = s.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : null }
+        // v5: tokens are OKLCH, and Chromium reports computed colours as oklch() —
+        // convert through a 1px canvas to sRGB before any luminance maths.
+        const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+        const parse = (s) => { if (!s || s === 'transparent') return null; cx.fillStyle = s; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]] }
         const body = getComputedStyle(document.body)
         const out = { fg: parse(body.color), bg: parse(body.backgroundColor), btnFg: null, btnBg: null }
         const btn = [...document.querySelectorAll('button')].find(b => b.offsetParent && /primary/i.test(b.className)) || document.querySelector('button')
@@ -55,6 +58,43 @@ for (const route of routes) {
       const bodyRatio = ratio(colours.fg, colours.bg); const btnRatio = ratio(colours.btnFg, colours.btnBg)
       if (bodyRatio !== null && bodyRatio < 4.5) checks.push('contrast: body text ' + bodyRatio.toFixed(2) + ':1 < 4.5:1')
       if (btnRatio !== null && btnRatio < 3.0) checks.push('contrast: primary button ' + btnRatio.toFixed(2) + ':1 < 3.0:1')
+      // v5 spatial + colour-glare audits (DESIGN.md 90/8/2 + spacing floors)
+      const spatial = await page.evaluate(() => {
+        const issues = []
+        const desc = (el) => el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal === undefined ? el.className : '').split(' ').filter(Boolean).slice(0, 3).join('.')
+        const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' }
+        const effPad = (el) => { const cs = getComputedStyle(el); let pt = parseFloat(cs.paddingTop) || 0, pl = parseFloat(cs.paddingLeft) || 0; if (pt === 0 && pl === 0) { const child = el.querySelector(':scope > *'); if (child) { const c = getComputedStyle(child); pt = parseFloat(c.paddingTop) || 0; pl = parseFloat(c.paddingLeft) || 0 } } return [pt, pl] }
+        const cardSet = new Set([...document.querySelectorAll('[data-card], [class*="card"]')].filter(vis))
+        // 1. Card padding audit (16px target, 14px floor)
+        for (const el of cardSet) {
+          const r = el.getBoundingClientRect(); if (r.width < 200 || r.height < 60) continue
+          const [pt, pl] = effPad(el); const strict = el.hasAttribute('data-card')
+          if ((strict && (pt < 14 || pl < 14)) || (!strict && ((pt > 0 && pt < 14) || (pl > 0 && pl < 14)))) issues.push('card padding ' + pt + '/' + pl + 'px < 14px floor: ' + desc(el))
+        }
+        // 2. Sibling card gap audit (touching/cramped cards)
+        for (const el of cardSet) {
+          const sib = el.nextElementSibling; if (!sib || !cardSet.has(sib)) continue
+          const a = el.getBoundingClientRect(), b = sib.getBoundingClientRect()
+          const sameRow = Math.abs(a.top - b.top) < 4
+          const gap = sameRow ? b.left - a.right : b.top - a.bottom
+          if (gap > 0 && gap < 8) issues.push('sibling card gap ' + Math.round(gap) + 'px < 8px: ' + desc(el) + ' -> ' + desc(sib))
+        }
+        // 3. Bottom composer clipping check
+        document.querySelectorAll('[data-sticky-composer]').forEach((el) => { const r = el.getBoundingClientRect(); if (r.bottom > window.innerHeight + 1) issues.push('sticky composer clipped: bottom ' + Math.round(r.bottom) + ' > viewport ' + window.innerHeight) })
+        document.querySelectorAll('form').forEach((el) => { const r = el.getBoundingClientRect(); if (r.top > window.innerHeight * 0.5 && r.bottom > window.innerHeight + 1) issues.push('bottom form clipped below fold: ' + desc(el)) })
+        // 4. Oversized neon background audit (HSL via canvas so oklch colours are measured too)
+        const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+        const toHsl = (color) => { cx.fillStyle = color; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; const r = d[0] / 255, g = d[1] / 255, b = d[2] / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const l = (mx + mn) / 2; if (mx === mn) return [0, 0, l * 100]; const dd = mx - mn; const s = l > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn); return [0, s * 100, l * 100] }
+        document.querySelectorAll('div, section, article, aside, main, li, tr').forEach((el) => {
+          if (!vis(el)) return; const r = el.getBoundingClientRect(); if (r.width <= 240 || r.height <= 44) return
+          const bg = getComputedStyle(el).backgroundColor; if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') return
+          const [, s, l] = toHsl(bg)
+          if (s > 65 && l >= 35 && l <= 70) issues.push('neon background hsl(' + Math.round(s) + '% sat, ' + Math.round(l) + '% light) on large container: ' + desc(el))
+        })
+        return issues.slice(0, 12)
+      })
+      report.spatialChecks.push({ route, viewport: vname, theme, issues: spatial })
+      checks.push(...spatial)
       // Interactive smoke tests run once per route on desktop/light to avoid repetition side effects
       const interactive = []
       if (vname === 'desktop' && theme === 'light') {

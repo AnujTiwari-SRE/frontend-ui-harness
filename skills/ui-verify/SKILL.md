@@ -10,3 +10,6 @@ description: Deterministic + visual verification: lint-ui.sh, typecheck, Playwri
 4. Inspect .verify-artifacts/ screenshots: desktop+mobile, light+dark. Look for overflow, clipped text, double borders, off-rhythm spacing, low contrast, centred app layouts.
 5. Keyboard walk: Tab through the main flow; focus must always be visible; dialog must close on Escape.
 6. Fix defects yourself if they are inside the task's files; otherwise return them to Builder with file:line. Do not finish with a failing gate unreported.
+
+## v5 rendered audits (in verify.mjs)
+verify-report.json now also carries spatialChecks per route/viewport/theme: card padding floor (14px), sibling card gaps (8px), sticky-composer clipping, and oversized neon backgrounds (saturation > 65% at 35-70% lightness on large containers fail). Contrast is measured through a canvas because tokens are OKLCH. A PASS requires spatialChecks with zero issues, not just no console errors.

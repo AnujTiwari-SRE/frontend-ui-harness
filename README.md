@@ -3,7 +3,7 @@
 Great AI-generated UI is not a secret prompt. It is a harness that removes every bad decision a model can make: semantic tokens instead of taste, pre-built primitives instead of hand-rolled widgets, deterministic lint hooks instead of hope, and a browser verification loop instead of one-shot generation. This kit is that harness, upgraded to production grade.
 
 ## The 4 layers
-1. **Token Layer** — `core/tokens.css` (+ `tokens.json`, `tailwind-v4-theme.css`): complete semantic system (surfaces, typography, accents, status, structure, spacing, radius, elevation), light + dark, HSL channels mapped 1:1 into Tailwind v4 via `@theme inline`.
+1. **Token Layer** — `core/tokens.css` (+ `tokens.json`, `tailwind-v4-theme.css`): complete semantic system (surfaces, typography, accents, status, structure, spacing, radius, elevation), light + dark, full OKLCH values mapped 1:1 into Tailwind v4 via `@theme inline`.
 2. **Policy Layer** — `core/AGENTS.md` (~130 lines, strict, rules at top AND bottom) + `core/DESIGN.md` (typography scale, 4/8 rhythm, surface layering, density modes, 390/768/1440 rules, anti-slop list, 4 Bad-vs-Good pairs). Deep heuristics live in on-demand `skills/`, not in base context.
 3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 5 Golden components each: AppShell, MetricCard, DataTable, FormDialog, StateViews.
 4. **Verification Layer** — `scripts/lint-ui.sh` (raw palette/hex/inline-svg/placeholder/empty-catch + typecheck), Claude Code `PostToolUse` hook (`configs/claude-settings.json`), Playwright MCP (`configs/mcp.json`), and `verification/verify.mjs` (console/page errors, HTTP >= 400, overflow, basic a11y, screenshots at 1440x900 + 390x844, light + dark).
@@ -39,6 +39,13 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **29 stack & domain rulebooks** in `core/prompts/stacks/` (01-29), including 23 TanStack Start, 24 Motion Graphics, 25 Three.js/R3F, 26 Charts, 27 Mantine, 28 DaisyUI, 29 Base UI. The scaffolder copies only the one matching rulebook as `prompts/stack-rules.md`.
 - verify.mjs now also audits chart rendering and stuck-opacity motion failures (normal + reduced motion), recorded in verify-report.json.
 > Component contract note: the lightweight adapter stacks 04-10 inherit the same 46-component contract via `core/components-manifest.md` - when a stack is promoted to a full starter, it ships the identical 46 `components/ui/` files and 13 golden patterns as stacks 02, 03 and 11.
+
+## v5 additions — colour harmony, surface ladder, spatial discipline
+- **OKLCH 4-tier surface ladder** (background < surface < card, elevated; border / border-strong steps) with a cool-slate undertone, a cobalt-indigo primary, and **subtle status tokens** (`--success-subtle/-border`, `--warning-*`, `--destructive-*`, `--info-*`, `--primary-*`) — status is a tint + border, never a solid flood.
+- **DESIGN.md hard contracts:** the 90/8/2 colour budget, mandatory spacing floors (page `p-4 sm:p-6 lg:p-8`, cards `p-5` min, gaps `gap-4` min), and workspace rules (full-width PageHeader, pinned composers, hover-revealed row actions) with 3 new Bad vs. Good pairs.
+- **4 new Golden components** in stacks 02/03/11 (+ vanilla CSS equivalents in 01): `PageHeader`, `SplitWorkspace`, `AlertSurface`, `ActivityTimeline` — 11 core Golden components, documented in `core/components-manifest.md`.
+- **lint-ui** (bash + PowerShell) now fails on raw `<select>` when the Select primitive exists, solid `bg-warning/destructive/success` fills on containers, and `p-0..p-3` on Cards.
+- **verify.mjs** now audits card padding, sibling card gaps, bottom-composer clipping and oversized neon backgrounds (HSL-measured) into `verify-report.json`, and measures WCAG contrast through a canvas so OKLCH colours are read correctly.
 
 ---
 

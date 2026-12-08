@@ -31,6 +31,25 @@ scan_file(){
   while IFS= read -r l; do note "$f:${l%%:*}: placeholder: $(echo "$l" | cut -d: -f2- | sed 's/^ *//')"; done < <(grep -nEi 'lorem ipsum|sample text|FIXME|TODO:' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: empty-catch: let errors surface"; done < <(grep -nP 'catch\s*(\([^)]*\))?\s*\{\s*\}' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: emoji-in-control: use a Lucide icon, not an emoji"; done < <(grep -nP '<(button|a|th|label|h[1-6])[^>]*>[^<]*[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}]' "$f" 2>/dev/null || true)
+  # v5 checks -------------------------------------------------------------
+  case "$f" in *.tsx|*.jsx)
+    if grep -q '<select' "$f" 2>/dev/null; then
+      HAS_SELECT=0; D=$(cd "$(dirname "$f")" 2>/dev/null && pwd)
+      for _ in 1 2 3 4 5 6 7 8; do [ -n "$D" ] || break
+        { [ -f "$D/components/ui/select.tsx" ] || [ -f "$D/src/components/ui/select.tsx" ]; } && { HAS_SELECT=1; break; }
+        D=$(dirname "$D"); done
+      if [ "$HAS_SELECT" -eq 0 ]; then D=$(pwd); for _ in 1 2 3 4 5 6; do
+        { [ -f "$D/components/ui/select.tsx" ] || [ -f "$D/src/components/ui/select.tsx" ]; } && { HAS_SELECT=1; break; }
+        D=$(dirname "$D"); done; fi
+      if [ "$HAS_SELECT" -eq 0 ]; then SD=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd)
+        [ -n "$SD" ] && ls "$SD"/stacks/*/src/components/ui/select.tsx "$SD"/stacks/*/components/ui/select.tsx >/dev/null 2>&1 && HAS_SELECT=1; fi
+      if [ "$HAS_SELECT" -eq 1 ]; then
+        while IFS= read -r l; do note "$f:${l%%:*}: raw-select: use the styled Select primitive (components/ui/select), never a raw <select>"; done < <(grep -nP '<select\b' "$f" 2>/dev/null || true)
+      fi
+    fi;;
+  esac
+  while IFS= read -r l; do case "$l" in *"-subtle"*|*"-foreground"*|*"/10"*|*"/15"*|*"/20"*) : ;; *) note "$f:${l%%:*}: solid-status-fill: use bg-<status>-subtle + border-<status>-border (or AlertSurface), never a solid status fill on a container";; esac; done < <(grep -nP '<(div|section|article|tr|li|Card)\b[^>]*\bbg-(warning|destructive|success)\b' "$f" 2>/dev/null || true)
+  while IFS= read -r l; do note "$f:${l%%:*}: cramped-card-padding: cards need p-5 (p-4 minimum on compact tiles) - p-0..p-3 on a Card is banned"; done < <(grep -nP '(<Card\b|<CardHeader\b|<CardContent\b|<CardFooter\b|data-card)[^>]*[\s"]p-[0-3][\s"]' "$f" 2>/dev/null || true)
 }
 typecheck(){
   local root="$1"

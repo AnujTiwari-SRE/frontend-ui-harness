@@ -15,7 +15,7 @@ Fonts: --font-sans for UI, --font-mono only for code, IDs and tabular numbers. N
 Use only 4, 8, 12, 16, 24, 32, 48, 64. Inside a card: 16-24 padding. Between sections: 32-48. Between a label and its control: 8. Between a heading and its body: 8-12. Arbitrary spacing values are a lint-level smell: if it is not on the rhythm, the layout is wrong, not the scale.
 
 ## Surface layering
-Page = bg-background. Regions (sidebar, table wrapper) = bg-surface or bg-muted. Raised content = bg-card with border-border and shadow-sm. Floating = bg-popover with shadow-md. Never stack card-on-card-on-card; one elevation step per nesting level. Dark mode uses the same steps via tokens — never add dark: colour overrides.
+Page = bg-background. Regions (sidebar, table wrapper) = bg-surface or bg-muted. Raised content = bg-card with border-border and shadow-sm. Floating = bg-elevated / bg-popover with shadow-md. The v5 ladder (background < surface < card, elevated on top; border, then border-strong for inputs and emphasis) exists so adjacent layers always differ by a visible step — if a card, input or rail blends into the canvas, the ladder was ignored, not the palette. Never stack card-on-card-on-card; one elevation step per nesting level. Dark mode uses the same steps via tokens — never add dark: colour overrides.
 
 ## Layout density modes
 - Comfortable (marketing, onboarding): 24-32 gaps, body 16.
@@ -71,10 +71,58 @@ GOOD:
 {status === "loading" ? <StateViews.Loading /> : status === "error" ? <StateViews.Error onRetry={refetch} /> : rows.length === 0 ? <StateViews.Empty action={openInvite} /> : <DataTable rows={rows} />}
 ```
 
+## Colour budget — 90 / 8 / 2 (hard contract)
+- **90% neutral:** canvas, surfaces and text — `--background`, `--surface`, `--card`, `--foreground`, `--muted-foreground`. Most of every screen is this.
+- **8% subtle:** borders and tinted status surfaces — `--border`, `--border-strong`, `bg-warning-subtle border-warning-border`, `bg-info-subtle`, and the other `*-subtle` / `*-border` pairs.
+- **2% saturated:** `--primary` only, reserved strictly for the single primary CTA per view, the active tab/nav indicator, and focus rings.
+- NEVER put decorative coloured vertical bars (`|`) on section headings. NEVER flood entire cards, rows or panels with solid `--warning`, `--destructive` or `--success` backgrounds — status is a tint + border + icon, never a flood (use `AlertSurface`). Solid status colour is for small elements only: dots, icons, badges, the 3px accent edge.
+
+## Mandatory spacing scale (no vague spacing)
+- Page container padding: `p-4 sm:p-6 lg:p-8` (16px–32px).
+- Vertical section rhythm: `space-y-6` (24px) between sections; never stack sections with < 16px gap.
+- Card internal padding: minimum `p-5` (20px) on standard cards and panels; `p-4` (16px) minimum on compact KPI tiles or timeline cards. Never `p-1`, `p-2` or `p-3` on cards (lint-enforced).
+- Grid & sibling card gaps: `gap-4` (16px) minimum; `gap-6` (24px) for primary two-column layouts.
+- Form spacing: `space-y-4` (16px) between fields, `space-y-2` (8px) between Label and input, `gap-2` (8px) between action buttons.
+
+## Workspace & layout rules
+- Always place a full-width `PageHeader` (`border-b`) above multi-column workspaces, so sidebars and inspector rails extend full height from the header down — never leave an empty top-right quadrant.
+- Pin bottom chat/note composers inside their flex/grid scroll container (`shrink-0 border-t`, `data-sticky-composer`) so they never clip below the fold.
+- Hide repetitive per-row action buttons until `group-hover` / `group-focus-within` on routine items; keep them visible only on warning/error items.
+
+## Bad vs. Good — Pair 5: surface separation
+BAD:
+```tsx
+<div className="bg-background p-3"><div className="bg-background">Invoice #1042 — paid</div></div>
+```
+GOOD:
+```tsx
+<div className="bg-background p-4 sm:p-6"><Card className="bg-card border-border shadow-sm"><CardContent className="p-5">Invoice #1042 — paid</CardContent></Card></div>
+```
+
+## Bad vs. Good — Pair 6: tinted alert row vs. solid block
+BAD:
+```tsx
+<div className="bg-warning text-warning-foreground p-4">Warning: Pod demo is in CrashLoopBackOff, restarts 40</div>
+```
+GOOD:
+```tsx
+<AlertSurface variant="warning" title="Back-off restarting failed container">Pod demo is Waiting (CrashLoopBackOff), restarts 40.</AlertSurface>
+```
+
+## Bad vs. Good — Pair 7: breathable spacing
+BAD:
+```tsx
+<div className="space-y-2 p-2"><Card className="p-2">…</Card><Card className="p-3">…</Card></div>
+```
+GOOD:
+```tsx
+<div className="space-y-6 p-4 sm:p-6 lg:p-8"><Card><CardContent className="p-5">…</CardContent></Card><Card><CardContent className="p-5">…</CardContent></Card></div>
+```
+
 ## Project choices (Architect fills)
 - Product / audience:
 - Aesthetic direction (one): minimal / editorial / calm SaaS / bold / data-dense
-- Brand hue for --primary (HSL channels):
+- Brand hue for --primary (OKLCH, e.g. oklch(0.54 0.19 258)):
 - Density mode per main surface:
 - Voice of copy (3 adjectives):
 - Explicitly NOT this style:

@@ -24,6 +24,16 @@ All primitives live in the stack starter under `src/components/ui/` (React/Next)
 | FormDialog | `.../FormDialog.tsx` | props: open, onClose, onSubmit; labelled Name/Email/Plan fields with error text |
 | StateViews | `.../StateViews.tsx` | exports Loading, Empty ({onAction}), Error ({onRetry}) — used by every data view |
 
+## Golden layout & operational components (v5 — 11 core Golden components total)
+The 7 above plus ChartCard, MotionPrimitives, FormDialog (RHF + Zod) and DataTable (TanStack Table) in the v4 table below are the component set; these 4 v5 additions own page layout and operational surfaces. Vanilla equivalents: `.page-header`, `.split-workspace` / `.split-main` / `.split-scroll` / `.split-composer` / `.split-inspector`, `.alert-surface` (+ `.warning` / `.destructive` / `.success`), `.activity-timeline` in stack 01 `components.css`.
+
+| Component | File | Contract |
+|---|---|---|
+| PageHeader | `.../PageHeader.tsx` | props: title, status? ("live" \| "idle" \| "warning" \| "error" — status dot), statusLabel?, context? (string[] — monospace badges), children (right-aligned actions / theme-toggle slot). Full-width sticky bar `h-14 border-b border-border bg-card/85 backdrop-blur px-4 sm:px-6`. Always above multi-column workspaces |
+| SplitWorkspace | `.../SplitWorkspace.tsx` | props: children (primary pane), inspector? (right rail), composer? (bottom bar). `grid lg:grid-cols-[1fr_360px] min-h-[calc(100vh-3.5rem)]`; primary pane scrolls (`overflow-y-auto p-4 sm:p-6 space-y-6`); composer pinned `data-sticky-composer shrink-0 border-t bg-card p-4`; inspector `border-l bg-surface p-5 space-y-6` full height |
+| AlertSurface | `.../AlertSurface.tsx` | props: variant ("info" \| "warning" \| "destructive" \| "success"), title, children?, actions?. `bg-<variant>-subtle border-<variant>-border text-foreground` + 3px left accent bar + variant icon. NEVER a solid status fill — this component replaces hand-rolled alert boxes and flooded rows |
+| ActivityTimeline | `.../ActivityTimeline.tsx` | props: events: TimelineEvent[] { id, time (string, rendered tabular-nums in the left gutter), category, categoryVariant?, summary, resource? (truncated monospace chip), details? (expandable), severity? ("routine" \| "warning" \| "error"), actionLabel?, onAction? }. Row actions are hover/focus-revealed on routine items and always visible on warning/error items |
+
 ## Vanilla HTML/CSS/JS equivalents
 `.btn .btn-primary .btn-secondary .btn-ghost`, `.card`, `.input`, `.badge .badge-success .badge-warning .badge-destructive`, `.table`, `.dialog`, `.skeleton`, sections in `index.html`: `#app-shell #metric-grid #data-table #form-dialog #state-views`. Icons: `<svg class="icon"><use href="icons.svg#arrow-right"/></svg>` from the local sprite only.
 

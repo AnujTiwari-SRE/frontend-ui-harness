@@ -19,6 +19,6 @@ export function KineticCounter({ value, format = (n: number) => Math.round(n).to
 export function VectorPathDraw({ className }: { className?: string }) {
   return <svg viewBox="0 0 80 52" className={className} role="img" aria-label="Collections trend rising over the week" fill="none">
     <motion.path d="M4 44 C 20 44, 24 12, 40 20 S 60 36, 76 8" stroke="var(--chart-1)" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: "some" }} transition={{ duration: 0.8, ease: [0.2, 0, 0, 1] }} />
-    <motion.path d="M4 48 C 24 48, 30 30, 44 32 S 64 42, 76 26" stroke="hsl(var(--primary))" strokeWidth="1.5" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: "some" }} transition={{ duration: 0.8, delay: 0.15, ease: [0.2, 0, 0, 1] }} />
+    <motion.path d="M4 48 C 24 48, 30 30, 44 32 S 64 42, 76 26" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: "some" }} transition={{ duration: 0.8, delay: 0.15, ease: [0.2, 0, 0, 1] }} />
   </svg>
 }

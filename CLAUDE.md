@@ -18,6 +18,20 @@
    skills/ui-motion — tokens, GPU props only.
 9. Forms: React Hook Form + Zod. Grids:
    TanStack Table. No hand-rolled equivalents.
+10. Colour budget 90/8/2 (DESIGN.md): 90% neutral,
+    8% subtle tints/borders, 2% --primary for the
+    one CTA, active indicator, focus rings. Status
+    = bg-*-subtle + border-*-border (AlertSurface),
+    never solid bg-warning/destructive/success
+    floods, never decorative bars on headings.
+11. Spacing floors: page p-4 sm:p-6 lg:p-8, sections
+    space-y-6, cards p-5 min (p-4 compact), gaps
+    gap-4 min. No p-1/p-2/p-3 on cards.
+12. Layout: PageHeader (full-width, border-b) above
+    every workspace; SplitWorkspace or AppShell for
+    multi-column pages; composers pinned with
+    data-sticky-composer. No raw <select> — the
+    Select primitive only.
 
 ## Workflow (in order, every UI task)
 1. HYDRATE: run the ui-hydrate skill / context-
