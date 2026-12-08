@@ -128,3 +128,30 @@ document.querySelectorAll("[data-filter]").forEach((pill) => pill.addEventListen
   document.querySelectorAll("[data-filter]").forEach((p) => { const on = p === pill; p.classList.toggle("is-on", on); p.setAttribute("aria-pressed", String(on)) })
   const note = document.getElementById("filter-note"); if (note) note.textContent = "Showing " + pill.dataset.filter.toLowerCase() + " invoices"
 }))
+
+// Plan picker: custom ARIA listbox (Blueprint 13) — never a native select.
+const planBtn = document.querySelector("#cust-plan")
+const planBox = document.querySelector("#plan-listbox")
+const planValue = document.querySelector("#cust-plan-value")
+if (planBtn && planBox) {
+  planBox.addEventListener("toggle", (e) => {
+    planBtn.setAttribute("aria-expanded", e.newState === "open" ? "true" : "false")
+    if (e.newState === "open") { const sel = planBox.querySelector('[aria-selected="true"]'); if (sel) sel.focus() }
+  })
+  planBox.querySelectorAll('[role="option"]').forEach((opt) => {
+    opt.addEventListener("click", () => {
+      planBox.querySelectorAll('[role="option"]').forEach((o) => o.setAttribute("aria-selected", "false"))
+      opt.setAttribute("aria-selected", "true")
+      planValue.textContent = opt.textContent.trim()
+      planBox.hidePopover(); planBtn.focus()
+    })
+    opt.addEventListener("keydown", (e) => {
+      const opts = [...planBox.querySelectorAll('[role="option"]')]
+      const i = opts.indexOf(opt)
+      if (e.key === "ArrowDown") { e.preventDefault(); (opts[i + 1] || opts[0]).focus() }
+      if (e.key === "ArrowUp") { e.preventDefault(); (opts[i - 1] || opts[opts.length - 1]).focus() }
+      if (e.key === "Home") { e.preventDefault(); opts[0].focus() }
+      if (e.key === "End") { e.preventDefault(); opts[opts.length - 1].focus() }
+    })
+  })
+}

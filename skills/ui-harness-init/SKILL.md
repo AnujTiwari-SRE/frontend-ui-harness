@@ -33,3 +33,8 @@ List the installed skill folders (`ui-harness-init`, `ui-hydrate`, `ui-architect
 - macOS/Linux: `bash scripts/lint-ui.sh`
 - Windows: `powershell -ExecutionPolicy Bypass -File scripts/lint-ui.ps1` (or `scripts\lint-ui.bat`)
 Report the scaffold/install result and the lint output exactly. Then hand off: ui-hydrate -> ui-architect -> ui-builder -> ui-verify for the first real task.
+
+## Blueprint library (v10)
+- The kit ships a 34-file auto-routing blueprint library: `core/blueprints/ROUTER.md` + `00-visual-craft-baseline.md` … `32-ui-redesign-polish-audit.md`, mirrored at `skills/ui-builder/blueprints/` (identical copies).
+- Both installers copy the whole `skills/` tree recursively, so global installs and `new-project` scaffolds land all 34 files at `.agents/skills/ui-builder/blueprints/` and `.claude/skills/ui-builder/blueprints/` automatically. After installing, verify the count is 34 in each target; if a target has fewer, re-run the installer — never hand-copy a subset.
+- Agents resolve blueprints at build time via the ROUTER (Baseline 00 always + 1 page + 1–3 components); no setup step is needed beyond installation.

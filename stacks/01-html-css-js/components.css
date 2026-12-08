@@ -133,3 +133,11 @@
 .palette-list button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-radius:var(--radius-md);padding:10px 12px;font-size:14px;color:var(--foreground);cursor:pointer}
 .palette-list button:hover,.palette-list button:focus-visible{background:var(--accent)}
 .palette-hint{font-size:12px;padding:0 4px 4px}
+
+.field-label { font-size: .875rem; font-weight: 500 }
+.select-btn { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); text-align: left; cursor: pointer }
+.select-btn:hover { border-color: var(--border-strong) }
+.listbox { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-md); padding: var(--space-1); min-width: 16rem }
+.listbox [role="option"] { display: block; width: 100%; text-align: left; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: .875rem; background: none; border: 0; color: var(--foreground); cursor: pointer }
+.listbox [role="option"]:hover, .listbox [role="option"]:focus-visible { background: var(--accent) }
+.listbox [role="option"][aria-selected="true"] { font-weight: 600 }

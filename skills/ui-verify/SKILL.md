@@ -42,3 +42,7 @@ verify-report.json now also carries `tapTargets`, `mobileInputFontSize` and `cls
 
 ## v9 checks (in verify.mjs)
 verify-report.json also carries `antiSlopCopy` and `commandPalette`. On `/`, rendered visible text is scanned for placeholder slop (`lorem ipsum`, `john doe`, `jane doe`, `acme inc`, `acme corp`, case-insensitive) — any hit fails. Where a `[data-command-trigger]` exists, the gate presses Ctrl+K, requires a visible dialog with no horizontal overflow, then requires Escape to close it. The lint gate enforces the same anti-slop rules statically (placeholder copy + `from-purple-*`/`via-purple-*`/`from-indigo-* to-cyan-*` gradient clichés) in both lint-ui.sh and lint-ui.ps1.
+
+## v10 blueprint audit
+- Before finishing, audit the built UI against Section 8 (Explicit Anti-Patterns & Verification Gate) of EVERY active blueprint from the plan's Active Blueprints line — one pass per blueprint, each anti-pattern checked against the rendered page or the source.
+- verify.mjs now also enforces two Blueprint 00 gates on every route/theme: dark-canvas lightness (fail if body background L > 0.165 in dark mode) and heading hierarchy (fail if the largest visible h2 is no larger than body text). A failure in either is a build defect, not a warning.

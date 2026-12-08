@@ -1,0 +1,58 @@
+# Blueprint 03: High-Conversion SaaS Marketing Landing Page
+
+## 1. Scope & Auto-Trigger Conditions
+- Triggers on: "landing page", "marketing site", "homepage", "product site", "waitlist page", "launch page".
+- Pairs with Baseline 00 (always), plus 24 (bento cards), 26 (theme engine), 27 (motion).
+- Product must be named and real in the copy: the agent invents a plausible product only when the user gives none, using domain-authentic language.
+
+## 2. Default Theme, Surface Ladder & Color Allocation
+- Light Mode default with `editorial-sand`, `fintech-emerald`, or `vercel-mono`; Dark Mode default for devtool/infrastructure products.
+- Ladder per Baseline 00; bento cards on `--card`, section bands alternate `--background` and `--surface`, CTA band on `--surface` with a `--border` frame.
+- 90/8/2 strictly: primary appears on the header CTA, hero primary CTA, active states, and small accents — never as section backgrounds or gradient washes.
+
+## 3. Typography, Hierarchy & Concentric Geometry
+- H1: `clamp(2.25rem, 4.5vw, 3.75rem)` display font, `font-semibold tracking-[-0.03em] leading-[1.06]`, `text-wrap: balance`.
+- Subhead: `text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl`. Section H2 per Baseline fluid token; eyebrow pills 11px uppercase `tracking-[0.06em]`.
+- Proof numbers are `tabular-nums` semibold; bento card titles 15px–16px semibold.
+- Concentric: mockup frame `rounded-2xl border bg-card shadow-lg` with inner UI wells `rounded-xl`; CTA band `rounded-2xl` with inner cards `rounded-xl`.
+
+## 4. Exact Layout Architecture & Spatial Rhythm
+- SiteHeader: `h-16 sticky top-0 border-b bg-background/85 backdrop-blur` — BrandMark left, 4 nav links center (Product, Pricing, Docs, Changelog), ThemeToggle + Sign in (ghost) + Start free (primary) right; mobile Sheet drawer below 768px.
+- Hero: `py-16 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6`, centered or 60/40 asymmetric; order: eyebrow pill → H1 → subhead → CTA cluster (`h-11 px-6` buttons) → proof strip → framed product mockup or HeroIllustration.
+- Bento: `grid-cols-1 md:grid-cols-6 gap-4` mixing `md:col-span-4 + 2` and `md:col-span-3 + 3` rows.
+- Then: 3-step workflow strip, metric callouts, CTA band (`rounded-2xl border bg-surface p-8 sm:p-12`), SiteFooter with StatusWidget.
+
+## 5. Sub-Component Anatomy (Element-by-Element Spec)
+- Eyebrow: `rounded-full border border-border bg-surface px-3 py-1 text-[11px] uppercase tracking-[0.06em] text-muted-foreground` with a small primary dot.
+- Every bento card pairs text (micro-label, title, 1-line benefit) with a LIVE interactive preview: mini chart with token colors, a copyable CLI command with CopyButton, a working toggle, or a keyboard-shortcut visual. Static icon-card walls are banned.
+- Mockup: a real miniature of the product UI (sidebar, rows, chart) built from harness primitives — not a gray rectangle with bars.
+- Proof strip: 3–4 metrics with `tabular-nums` figures and muted labels ("2.75M ops/sec", "38 ms p50 replay", "1,400+ teams").
+- Footer: BrandMark + 3–4 link columns + live StatusWidget + legal row.
+
+## 6. Keyboard, Pointer & Micro-Interaction Contract
+- Above-the-fold content renders at `opacity: 1` immediately — scroll-triggered hero reveals are banned.
+- CopyButton on the CLI snippet swaps Copy → Check for 1500ms; toggles in bento previews actually toggle.
+- Nav links have hover underline offset animations (150ms, color/opacity only); CTAs `active:scale-[0.99]`.
+- All interactive previews are keyboard reachable with visible `focus-visible` rings.
+
+## 7. Complete 5-State Pass & Mobile Ergonomics
+- Live: complete page with real product name, real feature language, real metrics.
+- Loading: the page is static-first; images/illustrations use token-colored SVG (HeroIllustration) so there is no broken-image state.
+- Empty/Error: forms on the page (waitlist email) show inline validation and a tinted error line with Retry; success shows a success-tint confirmation, not a page change.
+- Mobile: hero type steps down via the clamp; bento stacks 1-col; header collapses to the Sheet drawer; CTAs full-width `h-11`; targets ≥ 40px.
+
+## 8. Explicit Anti-Patterns & Verification Gate
+- NEVER purple-cyan (or any un-tokenized) gradients → ALWAYS flat token surfaces (lint anti-slop-gradient rule).
+- NEVER Lorem ipsum / Acme copy → ALWAYS domain-authentic product copy (lint anti-slop-copy rule; verify.mjs rendered-copy scan).
+- NEVER 3 identical icon cards without interactive proof → ALWAYS bento + live preview widgets.
+- NEVER scroll-hidden hero content → ALWAYS opacity 1 above the fold.
+- NEVER stock-photo heroes → ALWAYS product mockup or token SVG illustration.
+- Verified by: lint-ui PASS; verify.mjs antiSlopCopy empty, contrast PASS both themes, no horizontal overflow at 390px.
+- NEVER a hero whose primary CTA scrolls off on a 13-inch laptop → ALWAYS the full hero stack inside the first viewport at 1440x900.
+- NEVER feature claims without numbers → ALWAYS at least one tabular-nums proof metric per bento row.
+- Cross-references: bento anatomy in Blueprint 24, theme choice in 26, motion discipline in 27, header/footer goldens via Blueprint 20 patterns.
+- Delivery check: disable JavaScript; the hero, bento text, and CTA must still read completely (no JS-gated opacity).
+- Delivery check: tab through the page; every bento preview control must be reachable and visibly focused.
+- Delivery check: switch the theme and repeat the primary flow; every rule in this blueprint must hold identically in light and dark.
+- Delivery check: replace the demo data with the longest realistic strings (names, IDs, titles); nothing may overflow or push actions off-screen.
+- Delivery check: throttle the network to slow 3G; skeletons must appear within 200ms and resolve without layout shift.
