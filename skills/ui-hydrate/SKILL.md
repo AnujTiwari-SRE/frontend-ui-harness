@@ -1,20 +1,38 @@
 ---
 name: ui-hydrate
-description: Two-stage context hydration — scope any UI task to the exact 2-4 files, primitives and tokens before building. Use BEFORE ui-builder on EVERY UI task, in any CLI agent (Claude Code, Codex, OpenCode).
+description: Fast read-only context scoping before any UI edit — returns a <=25-line Context Packet naming the exact 2-4 files to modify, the ui/golden components to reuse and the tokens to apply. Use BEFORE ui-builder on EVERY UI task (build, fix, restyle, add a page or component) in any agent on macOS, Linux or Windows.
 ---
 
 # UI Hydrate (run first, every time)
 
-Cheap models degrade when the whole repo is in context. Hydration is the fix: a fast, read-only scoping pass whose output — and only that output — feeds the build pass.
+Cheap and fast models degrade when the whole repo is in context. Hydration is the fix: a read-only scoping pass whose output — and only that output — feeds the build pass. It mirrors `configs/agents/context-hydrator.md`; where a subagent facility exists (e.g. Claude Code's `.claude/agents/context-hydrator.md`), delegate this pass so the main context stays clean. On any other agent, run it inline. Hydration NEVER edits files.
 
 ## Steps
 1. List file names (tree/glob). Do NOT read file bodies yet.
 2. Grep for the task's nouns: component names, route paths, copy strings.
-3. Read only: tokens.css (names), components-manifest.md, the ONE nearest Golden component, and the candidate target files.
-4. Emit the Context Packet (<= 25 lines): Modify (2-4 files with reasons) · Reuse (primitives + import paths) · Tokens · States · Do NOT touch · Risks.
-5. Hand the packet + ONLY the named files to ui-builder. If the builder asks for another file, re-run hydration for that file — never "just read the whole src/".
+3. Inventory what already exists before proposing anything new:
+   - `components/ui/*` — **47 primitives**: the 46 components (including `sidebar`, `command`, `drawer`, `sheet`, `dialog`, `alert-dialog`, `select`, `dropdown-menu`, `form`, `tabs`, `table`, `calendar`, `carousel`, `resizable`, `sonner`, `chart`) plus `hooks/use-mobile.tsx`.
+   - `components/golden/*` — **17 Golden components & page archetypes** (see step 4).
+   - Read only: `core/tokens.css` (token names), `core/components-manifest.md`, the ONE nearest Golden component, and the candidate target files.
+4. Map the request to an existing archetype before scoping new work:
+   - **6 Golden Page Archetypes** — `LandingPage`, `AuthFlow`, `DashboardPage`, `ListDetailPage`, `SettingsPage`, `OnboardingWizard`. If the request is one of these pages, the target is that file, extended — never a new page built from scratch.
+   - **4 Operational Workspace Components** — `PageHeader`, `SplitWorkspace`, `AlertSurface`, `ActivityTimeline` (plus `AppShell`). Operational/inspector views extend these.
+   - The remaining Goldens: `MetricCard`, `DataTable`, `FormDialog`, `ChartCard`, `StateViews`, `MotionPrimitives`.
+5. Emit the Context Packet and hand it — plus ONLY the named files — to ui-builder. If the builder asks for another file, re-run hydration for that file; never "just read the whole src/".
+
+## Context Packet (strictly <= 25 lines)
+```
+CONTEXT PACKET
+Task: <one line>
+Modify (2-4): <path — why, one line each>
+Reuse: <exact ui/* and golden/* components with import paths>
+Tokens: <exact tokens.css variables this task applies>
+States: <which of the 5 states this task must add/keep>
+Do NOT touch: <files a naive agent would edit but must not, and why>
+Risks: <one line, or "none">
+```
 
 ## Rules
-- Read-only. Hydration never edits.
-- 2-4 files is a hard default; exceeding it needs a one-line justification in the packet.
-- In Claude Code, delegate this to the `context-hydrator` subagent (.claude/agents/) so the main context stays clean.
+- Read-only. 2-4 target files is a hard default; exceeding it needs a one-line justification in the packet.
+- Name exact tokens (e.g. `--card`, `--border-strong`, `--warning-subtle`), not "the theme".
+- If no archetype matches, say so in Risks and let ui-architect choose the closest one — do not scope a from-scratch page silently.

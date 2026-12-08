@@ -1,18 +1,26 @@
 # UI Harness Skills
 
-Five on-demand skills, one format every agent reads: a `SKILL.md` with `name` + `description` frontmatter and a plain-Markdown body. Paths are relative to the project root. Commands are shown for Mac/Linux (bash) and Windows (PowerShell) where they differ.
+Six on-demand skills, one format every agent reads: a `SKILL.md` with `name` + `description` frontmatter and a plain-Markdown body (the Open Agent Skills format). Paths are relative to the project root. Commands are shown for macOS/Linux (bash) and Windows (PowerShell / CMD) wherever they differ. No skill depends on one vendor's tool names or slash commands.
 
 | Skill | What it does | When to use it |
 |---|---|---|
-| ui-hydrate | Two-stage context hydration - scopes a UI task to the exact 2-4 files, primitives and tokens before building | BEFORE ui-builder, on every UI task |
-| ui-architect | Domain-aware UI architecture: typography, accent discipline, hierarchy, anti-slop layout selection | BEFORE building any new surface |
-| ui-builder | Component composition from Golden references with accessible states and strict semantic tokens | For every UI build or edit task |
-| ui-motion | Motion and motion-graphics discipline: CSS/View Transitions, Motion, GSAP, Lottie/Rive, Remotion, Three.js/R3F, token durations and reduced-motion rules | For any animation, transition, or motion-graphic work |
-| ui-verify | Deterministic + visual verification: lint-ui, typecheck, Playwright verify.mjs at desktop/mobile in light/dark | BEFORE claiming any UI task complete |
+| ui-harness-init | Scaffold a new harness project, retrofit an existing repo, or install the skills globally | Once per project (or once per machine for global install) |
+| ui-hydrate | Read-only context scoping — a <= 25-line Context Packet naming the 2-4 files, primitives and tokens for a task | BEFORE ui-builder, on every UI task |
+| ui-architect | <= 20-line blueprint: archetype mapping, light/dark default, 90/8/2 budget, surface ladder, type + spacing plan | BEFORE building any new surface |
+| ui-builder | Surgical assembly from the 47 primitives + 17 Golden components, 5 states on pass 1 | For every UI build or edit task |
+| ui-motion | Motion decision matrix (CSS -> Motion -> GSAP -> Lottie/Rive -> Remotion -> R3F), GPU-only rules, reduced motion | For any animation or motion-graphic work |
+| ui-verify | Cross-platform lint + typecheck, then Playwright verify.mjs (desktop/mobile x light/dark) with spatial + glare audits | BEFORE claiming any UI task complete |
 
-How each agent discovers these:
-- Muse (muse.ai): installed to ~/workspace/custom-skills/ (Mac) or %USERPROFILE%\workspace\custom-skills\ (Windows) by the installer.
-- Claude Code: .claude/skills/ in the project.
-- Codex CLI: .codex/skills/ (and .agents/skills/).
-- Cursor: .cursor/skills/ (and .agents/skills/).
-- Any other agent or a plain chat: read the SKILL.md file directly - the format is plain Markdown with frontmatter, no agent-specific syntax.
+## How they chain
+`ui-harness-init` (once) -> `ui-hydrate` (scope) -> `ui-architect` (blueprint, new surfaces only) -> `ui-builder` (assemble; pulls in `ui-motion` when the task animates) -> `ui-verify` (gates). Skipping hydrate or verify is how off-token, unverified UI happens.
+
+## How each agent invokes them
+- **Claude Code** — skills in `.claude/skills/` are discovered automatically; invoke by name (e.g. `/ui-hydrate`) or let the descriptions trigger them. The context-hydrator subagent lives in `configs/agents/`.
+- **Codex CLI** — skills in `.codex/skills/` and `.agents/skills/`; invoke by name in the prompt ("use ui-hydrate on this task").
+- **Cursor** — skills in `.cursor/skills/` (and `.agents/skills/`); reference the skill by name, or paste the SKILL.md into the chat.
+- **Gemini CLI** — entry file `GEMINI.md` points at `core/`; read the matching `skills/<name>/SKILL.md` when a task matches its description.
+- **Muse (muse.ai)** — installed globally to `~/workspace/custom-skills/` (macOS/Linux) or `%USERPROFILE%\workspace\custom-skills\` (Windows) by `install-kit`; the skills trigger from their descriptions.
+- **Windsurf / Zed / VS Code** — `.windsurfrules`, `.zed/rules.md` and `.vscode/muse-instructions.md` point at `core/`; open the matching SKILL.md and follow it — the bodies are plain Markdown with no agent-specific syntax.
+- **Any other agent or a plain chat** — paste the SKILL.md; it is self-contained.
+
+Install or refresh all six: macOS/Linux `bash scripts/install-kit.sh --agent <agent>` · Windows `powershell -ExecutionPolicy Bypass -File scripts/install-kit.ps1 -Agent <agent>`. Scaffold a new project with them included: `bash scripts/new-project.sh --stack <html|react|nextjs|tanstack-start> --dir <path>` · `powershell -ExecutionPolicy Bypass -File scripts/new-project.ps1 -Stack <stack> -Dir <path>`.

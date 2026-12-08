@@ -1,0 +1,35 @@
+---
+name: ui-harness-init
+description: Initialize, scaffold, retrofit or install the Frontend UI Harness into a new or existing project, or install its skills globally. Use when the user asks to set up, scaffold, bootstrap, add or install frontend-ui-harness, start a new UI project with the harness, retrofit an existing repo, or install the ui-* skills on macOS, Linux or Windows, in any agent (Claude Code, Codex CLI, Cursor, Gemini CLI, Muse, Windsurf, Zed).
+---
+
+# UI Harness Init
+
+Set the project up ONCE so every later UI task runs under the harness. Detect the host OS first (macOS/Linux vs Windows) — every step below has both command forms. Never invent paths: all commands run from the harness kit root or the target project root as noted.
+
+## 1. New project — scaffold a runnable starter
+Stacks: `html`, `react`, `nextjs`, `tanstack-start` (the four runnable starters in `stacks/`).
+
+- macOS/Linux: `bash scripts/new-project.sh --stack <stack> --dir <path> [--name <name>] [--agent <agent>]`
+- Windows: `powershell -ExecutionPolicy Bypass -File scripts/new-project.ps1 -Stack <stack> -Dir <path> [-Name <name>] [-Agent <agent>]`
+- `--agent` values: `auto|muse|claude|codex|gemini|cursor|windsurf|vscode|zed|chat|all` (default `auto` detects the current agent; `all` installs every adapter).
+- The scaffolder copies the starter, `core/` contracts, `scripts/`, `verification/`, the 3 core prompts plus ONLY the matching stack rulebook as `prompts/stack-rules.md` — never `core/prompts/PROMPTS.md` or the other 28 rulebooks.
+
+## 2. Existing project — retrofit
+Copy from the kit into the project root:
+- Universal entry files: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/harness.mdc`, `.windsurfrules`, `.vscode/muse-instructions.md`, `.zed/rules.md`
+- Contracts: `core/DESIGN.md`, `core/tokens.css`, `core/components-manifest.md` (plus `core/tailwind-v4-theme.css` and `core/tokens.json` for Tailwind v4 / tooling)
+- The SINGLE matching rulebook from `core/prompts/stacks/` for the project's stack (29 rulebooks; copy as `prompts/stack-rules.md`). Do NOT copy `PROMPTS.md`.
+- Skills and gates: `.agents/skills/` and `.claude/skills/` (the whole `skills/` tree), `scripts/`, `verification/`
+- Then wire the starter's token file: the project's CSS entry imports `tokens.css` and the `@theme inline` mapping from `core/tailwind-v4-theme.css` (Tailwind v4) — tokens hold full OKLCH values, mappings are plain `var()`.
+
+## 3. Global skill installation (user profile, all projects)
+- macOS/Linux: `bash scripts/install-kit.sh --agent <agent>`
+- Windows: `powershell -ExecutionPolicy Bypass -File scripts/install-kit.ps1 -Agent <agent>`
+- This installs the 6 skills to the locations the agent reads (`.agents/skills/`, `.claude/skills/`, plus Muse's `~/workspace/custom-skills/` on macOS/Linux or `%USERPROFILE%\workspace\custom-skills\` on Windows) and the root entry files into the current project. It never fails on a missing agent folder.
+
+## 4. Confirm before finishing
+List the installed skill folders (`ui-harness-init`, `ui-hydrate`, `ui-architect`, `ui-builder`, `ui-motion`, `ui-verify`) in the target location and run the lint once:
+- macOS/Linux: `bash scripts/lint-ui.sh`
+- Windows: `powershell -ExecutionPolicy Bypass -File scripts/lint-ui.ps1` (or `scripts\lint-ui.bat`)
+Report the scaffold/install result and the lint output exactly. Then hand off: ui-hydrate -> ui-architect -> ui-builder -> ui-verify for the first real task.

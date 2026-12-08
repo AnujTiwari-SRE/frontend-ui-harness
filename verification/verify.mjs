@@ -7,8 +7,10 @@ let chromium
 try {
   ;({ chromium } = await import('playwright'))
 } catch {
-  // Fallback (Mac, Windows, any OS): Playwright is not installed. Print the
-  // manual checklist and exit 0 with a warning - never crash.
+  // Fallback (Mac, Windows, any OS): Playwright is not installed. Record the
+  // skip in the report, print the manual checklist, exit 0 - never crash,
+  // and never let a skipped gate read as a pass.
+  try { mkdirSync('.verify-artifacts', { recursive: true }); writeFileSync('.verify-artifacts/verify-report.json', JSON.stringify({ status: 'skipped_no_playwright', startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], failures: 0 }, null, 2)) } catch {}
   console.warn('WARNING: Playwright is not installed, so the automated browser gate cannot run.')
   console.warn('Install it with: bun add -d playwright && bun x playwright install chromium')
   console.warn('Until then, run this manual checklist instead:\n')

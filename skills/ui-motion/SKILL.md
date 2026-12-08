@@ -1,9 +1,14 @@
 ---
 name: ui-motion
-description: Motion & motion graphics discipline — CSS/View Transitions, Motion (motion/react), GSAP timelines, Lottie/Rive, Remotion, Three.js/R3F, with token durations/easings and reduced-motion rules. Use for ANY animation, transition, chart animation, or motion-graphic work.
+description: Motion & motion graphics discipline — CSS/View Transitions, Motion (motion/react), GSAP timelines, Lottie/Rive, Remotion, Three.js/R3F, with token durations/easings and reduced-motion rules. Use for ANY animation, transition, hover/entrance effect, chart animation, or motion-graphic work, in any agent on macOS, Linux or Windows.
 ---
 
 # UI Motion — decision matrix
+
+## Default building blocks (use these BEFORE writing custom animation code)
+- React/Next/TanStack: `components/golden/MotionPrimitives.tsx` — `MotionReveal` (whileInView once/"some", or instant for above-the-fold), `MotionStagger` + `MotionStaggerItem` (stagger 0.06, total <= 350ms), `KineticCounter` (tabular-nums, snaps under reduced motion), `VectorPathDraw` (token strokes only).
+- Vanilla (stack 01): `stacks/01-html-css-js/motion.css` — token-driven transitions, reveal/counter patterns and the global reduced-motion collapse, no JS library needed.
+- If a needed effect is not in these blocks, extend the block file — do not scatter one-off animation code through feature components.
 
 Pick the SMALLEST tool that does the job. Tokens first: durations --duration-instant (75ms) / fast (150) / normal (250) / slow (450) / cinematic (800); easings --ease-out, --ease-in-out, --ease-snappy, --ease-spring. Animate ONLY transform, opacity, clip-path, filter. Never width/height/top/left/margin/padding. Never transition-all.
 

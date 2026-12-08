@@ -1,15 +1,38 @@
 ---
 name: ui-verify
-description: Deterministic + visual verification: lint-ui.sh, typecheck, Playwright verify.mjs at 1440x900 and 390x844 in light and dark. Use BEFORE claiming any UI task complete.
+description: Deterministic lint + Playwright browser verification before declaring any UI task complete — cross-platform static gate plus rendered audits at 1440x900 and 390x844 in light and dark. Use BEFORE claiming any UI work is done, after ui-builder, in any agent on macOS, Linux or Windows.
 ---
 
 # UI Verify
-1. Lint — Mac/Linux: bash scripts/lint-ui.sh — Windows: powershell -File scripts/lint-ui.ps1 — must exit 0. Report its exact output.
-2. Typecheck: bunx tsc --noEmit (JS stacks) — must exit 0.
-3. Start the dev server, then: node verification/verify.mjs --url http://localhost:<port> --routes /, plus every route the task touched.
-4. Inspect .verify-artifacts/ screenshots: desktop+mobile, light+dark. Look for overflow, clipped text, double borders, off-rhythm spacing, low contrast, centred app layouts.
-5. Keyboard walk: Tab through the main flow; focus must always be visible; dialog must close on Escape.
-6. Fix defects yourself if they are inside the task's files; otherwise return them to Builder with file:line. Do not finish with a failing gate unreported.
 
-## v5 rendered audits (in verify.mjs)
-verify-report.json now also carries spatialChecks per route/viewport/theme: card padding floor (14px), sibling card gaps (8px), sticky-composer clipping, and oversized neon backgrounds (saturation > 65% at 35-70% lightness on large containers fail). Contrast is measured through a canvas because tokens are OKLCH. A PASS requires spatialChecks with zero issues, not just no console errors.
+No UI task is complete until both gates pass or their failures are reported exactly. Never soften a failing gate.
+
+## Step 1 — Static gate (lint + typecheck)
+- macOS/Linux: `bash scripts/lint-ui.sh`
+- Windows PowerShell: `powershell -ExecutionPolicy Bypass -File scripts/lint-ui.ps1` (or `scripts\lint-ui.bat` from CMD)
+- Typecheck (JS stacks): `bun x tsc --noEmit` on every OS.
+- The lint enforces: semantic tokens only (raw palette classes, raw hex/rgb/hsl, chart stroke/fill hex), Lucide-only icons (no inline SVG, no emoji in controls), no raw `<select>` when the Select primitive exists, no solid `bg-warning`/`bg-destructive`/`bg-success` fills on containers, no `transition-all`, no layout-property `@keyframes`, no `p-0..p-3` cramped card padding, no placeholder copy, no empty catch blocks. Fix every reported line — in the builder's files, or return it with file:line.
+- Reviewer-checked (not lint-enforced): `tabular-nums` on metrics/timestamps, 90/8/2 budget, spacing floors — confirm them in the screenshots in Step 2.
+
+## Step 2 — Browser gate (Playwright, all OSes)
+Start the dev server, then: `node verification/verify.mjs --url http://localhost:<port> --routes /` plus every route the task touched. The 14.3 KB script checks, per route x viewport (1440x900 desktop, 390x844 mobile) x theme (light, dark):
+- Console errors, page errors, HTTP >= 400 responses
+- Horizontal overflow (the page itself never scrolls sideways)
+- WCAG contrast of body text and the primary button, measured through a canvas so OKLCH token colours are read correctly
+- Web font loading and theme-toggle persistence across reload; dialog opens from `[data-dialog-trigger]` and dismisses on Escape
+- **Card padding >= 14px** and **sibling card gaps >= 8px** (cramped/touching cards fail)
+- Sticky bottom composers (`[data-sticky-composer]`, bottom forms) never clipped below the fold
+- Oversized high-saturation "neon" containers (saturation > 65%, lightness 35-70%, on large surfaces) — the solid-orange-block failure mode
+- Recharts SVG actually renders at size (`[data-chart]`), in normal and reduced-motion modes
+- Stuck-`opacity: 0` audit after scrolling (normal + `prefers-reduced-motion`): above-the-fold content is never left invisible
+- Basic a11y: single h1, image alt text, accessible names on buttons
+Results land in `.verify-artifacts/verify-report.json` (including `spatialChecks`) with full-page screenshots per combination. Inspect the screenshots yourself: overflow, clipped text, double borders, off-rhythm spacing, low contrast, centred app layouts.
+
+## Fallback — Playwright not installed
+If Playwright is missing, verify.mjs exits 0 with a warning, writes `status: "skipped_no_playwright"` to `.verify-artifacts/verify-report.json`, and prints `verification/visual-checklist.md`. That is NOT a pass: walk the checklist explicitly, item by item (or inspect the running app through Playwright MCP where available), and report which items were checked manually. A skipped browser gate must be stated in the final report.
+
+## Keyboard walk
+Tab through the main flow: focus is always visible, order is logical, dialogs trap focus and close on Escape, menus/tabs follow the primitives' built-in keyboard behaviour.
+
+## Reporting
+Report the lint output, the typecheck result, and the verify summary (routes x viewports x themes, failures count) exactly as they ran. Fix defects inside the task's files yourself; otherwise return them to ui-builder with file:line. Do not finish with a failing or skipped gate unreported.
