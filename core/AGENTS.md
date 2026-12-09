@@ -44,13 +44,29 @@
     rules + verify.mjs seo gates enforce it.
     See skills/ui-seo.
 
-## Workflow (in order, every UI task)
-1. HYDRATE: run the ui-hydrate skill / context-
-   hydrator agent. Get the <=25-line Context Packet.
-2. ARCHITECT: <=20-line blueprint (prompts/
-   architect-prompt.md) for new surfaces only.
-3. BUILD: prompts/builder-prompt.md, Golden first.
-4. VERIFY: lint, typecheck, browser. Fix, repeat.
+## Workflow — the 6 stages (in order, every UI task)
+1. CLASSIFY the surface: marketing/conversion,
+   authenticated workspace, or end-customer site.
+   Never mix personas or copy voices on one surface.
+2. FORENSIC AUDIT (refactors only): never trust
+   axe 0 / Lighthouse 100 alone — check eye-scan
+   proximity, above-fold CTA, fixed-element
+   collisions, worst-case sparse data, voice leaks.
+3. ARCHITECT the 3-axis blueprint (<=20 lines):
+   Concept (goal, CTAs, section order, schema) x
+   Aesthetic preset (OKLCH undertone, fonts, radii,
+   polarity) x Data density (rich/sparse/empty
+   rules + 5 states). Hydrate first (ui-hydrate,
+   <=25-line Context Packet); see core/references/.
+4. BUILD in dependency order: tokens -> global
+   resets -> shells & grids -> primitives -> edge
+   states & mobile chrome. Golden first.
+5. SELF-CRITIQUE at 1440 + 375 against the
+   anti-slop and geometric rules; fix before
+   verifying, not after.
+6. VERIFY: lint + verify.mjs (incl. geometric QA
+   gates). Report pass/fail explicitly, or the
+   task is not finished.
 
 ## Exact commands (Mac/Linux, then Windows)
 - Lint one project:  bash scripts/lint-ui.sh
@@ -70,6 +86,14 @@
 - prompts/stack-rules.md — this stack's rules.
 - skills/ui-architect|ui-builder|ui-verify|
   ui-hydrate — deep guidance, on demand only.
+- core/references/ — design-thinking-protocol.md
+  (concept x preset, undertone math, trust rules),
+  layout-and-craft-heuristics.md (sparse-data
+  fallbacks, form/mobile ergonomics),
+  prompt-architecture-guide.md (the 5-block prompt
+  contract). Read for new surfaces and refactors.
+  (Installers copy these to references/ at the
+  project root.)
 
 ## Blueprints (auto-routing, default-unless-overridden)
 Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`). State the selection (`Active Blueprints: 00 + …`) in the plan; an explicit user override replaces only the detail it names.

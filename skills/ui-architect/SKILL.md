@@ -34,6 +34,14 @@ Match the task to the closest existing pattern before inventing structure:
 ## Blueprint output (<= 20 lines)
 Active Blueprints: 00 + <page 01–12> + <components 13–32> (selected via `core/blueprints/ROUTER.md` — mandatory first line of every plan; the Default-Unless-Overridden Law applies) · archetype · shell · mode · primary CTA (the one 2% moment) · surface ladder per region · type steps · spacing plan · components reused (exact names) · states required · explicit NOT-this list.
 
+## The 3-axis blueprint (v12 — mandatory structure inside the 20 lines)
+Every plan states the surface class and all three axes explicitly (`core/references/design-thinking-protocol.md`):
+- **Surface:** marketing/conversion, authenticated workspace, or end-customer site — classified before anything else (Stage 1). Personas and copy voices never mix on one surface.
+- **Axis A — Concept:** user goal, the one primary CTA (+ secondary), domain section sequence, specialized form fields, Schema.org `@type`.
+- **Axis B — Aesthetic preset:** one named preset — OKLCH undertone matched to the brand hue, display/body/mono pairing, concentric radius trio, intentional light/dark polarity.
+- **Axis C — Data density:** exact adaptation rules for rich / sparse (1 item) / empty (0 items, 0 photos) data per `core/references/layout-and-craft-heuristics.md`, plus the 5-state plan.
+For refactors, the plan also opens with the Stage-2 forensic audit result: the five failure axes (proximity, above-fold CTA, fixed collisions, worst-data behaviour, voice leakage) marked pass/fail against the existing UI — automated scores alone never clear a surface.
+
 ## v7 craft planning (DESIGN.md: Optical Typography / Fluid Responsiveness / High-Craft)
 - Set type from the fluid tokens: display `text-[length:var(--text-display)] tracking-[-0.03em] leading-[1.08]`, H1 `--text-h1` / -0.02em / 1.15, H2 `--text-h2` / -0.015em / 1.25, card titles `text-sm font-semibold tracking-[-0.01em]`; micro-labels `text-[11px] uppercase tracking-[0.06em]`. Weights: medium/semibold only — bold is hero-marketing only.
 - Plan responsiveness in dvh and containers, not vh and breakpoints alone: shells `min-h-dvh`, sticky mobile bars get safe-area padding, workspace panes are `@container` with `@sm:`/`@md:` reflow inside adaptive cards; page bands use `var(--space-section)`.

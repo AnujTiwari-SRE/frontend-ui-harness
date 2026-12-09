@@ -15,6 +15,8 @@ Seven on-demand skills, one format every agent reads: a `SKILL.md` with `name` +
 ## How they chain
 `ui-harness-init` (once) -> `ui-hydrate` (scope) -> `ui-architect` (blueprint, new surfaces only) -> `ui-builder` (assemble; pulls in `ui-motion` when the task animates) -> `ui-verify` (gates). Skipping hydrate or verify is how off-token, unverified UI happens.
 
+The chain runs the 6-stage workflow from `core/AGENTS.md` (classify -> forensic audit -> 3-axis architect -> dependency-ordered build -> self-critique -> verify). The design-thinking references in `core/references/` (installed into projects at `references/`) back the architect's 3-axis blueprint, the builder's sparse-data rules, and the verifier's forensic audit.
+
 ## How each agent invokes them
 - **Claude Code** — skills in `.claude/skills/` are discovered automatically; invoke by name (e.g. `/ui-hydrate`) or let the descriptions trigger them. The context-hydrator subagent lives in `configs/agents/`.
 - **Codex CLI** — skills in `.codex/skills/` and `.agents/skills/`; invoke by name in the prompt ("use ui-hydrate on this task").

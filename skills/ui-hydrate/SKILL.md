@@ -24,6 +24,7 @@ Cheap and fast models degrade when the whole repo is in context. Hydration is th
 ```
 CONTEXT PACKET
 Task: <one line>
+Surface: <marketing / workspace / end-customer — Stage 1 classification; personas never mix>
 Modify (2-4): <path — why, one line each>
 Reuse: <exact ui/* and golden/* components with import paths>
 Tokens: <exact tokens.css variables this task applies>

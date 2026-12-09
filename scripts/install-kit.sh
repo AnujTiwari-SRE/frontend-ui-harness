@@ -37,6 +37,7 @@ if want vscode; then mkdir -p "$DIR/.vscode"; cp "$KIT/.vscode/muse-instructions
 if want zed; then mkdir -p "$DIR/.zed"; cp "$KIT/.zed/rules.md" "$DIR/.zed/rules.md"; fi
 # skills: every agent reads the same SKILL.md format; install to all locations that apply
 mkdir -p "$DIR/.agents/skills"; cp -r "$KIT/skills/." "$DIR/.agents/skills/"
+mkdir -p "$DIR/references"; cp "$KIT/core/references/"*.md "$DIR/references/" 2>/dev/null || true
 if want claude || want muse; then mkdir -p "$DIR/.claude/skills"; cp -r "$KIT/skills/." "$DIR/.claude/skills/"; fi
 # v10: blueprint library must arrive complete (34 files) wherever skills land.
 for BP_DIR in "$DIR/.agents/skills/ui-builder/blueprints" "$DIR/.claude/skills/ui-builder/blueprints"; do

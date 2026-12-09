@@ -2,7 +2,7 @@
 // Per route x viewport (1440x900, 390x844) x theme (light, dark):
 // console/page errors, HTTP>=400, horizontal overflow, basic a11y, WCAG contrast,
 // theme-toggle persistence, dialog open/Escape smoke test. Screenshots + verify-report.json.
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 let chromium
 try {
   ;({ chromium } = await import('playwright'))
@@ -22,7 +22,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [] }
 let failures = 0
 const browser = await chromium.launch()
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
@@ -213,6 +213,47 @@ for (const route of routes) {
       if (!seoGate.ogTitle || !seoGate.ogDesc) checks.push('seo og:title / og:description missing (ui-seo)')
       if (seoGate.h1 !== 1) checks.push('seo h1 count ' + seoGate.h1 + ' - exactly one visible h1 per page (ui-seo)')
       if (seoGate.main < 1) checks.push('seo landmark: no <main> element (ui-seo)')
+      // v12 geometric QA gates (core/references/layout-and-craft-heuristics.md): broken media, above-fold CTA, fixed collisions, stacked labels, mobile header wrap, placeholder voids, reduced-motion
+      const geoGate = await page.evaluate(() => {
+        const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' }
+        const out = { brokenImgs: [], ctaCount: 0, ctaAboveFold: false, fixedHits: [], labelFails: [], headerTall: [], voids: [], reducedMotion: false }
+        document.querySelectorAll('img').forEach((im) => { if (vis(im) && !(im.complete && im.naturalWidth > 0)) out.brokenImgs.push((im.getAttribute('src') || 'img').slice(0, 60)) })
+        const ctas = [...document.querySelectorAll('a, button')].filter((el) => vis(el) && String(el.className).includes('bg-primary'))
+        out.ctaCount = ctas.length
+        out.ctaAboveFold = ctas.some((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight })
+        out.workspace = !!document.querySelector('aside nav, aside [role="navigation"]')
+        const heads = [...document.querySelectorAll('h1, h2')].filter(vis).map((h) => ({ t: h.tagName, r: h.getBoundingClientRect() }))
+        document.querySelectorAll('body *').forEach((el) => { if (vis(el) && getComputedStyle(el).position === 'fixed') { const r = el.getBoundingClientRect(); heads.forEach((h) => { if (r.left < h.r.right && r.right > h.r.left && r.top < h.r.bottom && r.bottom > h.r.top) out.fixedHits.push(el.tagName + ' x ' + h.t) }) } })
+        document.querySelectorAll('label[for]').forEach((l) => { const c = document.getElementById(l.getAttribute('for')); if (c && vis(l) && vis(c) && !['checkbox', 'radio'].includes(c.type || '')) { const lr = l.getBoundingClientRect(); const cr = c.getBoundingClientRect(); if (lr.bottom > cr.top + 2) out.labelFails.push(l.getAttribute('for')) } })
+        document.querySelectorAll('header a, header button').forEach((el) => { if (vis(el)) { const r = el.getBoundingClientRect(); if (r.height > 48) out.headerTall.push(Math.round(r.height) + 'px') } })
+        document.querySelectorAll('div, section, figure').forEach((el) => { if (vis(el)) { const probe = (el.getAttribute('aria-label') || '') + ' ' + (el.children.length === 0 ? (el.textContent || '') : '') + ' ' + (String(el.className).includes('placeholder') ? 'placeholder' : ''); if (/placeholder|no photos/i.test(probe)) { const r = el.getBoundingClientRect(); if (r.height > 120) out.voids.push(Math.round(r.height)) } } })
+        try { for (const sh of document.styleSheets) { try { for (const rule of sh.cssRules) { if (rule.conditionText && rule.conditionText.includes('prefers-reduced-motion')) out.reducedMotion = true } } catch (e) {} } } catch (e) {}
+        return out
+      })
+      await page.evaluate(() => window.scrollTo(0, Math.floor(document.body.scrollHeight / 2)))
+      const geoScrolled = await page.evaluate(() => {
+        const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' }
+        const hits = []
+        const heads = [...document.querySelectorAll('h1, h2')].filter(vis).map((h) => ({ t: h.tagName, r: h.getBoundingClientRect() }))
+        document.querySelectorAll('body *').forEach((el) => { if (vis(el) && getComputedStyle(el).position === 'fixed') { const r = el.getBoundingClientRect(); heads.forEach((h) => { if (r.left < h.r.right && r.right > h.r.left && r.top < h.r.bottom && r.bottom > h.r.top) hits.push(el.tagName + ' x ' + h.t) }) } })
+        return hits
+      })
+      await page.evaluate(() => window.scrollTo(0, 0))
+      geoGate.fixedHits = [...new Set([...geoGate.fixedHits, ...geoScrolled])]
+      let axeState = 'not_installed'
+      try {
+        const axePath = 'node_modules/axe-core/axe.min.js'
+        if (existsSync(axePath)) { await page.addScriptTag({ path: axePath }); const axeRes = await page.evaluate(async () => { const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] } }); return r.violations.length }); axeState = axeRes }
+      } catch (e) { axeState = 'error' }
+      report.geometric.push({ route, viewport: vname, theme, ...geoGate, axe: axeState })
+      if (geoGate.brokenImgs.length) checks.push('geometric broken media: ' + geoGate.brokenImgs.join(', ') + ' (naturalWidth 0)')
+      if (geoGate.ctaCount > 0 && !geoGate.ctaAboveFold && !geoGate.workspace) checks.push('geometric above-fold: page has a primary CTA but none is visible in the initial viewport')
+      if (geoGate.fixedHits.length) checks.push('geometric fixed collision: ' + geoGate.fixedHits.join(', ') + ' intersects a heading')
+      if (geoGate.labelFails.length) checks.push('geometric stacked labels: label not above control for #' + geoGate.labelFails.join(', #'))
+      if (vname === 'mobile' && geoGate.headerTall.length) checks.push('geometric mobile header: control height ' + geoGate.headerTall.join(', ') + ' > 48px (wrapped CTA?)')
+      if (geoGate.voids.length) checks.push('geometric placeholder void: ' + geoGate.voids.join(', ') + 'px tall empty placeholder region')
+      if (!geoGate.reducedMotion) checks.push('geometric reduced motion: no prefers-reduced-motion block found in loaded stylesheets')
+      if (typeof axeState === 'number' && axeState > 0) checks.push('geometric axe: ' + axeState + ' WCAG violations (axe-core)')
       // Final CLS read after the interactive theme-toggle test, so toggle-induced shift counts too
       const clsFinal = await page.evaluate(() => window.__cls || 0)
       const clsEntry = report.cls[report.cls.length - 1]; if (clsEntry) clsEntry.cls = Math.round(clsFinal * 1000) / 1000

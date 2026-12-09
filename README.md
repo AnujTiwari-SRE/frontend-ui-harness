@@ -74,6 +74,11 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
+## v12 additions — cognitive workflow & geometric QA
+- **The 6-stage workflow is now the kit's operating order** (`core/AGENTS.md`): classify the surface (marketing / workspace / end-customer) -> forensic audit on refactors (never trust axe 0 / Lighthouse 100 alone) -> 3-axis architect blueprint -> dependency-ordered build -> adversarial self-critique -> automated verification. `ui-hydrate` packets carry the surface class; `ui-architect` plans are structured as Concept × Aesthetic Preset × Data Density; `ui-builder` builds tokens-first and implements sparse-data conditionals as written.
+- **Three new references in `core/references/`** (installed into projects at `references/`): `design-thinking-protocol.md` (concept-vs-skin decoupling, OKLCH undertone + 90/8/2 math, optical type + concentric radii, voice/grounding/trust discipline), `layout-and-craft-heuristics.md` (hero composition, deterministic sparse/zero-media fallbacks, fixed-element geometry, stacked-label and mobile-chrome ergonomics), and `prompt-architecture-guide.md` (the 5-block prompt contract: pre-code blueprint, Preserve/Add/Modify, deterministic conditionals, named bans, machine-verifiable gates).
+- **verify.mjs gained geometric QA gates** (report section `geometric`): zero broken media, above-the-fold primary CTA on marketing/client surfaces, zero fixed-element collisions with headings (top + scrolled), stacked form labels, single-line mobile header controls, zero placeholder voids, and a reduced-motion stylesheet check — with axe running when a project provides `axe-core`. Blueprint 00 and all cross-agent entry files carry the new rules.
+
 ---
 
 ## Install for your agent
