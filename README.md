@@ -63,6 +63,12 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **lint-ui** (bash + PowerShell) now fails on raw `<select>` when the Select primitive exists, solid `bg-warning/destructive/success` fills on containers, and `p-0..p-3` on Cards.
 - **verify.mjs** now audits card padding, sibling card gaps, bottom-composer clipping and oversized neon backgrounds (HSL-measured) into `verify-report.json`, and measures WCAG contrast through a canvas so OKLCH colours are read correctly.
 
+## v11 additions — native SEO layer
+- **New skill `ui-seo`** (the kit's seventh): the build-time head contract — title (10–65 chars), meta description (50–170), absolute canonical, full OG set, JSON-LD by page type, exactly one `<h1>`, landmark rules, plus `robots.txt` / `sitemap.xml` / `llms.txt` upkeep and a pre-launch checklist (the starters ship an `https://example.com` placeholder origin you replace with your real one).
+- **Enforced, not advised:** lint-ui gained `seo-*` rules for static `index.html` projects, and verify.mjs gained rendered `seo` gates (title, description, canonical, OG, h1 count, `<main>` landmark) on every route — framework metadata (Next, TanStack) is covered by the rendered gates.
+- **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
+- **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
+
 ---
 
 ## Install for your agent

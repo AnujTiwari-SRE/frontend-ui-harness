@@ -28,6 +28,8 @@
 - Mockup: a real miniature of the product UI (sidebar, rows, chart) built from harness primitives — not a gray rectangle with bars.
 - Proof strip: 3–4 metrics with `tabular-nums` figures and muted labels ("2.75M ops/sec", "38 ms p50 replay", "1,400+ teams").
 - Footer: BrandMark + 3–4 link columns + live StatusWidget + legal row.
+- Head block: title 10–65 chars in the pattern "Product — Outcome", meta description 50–170 chars, absolute canonical, full OG set (title, description, type, url), and a JSON-LD @graph with WebSite + Organization (plus SoftwareApplication on SaaS product pages).
+- Discovery files: robots.txt with an absolute Sitemap line and sitemap.xml listing every public route ship in the static root from day one; the ui-seo skill owns this contract.
 
 ## 6. Keyboard, Pointer & Micro-Interaction Contract
 - Above-the-fold content renders at `opacity: 1` immediately — scroll-triggered hero reveals are banned.
@@ -47,6 +49,8 @@
 - NEVER 3 identical icon cards without interactive proof → ALWAYS bento + live preview widgets.
 - NEVER scroll-hidden hero content → ALWAYS opacity 1 above the fold.
 - NEVER stock-photo heroes → ALWAYS product mockup or token SVG illustration.
+- NEVER a landing page without canonical, JSON-LD, or sitemap entries → ALWAYS the full head contract; lint seo-* rules and the verify.mjs seo gates fail the build without them.
+- NEVER two <h1> elements (wordmark text, hero, section title) → ALWAYS exactly one h1 per page; sections take h2.
 - Verified by: lint-ui PASS; verify.mjs antiSlopCopy empty, contrast PASS both themes, no horizontal overflow at 390px.
 - NEVER a hero whose primary CTA scrolls off on a 13-inch laptop → ALWAYS the full hero stack inside the first viewport at 1440x900.
 - NEVER feature claims without numbers → ALWAYS at least one tabular-nums proof metric per bento row.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One <url> per public route; keep in sync with the router. The origin must match the canonical URL in the root layout metadata — replace example.com with the production origin before launch. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://example.com/</loc><lastmod>2026-12-09</lastmod><priority>1.0</priority></url>
+</urlset>

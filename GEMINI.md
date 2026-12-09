@@ -37,6 +37,13 @@
     multi-column pages; composers pinned with
     data-sticky-composer. No raw <select> — the
     Select primitive only.
+14. Head contract (v11): every shipped page carries
+    a title (10-65 chars), description (50-170),
+    absolute canonical, OG set + JSON-LD, exactly
+    one h1 and a main landmark; robots.txt +
+    sitemap.xml live in the static root. lint seo-*
+    rules + verify.mjs seo gates enforce it.
+    See skills/ui-seo.
 
 ## Workflow (in order, every UI task)
 1. HYDRATE: run the ui-hydrate skill / context-

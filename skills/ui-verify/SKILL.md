@@ -46,3 +46,6 @@ verify-report.json also carries `antiSlopCopy` and `commandPalette`. On `/`, ren
 ## v10 blueprint audit
 - Before finishing, audit the built UI against Section 8 (Explicit Anti-Patterns & Verification Gate) of EVERY active blueprint from the plan's Active Blueprints line — one pass per blueprint, each anti-pattern checked against the rendered page or the source.
 - verify.mjs now also enforces two Blueprint 00 gates on every route/theme: dark-canvas lightness (fail if body background L > 0.165 in dark mode) and heading hierarchy (fail if the largest visible h2 is no larger than body text). A failure in either is a build defect, not a warning.
+
+## v11 SEO gates
+- verify.mjs checks the rendered head on every route (report section `seo`): title 10–65 chars, meta description 50–170 chars, absolute https canonical, og:title + og:description present, exactly one visible h1, and a `<main>` landmark. lint-ui's `seo-*` rules gate the same contract statically for `index.html` projects and require robots.txt + sitemap.xml in the static root. The contract itself lives in the ui-seo skill; a failure here is a build defect, not a warning.

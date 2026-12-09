@@ -22,7 +22,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [] }
 let failures = 0
 const browser = await chromium.launch()
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
@@ -191,6 +191,28 @@ for (const route of routes) {
       report.craftHierarchy.push({ route, viewport: vname, theme, ...bpGate })
       if (theme === 'dark' && bpGate.darkL !== null && bpGate.darkL > 0.165) checks.push('dark canvas too chalky: body background L ' + bpGate.darkL + ' > 0.165 (Blueprint 00 ladder)')
       if (bpGate.h2Max > 0 && bpGate.bodySize > 0 && bpGate.h2Max <= bpGate.bodySize) checks.push('flat heading hierarchy: largest h2 ' + bpGate.h2Max + 'px <= body ' + bpGate.bodySize + 'px (Blueprint 00)')
+      // v11 SEO gates (ui-seo skill): rendered head contract, exactly one h1, main landmark
+      const seoGate = await page.evaluate(() => {
+        const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+        const desc = document.querySelector('meta[name="description"]')
+        const canon = document.querySelector('link[rel="canonical"]')
+        return {
+          title: document.title || '',
+          descLen: desc ? (desc.getAttribute('content') || '').length : 0,
+          canonical: canon ? (canon.getAttribute('href') || '') : '',
+          ogTitle: !!document.querySelector('meta[property="og:title"]'),
+          ogDesc: !!document.querySelector('meta[property="og:description"]'),
+          h1: [...document.querySelectorAll('h1')].filter(vis).length,
+          main: document.querySelectorAll('main').length,
+        }
+      })
+      report.seo.push({ route, viewport: vname, theme, ...seoGate })
+      if (seoGate.title.length < 10 || seoGate.title.length > 65) checks.push('seo title ' + seoGate.title.length + ' chars - keep 10-65 (ui-seo)')
+      if (seoGate.descLen < 50 || seoGate.descLen > 170) checks.push('seo meta description ' + seoGate.descLen + ' chars - keep 50-170 (ui-seo)')
+      if (!/^https:\/\//.test(seoGate.canonical)) checks.push('seo canonical missing or not absolute https (ui-seo)')
+      if (!seoGate.ogTitle || !seoGate.ogDesc) checks.push('seo og:title / og:description missing (ui-seo)')
+      if (seoGate.h1 !== 1) checks.push('seo h1 count ' + seoGate.h1 + ' - exactly one visible h1 per page (ui-seo)')
+      if (seoGate.main < 1) checks.push('seo landmark: no <main> element (ui-seo)')
       // Final CLS read after the interactive theme-toggle test, so toggle-induced shift counts too
       const clsFinal = await page.evaluate(() => window.__cls || 0)
       const clsEntry = report.cls[report.cls.length - 1]; if (clsEntry) clsEntry.cls = Math.round(clsFinal * 1000) / 1000

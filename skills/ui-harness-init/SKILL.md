@@ -26,10 +26,10 @@ Copy from the kit into the project root:
 ## 3. Global skill installation (user profile, all projects)
 - macOS/Linux: `bash scripts/install-kit.sh --agent <agent>`
 - Windows: `powershell -ExecutionPolicy Bypass -File scripts/install-kit.ps1 -Agent <agent>`
-- This installs the 6 skills to the locations the agent reads (`.agents/skills/`, `.claude/skills/`, plus Muse's `~/workspace/custom-skills/` on macOS/Linux or `%USERPROFILE%\workspace\custom-skills\` on Windows) and the root entry files into the current project. It never fails on a missing agent folder.
+- This installs the 7 skills to the locations the agent reads (`.agents/skills/`, `.claude/skills/`, plus Muse's `~/workspace/custom-skills/` on macOS/Linux or `%USERPROFILE%\workspace\custom-skills\` on Windows) and the root entry files into the current project. It never fails on a missing agent folder.
 
 ## 4. Confirm before finishing
-List the installed skill folders (`ui-harness-init`, `ui-hydrate`, `ui-architect`, `ui-builder`, `ui-motion`, `ui-verify`) in the target location and run the lint once:
+List the installed skill folders (`ui-harness-init`, `ui-hydrate`, `ui-architect`, `ui-builder`, `ui-motion`, `ui-verify`, `ui-seo`) in the target location and run the lint once:
 - macOS/Linux: `bash scripts/lint-ui.sh`
 - Windows: `powershell -ExecutionPolicy Bypass -File scripts/lint-ui.ps1` (or `scripts\lint-ui.bat`)
 Report the scaffold/install result and the lint output exactly. Then hand off: ui-hydrate -> ui-architect -> ui-builder -> ui-verify for the first real task.
@@ -38,3 +38,7 @@ Report the scaffold/install result and the lint output exactly. Then hand off: u
 - The kit ships a 34-file auto-routing blueprint library: `core/blueprints/ROUTER.md` + `00-visual-craft-baseline.md` … `32-ui-redesign-polish-audit.md`, mirrored at `skills/ui-builder/blueprints/` (identical copies).
 - Both installers copy the whole `skills/` tree recursively, so global installs and `new-project` scaffolds land all 34 files at `.agents/skills/ui-builder/blueprints/` and `.claude/skills/ui-builder/blueprints/` automatically. After installing, verify the count is 34 in each target; if a target has fewer, re-run the installer — never hand-copy a subset.
 - Agents resolve blueprints at build time via the ROUTER (Baseline 00 always + 1 page + 1–3 components); no setup step is needed beyond installation.
+
+## SEO layer (v11)
+- The kit ships a seventh skill, `ui-seo` (build-time head contract), and every starter now carries the full head: title, meta description, canonical, OG set, JSON-LD (WebSite + Organization), plus `robots.txt` (with a Sitemap line) and `sitemap.xml` in the static root.
+- **Launch checklist (public pages):** the starters use the placeholder origin `https://example.com` and a starter brand. Before a project ships, replace the title, description, canonical, `og:url`, JSON-LD URLs, sitemap origins and the robots.txt Sitemap line with the production brand and origin, and add every public route to `sitemap.xml`. No gate can know the real brand — this step is yours, and skipping it ships the placeholder.

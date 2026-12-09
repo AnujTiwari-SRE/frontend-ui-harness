@@ -9,8 +9,9 @@ import appCss from "../index.css?url"
 const themeScript = "(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.dataset.theme='dark'}}catch(e){document.documentElement.dataset.theme='light'}})();"
 export const Route = createRootRoute({
   head: () => ({
-    meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Northwind Ops — Revenue Operations" }, { name: "description", content: "Paid, pending and failed invoices for revenue teams." }, { property: "og:title", content: "Northwind Ops — Revenue Operations" }, { property: "og:description", content: "Paid, pending and failed invoices for revenue teams." }, { property: "og:type", content: "website" }],
-    links: [{ rel: "stylesheet", href: appCss }],
+    meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Northwind Ops — Revenue Operations" }, { name: "description", content: "Paid, pending and failed invoices for revenue teams." }, { property: "og:title", content: "Northwind Ops — Revenue Operations" }, { property: "og:description", content: "Paid, pending and failed invoices for revenue teams." }, { property: "og:type", content: "website" }, { property: "og:url", content: "https://example.com/" }],
+    links: [{ rel: "stylesheet", href: appCss }, { rel: "canonical", href: "https://example.com/" }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@graph": [{ "@type": "WebSite", name: "Northwind Ops", url: "https://example.com/" }, { "@type": "Organization", name: "Northwind Ops", url: "https://example.com/" }] }) }],
   }),
   shellComponent: RootDocument,
   notFoundComponent: () => <NotFoundState />,

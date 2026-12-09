@@ -1,6 +1,6 @@
 # UI Harness Skills
 
-Six on-demand skills, one format every agent reads: a `SKILL.md` with `name` + `description` frontmatter and a plain-Markdown body (the Open Agent Skills format). Paths are relative to the project root. Commands are shown for macOS/Linux (bash) and Windows (PowerShell / CMD) wherever they differ. No skill depends on one vendor's tool names or slash commands.
+Seven on-demand skills, one format every agent reads: a `SKILL.md` with `name` + `description` frontmatter and a plain-Markdown body (the Open Agent Skills format). Paths are relative to the project root. Commands are shown for macOS/Linux (bash) and Windows (PowerShell / CMD) wherever they differ. No skill depends on one vendor's tool names or slash commands.
 
 | Skill | What it does | When to use it |
 |---|---|---|
@@ -10,6 +10,7 @@ Six on-demand skills, one format every agent reads: a `SKILL.md` with `name` + `
 | ui-builder | Surgical assembly from the 47 primitives + 17 Golden components, 5 states on pass 1 | For every UI build or edit task |
 | ui-motion | Motion decision matrix (CSS -> Motion -> GSAP -> Lottie/Rive -> Remotion -> R3F), GPU-only rules, reduced motion | For any animation or motion-graphic work |
 | ui-verify | Cross-platform lint + typecheck, then Playwright verify.mjs (desktop/mobile x light/dark) with spatial + glare audits | BEFORE claiming any UI task complete |
+| ui-seo | Build-time SEO: the head contract (title, description, canonical, OG, JSON-LD), one-h1 + landmark rules, robots.txt + sitemap.xml upkeep, pre-launch head checklist | When building or shipping any public page (landing, docs, catalogue) |
 
 ## How they chain
 `ui-harness-init` (once) -> `ui-hydrate` (scope) -> `ui-architect` (blueprint, new surfaces only) -> `ui-builder` (assemble; pulls in `ui-motion` when the task animates) -> `ui-verify` (gates). Skipping hydrate or verify is how off-token, unverified UI happens.

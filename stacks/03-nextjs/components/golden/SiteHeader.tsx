@@ -17,7 +17,7 @@ function ThemeToggle() {
 export function SiteHeader({ active = "Product" }: { active?: string }) {
   return <header className="sticky top-0 z-40 h-16 border-b border-border bg-background/85 backdrop-blur">
     <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-      <a href="/" aria-label="RevenueDesk home"><BrandMark /></a>
+      <a href="/" aria-label="RevenueDesk home" className="-my-1 py-1"><BrandMark /></a>
       <nav className="hidden items-center gap-6 text-sm md:flex" aria-label="Product">
         {siteNav.map((n) => <a key={n.label} href={n.href} aria-current={n.label === active ? "page" : undefined} className={n.label === active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}>{n.label}</a>)}
       </nav>

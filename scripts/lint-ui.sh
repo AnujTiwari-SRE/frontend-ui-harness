@@ -8,6 +8,7 @@ BLOCKING=0; HOOK=0; TARGET=""
 for a in "$@"; do case "$a" in --blocking) BLOCKING=1;; --hook-stdin) HOOK=1;; *) TARGET="$a";; esac; done
 report(){ if [ "$BLOCKING" -eq 1 ]; then printf "%b" "$1" >&2; else printf "%b" "$1"; fi; }
 VIOLATIONS=""
+SEO_ROOTS_SEEN=""
 note(){ VIOLATIONS="${VIOLATIONS}$1
 "; }
 scan_file(){
@@ -46,6 +47,27 @@ scan_file(){
     if ! grep -q 'lint-ui-allow-native-select' "$f" 2>/dev/null; then
       while IFS= read -r l; do note "$f:${l%%:*}: raw-select: use a custom ARIA listbox (Blueprint 13) or the styled Select primitive, never a raw <select>"; done < <(grep -nP '<select\b' "$f" 2>/dev/null || true)
     fi;;
+  esac
+  # v11 SEO head contract (ui-seo skill / DESIGN.md): every shipped index.html carries the full head + discovery files
+  case "$f" in */index.html|index.html)
+    grep -q '<html lang="' "$f" || note "$f:1: seo-lang: <html> needs a lang attribute (e.g. lang=\"en\")"
+    seo_title=$(sed -n 's/.*<title>\([^<]*\)<\/title>.*/\1/p' "$f" | head -1)
+    if [ -z "$seo_title" ]; then note "$f:1: seo-title: missing or empty <title>"; elif [ "${#seo_title}" -lt 10 ] || [ "${#seo_title}" -gt 65 ]; then note "$f:1: seo-title: title is ${#seo_title} chars - keep 10-65 so it survives search-result truncation"; fi
+    seo_desc=$(sed -n 's/.*<meta name="description" content="\([^"]*\)".*/\1/p' "$f" | head -1)
+    if [ -z "$seo_desc" ]; then note "$f:1: seo-description: missing meta description"; elif [ "${#seo_desc}" -lt 50 ] || [ "${#seo_desc}" -gt 170 ]; then note "$f:1: seo-description: description is ${#seo_desc} chars - keep 50-170"; fi
+    grep -q 'property="og:title"' "$f" || note "$f:1: seo-og: missing og:title"
+    grep -q 'property="og:description"' "$f" || note "$f:1: seo-og: missing og:description"
+    grep -q 'property="og:type"' "$f" || note "$f:1: seo-og: missing og:type"
+    grep -qP 'rel="canonical" href="https://' "$f" || note "$f:1: seo-canonical: missing absolute https canonical link"
+    grep -q 'application/ld+json' "$f" || note "$f:1: seo-jsonld: missing JSON-LD structured data (WebSite + Organization minimum, Blueprint 03)"
+    seo_root=$(dirname "$f"); [ -d "$seo_root/public" ] && seo_root="$seo_root/public"
+    case " $SEO_ROOTS_SEEN " in *" $seo_root "*) : ;; *)
+      SEO_ROOTS_SEEN="$SEO_ROOTS_SEEN $seo_root"
+      [ -f "$seo_root/robots.txt" ] || note "$seo_root/robots.txt: seo-robots: missing robots.txt in the static root"
+      [ -f "$seo_root/sitemap.xml" ] || note "$seo_root/sitemap.xml: seo-sitemap: missing sitemap.xml in the static root"
+      if [ -f "$seo_root/robots.txt" ]; then grep -q '^Sitemap: https://' "$seo_root/robots.txt" || note "$seo_root/robots.txt:1: seo-robots: robots.txt needs a Sitemap: line with the absolute sitemap URL"; fi
+      ;; esac
+    ;;
   esac
   while IFS= read -r l; do case "$l" in *"-subtle"*|*"-foreground"*|*"/10"*|*"/15"*|*"/20"*) : ;; *) note "$f:${l%%:*}: solid-status-fill: use bg-<status>-subtle + border-<status>-border (or AlertSurface), never a solid status fill on a container";; esac; done < <(grep -nP '<(div|section|article|tr|li|Card)\b[^>]*\bbg-(warning|destructive|success)\b' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: cramped-card-padding: cards need p-5 (p-4 minimum on compact tiles) - p-0..p-3 on a Card is banned"; done < <(grep -nP '(<Card\b|<CardHeader\b|<CardContent\b|<CardFooter\b|data-card)[^>]*[\s"]p-[0-3][\s"]' "$f" 2>/dev/null || true)
@@ -96,6 +118,7 @@ else
     FILES=""
     for d in "$TARGET/src" "$TARGET/app" "$TARGET/components"; do [ -d "$d" ] && FILES="$FILES $(find "$d" -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.jsx' -o -name '*.js' -o -name '*.vue' -o -name '*.svelte' -o -name '*.html' -o -name '*.css' \) 2>/dev/null)"; done
     if [ -z "$FILES" ]; then FILES=$(find "$TARGET" -maxdepth 1 -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' \) 2>/dev/null); fi
+    if [ -f "$TARGET/index.html" ]; then case " $FILES " in *" $TARGET/index.html "*) : ;; *) FILES="$FILES $TARGET/index.html";; esac; fi
     for f in $FILES; do scan_file "$f"; done
     typecheck "$TARGET"
   fi

@@ -85,6 +85,7 @@
 - NEVER a second primary CTA competing in the same view → ALWAYS demote the runner-up to outline or ghost.
 - NEVER shipping a screen whose longest realistic string was not tried → ALWAYS test max-length names, IDs, and titles before delivery.
 - NEVER an interactive element smaller than its hit area on touch → ALWAYS pad to the 40px floor even when the glyph is 16px.
+- NEVER placeholder or starter head metadata in a shipped page (wrong-brand title, example.com canonical, missing description) → ALWAYS the real product title, description, canonical and OG set (ui-seo contract; lint seo-* rules and verify.mjs seo gates enforce it).
 - Delivery check: switch the theme and repeat the primary flow; every rule in this blueprint must hold identically in light and dark.
 - Delivery check: navigate the entire surface with keyboard only; no action may be mouse-exclusive and no focus may be lost.
 - Delivery check: replace the demo data with the longest realistic strings (names, IDs, titles); nothing may overflow or push actions off-screen.

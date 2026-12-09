@@ -153,6 +153,11 @@ Type is set optically, not by raw scale steps. Fluid sizes come from tokens: `--
 - **Hairline & Segmented Control Craft:** dividers are 1px `border-border` hairlines, never shadows-as-borders. Segmented controls are compact `Tabs` (`bg-surface p-1 rounded-lg`, active trigger `rounded-md`). Any ID, token, URL or code block gets a `CopyButton` with Copy -> Check micro-feedback. Numbers anywhere in chrome (latencies, counts, shortcuts) are `tabular-nums`.
 - **Theme presets:** two v0-grade presets ship in `core/themes/` — `vercel-mono` (pure grayscale ladder, foreground-inverted primary, Geist) and `linear-indigo` (cool-obsidian surfaces, hairline borders, electric indigo, Geist/Inter). Apply with `scripts/apply-theme.sh --theme <name>` / `apply-theme.ps1 -Theme <name>`; presets replace tokens.css wholesale, named brand themes (indigo/teal/violet/rose/amber) swap only `--primary`.
 
+## Discovery & head contract (v11 — ui-seo)
+- Every shipped page carries: `<title>` 10–65 chars, meta description 50–170 chars, absolute https canonical, `og:title` / `og:description` / `og:type` / `og:url`, and JSON-LD (WebSite + Organization minimum; SoftwareApplication on SaaS pages, Product on catalogue pages, BreadcrumbList on deep pages). No FAQ/HowTo schema — those rich results are retired.
+- Exactly one `<h1>` per page; `<main>`, `<header>` and `<footer>` landmarks always present. Framework metadata (Next `metadata` export, TanStack `head`) follows the same contract — verify.mjs gates the rendered output, lint-ui gates static `index.html`.
+- `robots.txt` (with an absolute `Sitemap:` line) and `sitemap.xml` (one `<url>` per public route) live in the static root. The starter origin `https://example.com` is a placeholder: replacing title, description, canonical, OG and sitemap URLs with the production brand and origin is a launch-checklist step in ui-harness-init — shipping the placeholder is a defect that checklist exists to catch.
+
 ## Project choices (Architect fills)
 - Product / audience:
 - Aesthetic direction (one): minimal / editorial / calm SaaS / bold / data-dense

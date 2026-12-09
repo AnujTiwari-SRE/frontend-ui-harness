@@ -8,6 +8,7 @@ param(
 )
 $ErrorActionPreference = "Continue"
 $script:Violations = [System.Collections.Generic.List[string]]::new()
+$script:SeoRootsSeen = [System.Collections.Generic.List[string]]::new()
 $script:HasSelectPrimitive = $false
 foreach ($base in @((Get-Location).Path, (Split-Path $PSScriptRoot -Parent))) {
   if (-not $script:HasSelectPrimitive) {
@@ -71,6 +72,32 @@ function Scan-File([string]$f) {
     if ($f -match 'components[\\/](ui|golden)[\\/]' -and $f -notmatch 'LandingPage\.tsx$' -and $line -match '\bfont-(bold|extrabold)\b') { Note "${f}:${n}: font-weight-restraint: use font-medium / font-semibold in primitives and goldens (font-bold / font-extrabold is hero-marketing only)" }
     if ($f -match '\.(tsx|jsx|html)$' -and $line -match '(^|[\s""])truncate([\s""]|$)' -and $line -notmatch 'min-w-0') { Note "${f}:${n}: truncate-min-w-0: truncate must be paired with min-w-0 in the same class list, or long text pushes siblings off-screen" }
   }
+  # v11 SEO head contract (parity with lint-ui.sh): every shipped index.html carries the full head + discovery files
+  if ([System.IO.Path]::GetFileName($f) -eq 'index.html') {
+    $content = $lines -join "`n"
+    if ($content -notmatch '<html lang="') { Note "${f}:1: seo-lang: <html> needs a lang attribute (e.g. lang=`"en`")" }
+    $tm = [regex]::Match($content, '<title>([^<]*)</title>')
+    if (-not $tm.Success -or -not $tm.Groups[1].Value) { Note "${f}:1: seo-title: missing or empty <title>" }
+    elseif ($tm.Groups[1].Value.Length -lt 10 -or $tm.Groups[1].Value.Length -gt 65) { Note "${f}:1: seo-title: title is $($tm.Groups[1].Value.Length) chars - keep 10-65 so it survives search-result truncation" }
+    $dm = [regex]::Match($content, '<meta name="description" content="([^"]*)"')
+    if (-not $dm.Success -or -not $dm.Groups[1].Value) { Note "${f}:1: seo-description: missing meta description" }
+    elseif ($dm.Groups[1].Value.Length -lt 50 -or $dm.Groups[1].Value.Length -gt 170) { Note "${f}:1: seo-description: description is $($dm.Groups[1].Value.Length) chars - keep 50-170" }
+    if ($content -notmatch 'property="og:title"') { Note "${f}:1: seo-og: missing og:title" }
+    if ($content -notmatch 'property="og:description"') { Note "${f}:1: seo-og: missing og:description" }
+    if ($content -notmatch 'property="og:type"') { Note "${f}:1: seo-og: missing og:type" }
+    if ($content -notmatch 'rel="canonical" href="https://') { Note "${f}:1: seo-canonical: missing absolute https canonical link" }
+    if ($content -notmatch 'application/ld\+json') { Note "${f}:1: seo-jsonld: missing JSON-LD structured data (WebSite + Organization minimum, Blueprint 03)" }
+    $seoRoot = Split-Path $f -Parent
+    $pubDir = Join-Path $seoRoot "public"
+    if (Test-Path $pubDir) { $seoRoot = $pubDir }
+    if (-not $script:SeoRootsSeen.Contains($seoRoot)) {
+      $script:SeoRootsSeen.Add($seoRoot)
+      if (-not (Test-Path (Join-Path $seoRoot "robots.txt"))) { Note "${seoRoot}/robots.txt: seo-robots: missing robots.txt in the static root" }
+      if (-not (Test-Path (Join-Path $seoRoot "sitemap.xml"))) { Note "${seoRoot}/sitemap.xml: seo-sitemap: missing sitemap.xml in the static root" }
+      $robotsPath = Join-Path $seoRoot "robots.txt"
+      if ((Test-Path $robotsPath) -and ((Get-Content -LiteralPath $robotsPath -Raw) -notmatch '(?m)^Sitemap: https://')) { Note "${robotsPath}:1: seo-robots: robots.txt needs a Sitemap: line with the absolute sitemap URL" }
+    }
+  }
 }
 
 function Invoke-Typecheck([string]$Root) {
@@ -109,6 +136,8 @@ if ($HookStdin) {
     if ($files.Count -eq 0) {
       $files = Get-ChildItem -LiteralPath $Target -File | Where-Object { $_.Name -match '\.(html|css|js)$' } | ForEach-Object { $_.FullName }
     }
+    $rootIndex = Join-Path $Target "index.html"
+    if (Test-Path $rootIndex) { $resolvedIndex = (Resolve-Path $rootIndex).Path; if ($files -notcontains $resolvedIndex) { $files += $resolvedIndex } }
     foreach ($f in $files) { Scan-File $f }
     Invoke-Typecheck $Target
   }
