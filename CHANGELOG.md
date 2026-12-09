@@ -1,0 +1,89 @@
+# Changelog
+
+All notable changes to Frontend UI Harness. Versions follow semver and are
+tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
+predate this file and are summarised from the release notes.)
+
+## [12.0.0] — 2026-12-09
+### Added
+- 6-stage cognitive workflow in `core/AGENTS.md`: classify the surface →
+  forensic audit → 3-axis architect blueprint → dependency-ordered build →
+  adversarial self-critique → automated verification.
+- Three design references in `core/references/`: design-thinking protocol
+  (concept × preset decoupling, OKLCH undertone + 90/8/2 math, optical type,
+  trust rules), layout-and-craft heuristics (7/5 hero, deterministic
+  sparse-data fallbacks, fixed-element geometry, mobile ergonomics), and the
+  prompt-architecture guide (5-block prompt contract).
+- Geometric QA gates in `verify.mjs` (report section `geometric`): broken
+  media, above-the-fold primary CTA on marketing/client surfaces,
+  fixed-element × heading collisions, stacked form labels, mobile header
+  control height, placeholder voids, reduced-motion presence; axe runs when
+  a project provides `axe-core`.
+- Installers copy `core/references/` into projects at `references/`.
+- `CONTRIBUTING.md`, this changelog, and CI on all three platforms (lint
+  across the four runnable starters + blueprint-mirror check). `main` is now
+  protected on GitHub and Bitbucket (owner bypass); GitLab was already
+  Maintainer-protected.
+### Changed
+- `ui-hydrate` packets carry a surface classification; `ui-architect` plans
+  are structured as Concept × Aesthetic Preset × Data Density; `ui-builder`
+  builds in dependency order with a self-critique pass; `ui-verify` documents
+  the forensic audit (never trust axe 0 / Lighthouse 100 alone).
+- Blueprint 00: worst-data pass and voice-leak bans.
+
+## [11.0.0] — 2026-12-09
+### Added
+- Native build-time SEO layer: seventh skill `ui-seo` (head contract —
+  title 10–65 chars, description 50–170, absolute canonical, OG set, JSON-LD
+  by page type, robots.txt + sitemap.xml + llms.txt upkeep).
+- `seo-*` rules in both lint engines and rendered `seo` gates in
+  `verify.mjs` (lengths, canonical, OG, exactly one visible h1, `<main>`).
+- All four starters carry the full head + discovery files.
+- Repo topics on GitHub and GitLab; `claude-seo` documented as the
+  post-launch companion (deliberately not vendored).
+
+## [10.0.0] — 2026-12-09
+### Added
+- Blueprint library: 34 blueprints in `core/blueprints/` (mirrored into
+  `skills/ui-builder/blueprints/`) with the ROUTER's
+  Default-Unless-Overridden law — 00 always, one page blueprint (01–12),
+  1–3 component blueprints (13–32).
+- `craftHierarchy` verify gates (dark-canvas lightness, h2 > body size).
+### Changed
+- Dark token ladder recalibrated to the obsidian-slate scale
+  (`--background: oklch(0.125 0.012 255)`) with a specular top edge on dark
+  shadows, across core and all starters.
+- Raw `<select>` banned unconditionally in UI markup (both lint engines);
+  the vanilla starter's plan picker is now a custom ARIA listbox.
+
+## [9.0.0]
+- Lovable + v0 pattern pass: theme presets (vercel-mono, linear-indigo),
+  CommandPalette and Bento among the 17 Golden components, anti-slop
+  lint/verify rules.
+
+## [8.0.0]
+- All-stacks parity: ThemeProvider/useTheme, `components.json`, additional
+  Goldens, public-chrome demo.
+
+## [7.0.0]
+- Craft rules: fluid type/space scales, optical base styles, tap-target and
+  CLS audits in verify.
+
+## [6.0.0]
+- `ui-harness-init` skill; hydrate rewritten around the Context Packet.
+
+## [5.0.0]
+- Anti-slop rules, subtle status tints, 90/8/2 colour budget, spacing
+  floors; PageHeader, SplitWorkspace, AlertSurface, ActivityTimeline
+  Goldens.
+
+## [4.1.0]
+- 46 UI primitives; routes for dashboard, settings, landing, auth,
+  customers, onboarding.
+
+## [4.0.0]
+- Lovable-export component contract.
+
+## [1.0.0] – [3.0.0]
+- Foundations: core rules (`AGENTS.md`, `DESIGN.md`), semantic OKLCH
+  tokens, first starters, deterministic lint and browser verification.

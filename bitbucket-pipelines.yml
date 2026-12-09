@@ -1,0 +1,18 @@
+# Frontend UI Harness — CI gates (same commands as CONTRIBUTING.md).
+
+image: debian:bookworm-slim
+
+pipelines:
+  default:
+    - step:
+        name: Lint + mirror check
+        script:
+          - apt-get update -qq && apt-get install -y -qq bash grep diffutils > /dev/null
+          - |
+            set -e
+            for s in 01-html-css-js 02-react-vite-tailwind-shadcn 03-nextjs 11-tanstack-start; do
+              echo "== stacks/$s"
+              bash scripts/lint-ui.sh "stacks/$s"
+            done
+          - diff -r core/blueprints skills/ui-builder/blueprints
+          - test "$(ls core/references/*.md | wc -l)" -eq 3

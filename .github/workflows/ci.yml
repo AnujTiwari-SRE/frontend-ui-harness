@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint all runnable starters
+        run: |
+          set -e
+          for s in 01-html-css-js 02-react-vite-tailwind-shadcn 03-nextjs 11-tanstack-start; do
+            echo "== stacks/$s"
+            bash scripts/lint-ui.sh "stacks/$s"
+          done
+      - name: Blueprint mirror check
+        run: diff -r core/blueprints skills/ui-builder/blueprints
+      - name: References present
+        run: test "$(ls core/references/*.md | wc -l)" -eq 3
