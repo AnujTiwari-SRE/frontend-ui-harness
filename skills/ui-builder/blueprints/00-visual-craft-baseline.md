@@ -88,6 +88,8 @@
 - NEVER placeholder or starter head metadata in a shipped page (wrong-brand title, example.com canonical, missing description) → ALWAYS the real product title, description, canonical and OG set (ui-seo contract; lint seo-* rules and verify.mjs seo gates enforce it).
 - NEVER a layout that only works with curated demo data → ALWAYS the worst-data pass: 0 photos/items, 1 item, longest realistic strings (core/references/layout-and-craft-heuristics.md owns the exact fallbacks; verify.mjs geometric gates check for voids and broken media).
 - NEVER pipeline, agency, or scraper voice in customer-facing copy ("had no website until now", "profile claimed by the owner") and NEVER a showcased rating below 4.0 or from fewer than 10 reviews → ALWAYS the business's own voice and quiet weak metrics (core/references/design-thinking-protocol.md).
+- NEVER the same (layout archetype, hue family, typographic voice) tuple as any of the last 3 builds in memory/generation-history.json → ALWAYS choose from the diversity matrix (core/references/layout-and-diversity-matrix.md) and log the build at Stage 6.
+- NEVER an unrequested purple/violet gradient — the default AI tell → ALWAYS a curated palette or a bespoke seed-hue derivation; purple appears only when the user asks for it by name.
 - Delivery check: switch the theme and repeat the primary flow; every rule in this blueprint must hold identically in light and dark.
 - Delivery check: navigate the entire surface with keyboard only; no action may be mouse-exclusive and no focus may be lost.
 - Delivery check: replace the demo data with the longest realistic strings (names, IDs, titles); nothing may overflow or push actions off-screen.

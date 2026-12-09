@@ -707,3 +707,92 @@ VERIFY: Reload every changed page, console = 0 errors, click-test every changed 
 
 Start now with step 1-3 only: plan, tokens, DESIGN.md and the Golden Component. Do not build feature screens until I approve the Golden Component.
 ```
+
+## Diversity exemplars (v13) — four master prompts, four different tuples
+
+Each exemplar exercises a completely different `(Layout Archetype,
+Palette, Typographic Voice, Motion Tier, Asset Strategy)` combination
+from `core/references/layout-and-diversity-matrix.md`, written in the
+5-block contract of `core/references/prompt-architecture-guide.md`.
+Copy one, swap the business details, ship. After any of them, log the
+build (Stage 6) so the next pick rotates away from its tuple.
+
+### Exemplar A — Craftsman Ledger (local services site)
+```
+Using the frontend-ui-harness 7-stage pipeline, build a one-page site
+for a family-run plumbing firm (est. 1998, 4.8 stars, 212 reviews, 6
+real photos supplied).
+DesignBrief: Surface = End-Customer Local Site. Archetype = L4 Sticky
+Left Identity Rail + Craftsman Ledger. Palette = terracotta-linen.
+Voice = Warm Craft Serif (Fraunces + Plus Jakarta Sans). Motion Tier 1.
+Assets: supplied photos first; one generated 4:5 workshop photo for the
+hero; blueprint-style schematic for the service-area section.
+Build: rail (340px, sticky) holds logo, rating, hours, tap-to-call;
+ledger sections — services with prices, photo gallery, reviews,
+booking form (stacked labels, 16px inputs). Conditionals: photos === 0
+-> Quick-Facts card, no gallery; rating < 4.0 -> no callout (not the
+case here). Bans: no purple, no blobs, no stock smiles, no second
+primary CTA. Gates: lint PASS; verify PASS incl. geometric + diversity;
+one primary action per viewport; call button visible above the fold at
+375px.
+```
+
+### Exemplar B — Swiss Index Launch (developer-tool marketing)
+```
+Using the frontend-ui-harness 7-stage pipeline, build a launch page
+for an open-source CLI tool. No photos exist; do not invent any.
+DesignBrief: Surface = Marketing Showcase. Archetype = L6 Swiss Poster
+& Hairline Index Grid. Palette = swiss-vermilion. Voice = Swiss
+Precision (Space Grotesk + Inter + JetBrains Mono). Motion Tier 1.
+Assets: fine monoline + spot-colour illustrations only; a live terminal
+demo (real output, typed) is the hero stage, not an image.
+Build: poster hero with oversized clipped "01" watermark, numbered
+index rows for features (01/02/03), install command with copy button,
+benchmark table in tabular figures, colophon footer. Bans: no rounded
+cards, no gradients beyond --gradient-surface, no fake logos or user
+counts. Gates: lint PASS; verify PASS; keyboard-only pass clean; the
+word "blazing" never appears.
+```
+
+### Exemplar C — Kinetic Parallax Showcase (Tier 2)
+```
+Using the frontend-ui-harness 7-stage pipeline, build a product
+showcase page for a mechanical keyboard. This is the Tier 2 kinetic
+exemplar — use it sparingly, one per portfolio.
+DesignBrief: Surface = Marketing Showcase. Archetype = L2 Monumental
+Centered Display + Counter-Drifting Parallax Planes. Palette =
+nocturne-amber (dark). Voice = Editorial Magazine (Instrument Serif +
+Manrope). Motion Tier 2. Assets: generated 16:9 hero photograph (50mm,
+warm rim light, 40% negative space centre-top) + a 4:5 transparent
+cutout of the keyboard for the counter-drifting plane + layered
+cut-paper planes for the switch-anatomy section.
+Build: monumental centred headline (anchored, data-parallax omitted);
+backdrop plane at 0.12, midground at 0.24, cutout counter-drifting at
+-0.17, all on the shared rAF + lerp (0.085) engine with
+IntersectionObserver gating and 50% mobile damping. Exactly ONE pinned
+storytelling stage (220vh): exploded switch layers separating with
+--p. Pointer-tracked spotlight on the pricing cards; tactile buttons
+with arrow glide. Reduced motion: planes static, stage unstacked,
+everything at opacity 1. Bans: background-attachment: fixed, layout-
+property transitions, a second pinned stage. Gates: lint PASS; verify
+PASS incl. reduced-motion stuck-content audit and CLS < 0.05.
+```
+
+### Exemplar D — Dense Workspace (SaaS admin)
+```
+Using the frontend-ui-harness 7-stage pipeline, build the runs
+dashboard for a self-hosted CI platform. Authenticated surface —
+restraint is the design.
+DesignBrief: Surface = SaaS Workspace. Archetype = L8 High-Density
+Split Workspace (AppShell + sticky PageHeader + 1fr/360px inspector).
+Palette = carbon-cyan (dark). Voice = Industrial Technical (Archivo +
+IBM Plex Sans + IBM Plex Mono). Motion Tier 0 — hover states and the
+magnetic nav pill only; no reveals, no parallax. Assets: none
+decorative; status is shown with the kit's subtle tint pairs, and the
+one diagram (pipeline graph) is a token-coloured blueprint schematic.
+Build: Cmd+K palette, filter bar, virtualised-feeling dense table
+(tabular figures everywhere), inspector rail with run detail, five
+states on every panel. Bans: decorative motion, hero anything, a
+second primary CTA per viewport. Gates: lint PASS; verify PASS;
+j/k// keyboard flow works; table renders 500 rows without overflow.
+```

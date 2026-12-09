@@ -15,7 +15,7 @@ Seven on-demand skills, one format every agent reads: a `SKILL.md` with `name` +
 ## How they chain
 `ui-harness-init` (once) -> `ui-hydrate` (scope) -> `ui-architect` (blueprint, new surfaces only) -> `ui-builder` (assemble; pulls in `ui-motion` when the task animates) -> `ui-verify` (gates). Skipping hydrate or verify is how off-token, unverified UI happens.
 
-The chain runs the 6-stage workflow from `core/AGENTS.md` (classify -> forensic audit -> 3-axis architect -> dependency-ordered build -> self-critique -> verify). The design-thinking references in `core/references/` (installed into projects at `references/`) back the architect's 3-axis blueprint, the builder's sparse-data rules, and the verifier's forensic audit.
+The chain runs the 7-stage pipeline from `core/AGENTS.md` (hydrate + memory -> DesignBrief -> design-system-first -> assets -> build -> verify -> log & learn). The references in `core/references/` (installed into projects at `references/`) back it: design-thinking protocol, layout heuristics, the prompt contract, the diversity matrix (L1–L8 archetypes, 18 palettes, 6 typographic voices), motion/hover/parallax, the visual-asset pipeline, and the self-improvement protocol. Project `memory/` (taste profile, generation history, lessons) is read at Stage 0 and written at Stage 6 by `scripts/learn-from-feedback.mjs` — external signals only.
 
 ## How each agent invokes them
 - **Claude Code** — skills in `.claude/skills/` are discovered automatically; invoke by name (e.g. `/ui-hydrate`) or let the descriptions trigger them. The context-hydrator subagent lives in `configs/agents/`.

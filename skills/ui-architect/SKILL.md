@@ -42,6 +42,16 @@ Every plan states the surface class and all three axes explicitly (`core/referen
 - **Axis C — Data density:** exact adaptation rules for rich / sparse (1 item) / empty (0 items, 0 photos) data per `core/references/layout-and-craft-heuristics.md`, plus the 5-state plan.
 For refactors, the plan also opens with the Stage-2 forensic audit result: the five failure axes (proximity, above-fold CTA, fixed collisions, worst-data behaviour, voice leakage) marked pass/fail against the existing UI — automated scores alone never clear a surface.
 
+## The DesignBrief (v13 — the plan IS the brief, <= 22 lines, 5 axes)
+The blueprint above is emitted as a **DesignBrief** committing to five decoupled axes, sourced from `core/references/layout-and-diversity-matrix.md`:
+1. **Surface & buyer persona** — Marketing Showcase / SaaS Workspace / End-Customer Local Site.
+2. **Layout archetype** — exactly one of L1–L8. Workspaces are always L8. The 7/5 split (inside L5) may not be picked twice in a row.
+3. **Colour architecture** — one of the 18 curated palettes, or a bespoke palette from the seed-hue derivation (state hue H and the accent direction). **Purple/violet is banned unless the user requested it by name.** State the light/dark polarity (and banding, for L7).
+4. **Typographic voice** — one of the 6 voices; max 2 families + mono accent.
+5. **Motion, hover & assets** — Motion Tier 0/1/2, the hover signature (spotlight / magnetic pill / media-frame / ledger), and the asset plan (manifest kinds: photo / cutout / which illustration style / none-with-reason).
+**Anti-repetition law:** the `(layoutArchetype, hueFamily, typographyVoice)` tuple must differ from each of the last 3 entries in `memory/generation-history.json` (unless the user explicitly requests a repeat). **Homepage-Preservation Mode bypasses this law** — a frozen homepage dictates the tokens, and the brief says so.
+**Machine-readable copy:** also write `design-brief.json` at the project root — `{ "surface", "layoutArchetype", "palette", "hueFamily", "typographyVoice", "motionTier", "assetMode", "preservationMode" }` — verify.mjs's diversity gate reads it, and Stage 6 logs the same signature to history.
+
 ## v7 craft planning (DESIGN.md: Optical Typography / Fluid Responsiveness / High-Craft)
 - Set type from the fluid tokens: display `text-[length:var(--text-display)] tracking-[-0.03em] leading-[1.08]`, H1 `--text-h1` / -0.02em / 1.15, H2 `--text-h2` / -0.015em / 1.25, card titles `text-sm font-semibold tracking-[-0.01em]`; micro-labels `text-[11px] uppercase tracking-[0.06em]`. Weights: medium/semibold only — bold is hero-marketing only.
 - Plan responsiveness in dvh and containers, not vh and breakpoints alone: shells `min-h-dvh`, sticky mobile bars get safe-area padding, workspace panes are `@container` with `@sm:`/`@md:` reflow inside adaptive cards; page bands use `var(--space-section)`.

@@ -1,0 +1,274 @@
+# Layout & Diversity Matrix (v13)
+
+The anti-sameness source. Every `DesignBrief` (ui-architect, Stage 1) picks
+ONE archetype, ONE palette (or a bespoke seed-hue derivation), and ONE
+typographic voice — and must not repeat the `(archetype, hueFamily,
+typographyVoice)` tuple from the last 3 entries of
+`memory/generation-history.json`. The 7/5 asymmetric hero from
+`layout-and-craft-heuristics.md` lives inside L5; it is one option of
+eight, never the default twice in a row.
+
+## 1. The 8 structural layout archetypes
+
+### L1 — Editorial Masthead + Full-Width Interactive Stage
+Broadsheet masthead (brand left, index nav right, hairline rule), then a
+full-width framed stage (the product/demo itself, interactive), then a
+two-column body with a sticky rail.
+```css
+.stage { display:grid; grid-template-columns: minmax(0,1fr); }
+.body  { display:grid; grid-template-columns: minmax(0,1fr) 300px; gap:2.5rem; }
+```
+Cadence: masthead → stage (60–70vh) → proof strip → body + rail → footer.
+
+### L2 — Monumental Centered Display + Counter-Drifting Parallax Planes
+Oversized centered display headline; foreground/background visual planes
+drift at different `data-parallax` speeds around the anchored text column.
+```css
+.hero { display:grid; place-items:center; text-align:center; min-height:92vh; }
+.hero h1 { font-size:clamp(3rem, 8vw, 7.5rem); line-height:0.98; }
+```
+Cadence: monument → plane-framed feature chapters → centered CTA stage.
+
+### L3 — Full-Bleed 50/50 Split Hero
+Art-directed photography or canvas bleeds to the viewport edge on one
+half; a crisp asymmetric editorial stack (eyebrow, h1, lead, CTAs, facts)
+on the other. Full height, no page padding on the media side.
+```css
+.hero { display:grid; grid-template-columns: 1fr 1fr; min-height:100svh; }
+@media (max-width:767px){ .hero{ grid-template-columns:1fr; } .hero .media{ min-height:46svh; } }
+```
+Cadence: split hero → hairline ledger sections → gallery band → CTA.
+
+### L4 — Sticky Left Identity Rail + Scrolling Craftsman Ledger
+A pinned 320–360px identity column (brand, status, contact, nav) beside a
+scrolling ledger of hairline-separated work rows, galleries, and forms.
+The local-business / portfolio workhorse.
+```css
+.shell { display:grid; grid-template-columns: 340px minmax(0,1fr); }
+.rail  { position:sticky; top:0; height:100svh; }
+@media (max-width:900px){ .shell{ grid-template-columns:1fr; } .rail{ position:static; height:auto; } }
+```
+Cadence: rail constant; ledger sections separated by numbered hairlines.
+
+### L5 — Alternating Asymmetric Bento Showcase
+Varied rhythm: 7/5 → 5/7 → 4/4/4 bento rows with featured media tiles,
+live stat counters, and interactive previews. Never three identical rows.
+```css
+.row-a { display:grid; grid-template-columns: 7fr 5fr; gap:1rem; }
+.row-b { display:grid; grid-template-columns: 5fr 7fr; gap:1rem; }
+.row-c { display:grid; grid-template-columns: repeat(3, 1fr); gap:1rem; }
+```
+Cadence: hero row → counter row → preview row → single wide closer.
+
+### L6 — Swiss Poster & Hairline Index Grid
+Visible 1px structural grid rails, oversized clipped watermark indices
+(01/02/03), overlapping editorial captions, strict left alignment, no
+rounded corners above 2px. Maximum typographic confidence.
+```css
+.index { display:grid; grid-template-columns: 88px minmax(0,1fr) minmax(0,1fr); border-top:1px solid var(--border); }
+.watermark { font-size:clamp(6rem,14vw,12rem); line-height:0.8; color:var(--primary-subtle); }
+```
+Cadence: poster hero → numbered index rows → colophon footer.
+
+### L7 — Dark-to-Light Narrative Banding
+Obsidian/ink hero band transitions into warm-paper feature bands, then a
+deep-accent closing stage. Polarity itself is the storytelling device;
+each band carries its own token scope (`[data-band="paper"]` overrides).
+Cadence: dark hero → paper features → tinted proof band → deep CTA stage.
+
+### L8 — High-Density SaaS Split Workspace
+AppShell + sticky PageHeader + `1fr / 360px` inspector rail + Cmd+K
+palette. Zero decorative scroll effects; density and keyboard flow win.
+This is the ONLY archetype for authenticated workspaces.
+```css
+.ws { display:grid; grid-template-columns: minmax(0,1fr) 360px; }
+```
+Cadence: header → toolbar → table/list + inspector → status bar.
+
+## 2. The 18 curated OKLCH palettes
+
+Discipline: 1 primary + 2–3 undertone-matched neutrals + 1–2 accents
+(3–5 colours total). **Purple/violet is banned unless the user explicitly
+asks for it** — it is the default AI tell. Values are copy-ready; drop the
+block into `tokens.css` and keep the kit's semantic names. `--glow` is
+`--primary` at low alpha for shadows/spotlights; `--gradient-surface` is
+a same-hue lightness ramp, never a rainbow.
+
+### Warm Editorial & Craft
+
+**terracotta-linen** (light)
+```css
+--background:oklch(0.965 0.012 60); --surface:oklch(0.945 0.014 58); --card:oklch(0.985 0.008 62); --elevated:oklch(1 0 0);
+--foreground:oklch(0.24 0.02 45); --muted-foreground:oklch(0.52 0.025 50); --border:oklch(0.88 0.018 58);
+--primary:oklch(0.58 0.14 38); --primary-subtle:oklch(0.93 0.035 45); --accent:oklch(0.5 0.08 55);
+--glow:oklch(0.58 0.14 38 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**saffron-parchment** (light)
+```css
+--background:oklch(0.96 0.02 85); --surface:oklch(0.94 0.022 82); --card:oklch(0.985 0.012 88); --elevated:oklch(1 0 0);
+--foreground:oklch(0.26 0.025 70); --muted-foreground:oklch(0.54 0.03 72); --border:oklch(0.885 0.025 82);
+--primary:oklch(0.7 0.15 78); --primary-subtle:oklch(0.93 0.045 80); --accent:oklch(0.48 0.09 45);
+--glow:oklch(0.7 0.15 78 / 0.3); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**espresso-cream** (light)
+```css
+--background:oklch(0.955 0.014 75); --surface:oklch(0.93 0.016 72); --card:oklch(0.98 0.01 78); --elevated:oklch(1 0 0);
+--foreground:oklch(0.22 0.025 55); --muted-foreground:oklch(0.5 0.028 58); --border:oklch(0.87 0.02 72);
+--primary:oklch(0.38 0.055 55); --primary-subtle:oklch(0.9 0.03 65); --accent:oklch(0.65 0.11 62);
+--glow:oklch(0.38 0.055 55 / 0.25); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**olive-travertine** (light)
+```css
+--background:oklch(0.95 0.01 95); --surface:oklch(0.925 0.012 92); --card:oklch(0.975 0.007 98); --elevated:oklch(1 0 0);
+--foreground:oklch(0.25 0.02 100); --muted-foreground:oklch(0.52 0.024 102); --border:oklch(0.865 0.016 92);
+--primary:oklch(0.55 0.09 115); --primary-subtle:oklch(0.915 0.032 112); --accent:oklch(0.58 0.1 55);
+--glow:oklch(0.55 0.09 115 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+
+### Crisp Modern & Swiss
+
+**swiss-vermilion** (light)
+```css
+--background:oklch(0.975 0.003 250); --surface:oklch(0.955 0.004 250); --card:oklch(1 0 0); --elevated:oklch(1 0 0);
+--foreground:oklch(0.18 0.006 250); --muted-foreground:oklch(0.48 0.008 250); --border:oklch(0.88 0.005 250);
+--primary:oklch(0.58 0.19 28); --primary-subtle:oklch(0.94 0.03 28); --accent:oklch(0.18 0.006 250);
+--glow:oklch(0.58 0.19 28 / 0.25); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**cobalt-gallery** (light)
+```css
+--background:oklch(0.98 0.004 250); --surface:oklch(0.96 0.005 252); --card:oklch(1 0 0); --elevated:oklch(1 0 0);
+--foreground:oklch(0.2 0.012 258); --muted-foreground:oklch(0.5 0.014 256); --border:oklch(0.885 0.008 252);
+--primary:oklch(0.52 0.16 262); --primary-subtle:oklch(0.93 0.03 262); --accent:oklch(0.62 0.12 200);
+--glow:oklch(0.52 0.16 262 / 0.26); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**alabaster-river** (light)
+```css
+--background:oklch(0.97 0.006 90); --surface:oklch(0.95 0.007 88); --card:oklch(0.99 0.004 92); --elevated:oklch(1 0 0);
+--foreground:oklch(0.23 0.014 220); --muted-foreground:oklch(0.52 0.016 218); --border:oklch(0.88 0.009 88);
+--primary:oklch(0.6 0.1 215); --primary-subtle:oklch(0.925 0.028 215); --accent:oklch(0.55 0.09 160);
+--glow:oklch(0.6 0.1 215 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**ink-citron** (light)
+```css
+--background:oklch(0.96 0.008 110); --surface:oklch(0.935 0.01 108); --card:oklch(0.985 0.006 112); --elevated:oklch(1 0 0);
+--foreground:oklch(0.19 0.012 110); --muted-foreground:oklch(0.48 0.014 108); --border:oklch(0.87 0.012 108);
+--primary:oklch(0.78 0.15 105); --primary-subtle:oklch(0.93 0.04 105); --accent:oklch(0.22 0.012 110);
+--glow:oklch(0.78 0.15 105 / 0.3); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+Note: citron primary takes **dark text** (`--primary-foreground:
+oklch(0.19 0.012 110)`).
+
+### Deep Luxury & Architectural Dark
+
+**obsidian-champagne** (dark)
+```css
+--background:oklch(0.16 0.01 80); --surface:oklch(0.185 0.011 78); --card:oklch(0.215 0.012 76); --elevated:oklch(0.255 0.013 74);
+--foreground:oklch(0.93 0.012 84); --muted-foreground:oklch(0.68 0.014 82); --border:oklch(0.3 0.014 78);
+--primary:oklch(0.78 0.09 85); --primary-subtle:oklch(0.27 0.03 82); --accent:oklch(0.62 0.07 60);
+--glow:oklch(0.78 0.09 85 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+**midnight-copper** (dark)
+```css
+--background:oklch(0.17 0.015 250); --surface:oklch(0.195 0.016 250); --card:oklch(0.225 0.017 250); --elevated:oklch(0.265 0.018 250);
+--foreground:oklch(0.93 0.008 250); --muted-foreground:oklch(0.67 0.012 250); --border:oklch(0.31 0.016 250);
+--primary:oklch(0.68 0.12 55); --primary-subtle:oklch(0.28 0.04 55); --accent:oklch(0.75 0.08 80);
+--glow:oklch(0.68 0.12 55 / 0.32); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+**deep-forest-jade** (dark)
+```css
+--background:oklch(0.18 0.02 160); --surface:oklch(0.205 0.021 160); --card:oklch(0.235 0.022 160); --elevated:oklch(0.275 0.023 160);
+--foreground:oklch(0.93 0.01 155); --muted-foreground:oklch(0.68 0.016 158); --border:oklch(0.32 0.022 160);
+--primary:oklch(0.65 0.11 165); --primary-subtle:oklch(0.28 0.038 163); --accent:oklch(0.78 0.09 85);
+--glow:oklch(0.65 0.11 165 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+**nocturne-amber** (dark)
+```css
+--background:oklch(0.15 0.012 60); --surface:oklch(0.175 0.013 60); --card:oklch(0.205 0.014 60); --elevated:oklch(0.245 0.015 60);
+--foreground:oklch(0.93 0.01 65); --muted-foreground:oklch(0.67 0.014 62); --border:oklch(0.29 0.015 60);
+--primary:oklch(0.75 0.13 70); --primary-subtle:oklch(0.27 0.04 68); --accent:oklch(0.6 0.1 35);
+--glow:oklch(0.75 0.13 70 / 0.32); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+**slate-vermilion** (dark)
+```css
+--background:oklch(0.19 0.012 255); --surface:oklch(0.215 0.013 255); --card:oklch(0.245 0.014 255); --elevated:oklch(0.285 0.015 255);
+--foreground:oklch(0.94 0.006 250); --muted-foreground:oklch(0.68 0.012 252); --border:oklch(0.33 0.014 255);
+--primary:oklch(0.62 0.17 30); --primary-subtle:oklch(0.29 0.05 30); --accent:oklch(0.78 0.09 85);
+--glow:oklch(0.62 0.17 30 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+
+### Atmospheric Tech & High-Craft Dark
+
+**carbon-cyan** (dark)
+```css
+--background:oklch(0.16 0.01 230); --surface:oklch(0.185 0.011 230); --card:oklch(0.215 0.012 230); --elevated:oklch(0.255 0.013 230);
+--foreground:oklch(0.93 0.008 225); --muted-foreground:oklch(0.67 0.012 228); --border:oklch(0.3 0.013 230);
+--primary:oklch(0.72 0.12 200); --primary-subtle:oklch(0.27 0.04 202); --accent:oklch(0.7 0.13 160);
+--glow:oklch(0.72 0.12 200 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+**abyssal-emerald** (dark)
+```css
+--background:oklch(0.15 0.018 175); --surface:oklch(0.175 0.019 175); --card:oklch(0.205 0.02 175); --elevated:oklch(0.245 0.021 175);
+--foreground:oklch(0.93 0.009 170); --muted-foreground:oklch(0.67 0.014 172); --border:oklch(0.29 0.02 175);
+--primary:oklch(0.68 0.13 160); --primary-subtle:oklch(0.26 0.042 162); --accent:oklch(0.74 0.11 195);
+--glow:oklch(0.68 0.13 160 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+**graphite-coral** (dark)
+```css
+--background:oklch(0.18 0.008 20); --surface:oklch(0.205 0.009 20); --card:oklch(0.235 0.01 20); --elevated:oklch(0.275 0.011 20);
+--foreground:oklch(0.93 0.007 30); --muted-foreground:oklch(0.67 0.01 25); --border:oklch(0.32 0.011 20);
+--primary:oklch(0.68 0.15 25); --primary-subtle:oklch(0.29 0.045 25); --accent:oklch(0.76 0.1 180);
+--glow:oklch(0.68 0.15 25 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+
+### Expressive Consumer & Hospitality
+
+**pistachio-espresso** (light)
+```css
+--background:oklch(0.93 0.03 130); --surface:oklch(0.905 0.032 128); --card:oklch(0.965 0.02 132); --elevated:oklch(0.99 0.01 130);
+--foreground:oklch(0.24 0.03 70); --muted-foreground:oklch(0.5 0.03 90); --border:oklch(0.84 0.032 128);
+--primary:oklch(0.34 0.045 60); --primary-subtle:oklch(0.87 0.04 125); --accent:oklch(0.6 0.09 135);
+--glow:oklch(0.34 0.045 60 / 0.25); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**terracotta-cobalt** (light, dual accent)
+```css
+--background:oklch(0.96 0.012 55); --surface:oklch(0.94 0.013 55); --card:oklch(0.985 0.008 58); --elevated:oklch(1 0 0);
+--foreground:oklch(0.23 0.018 50); --muted-foreground:oklch(0.51 0.02 52); --border:oklch(0.875 0.016 55);
+--primary:oklch(0.58 0.14 38); --primary-subtle:oklch(0.93 0.035 42); --accent:oklch(0.52 0.15 262);
+--glow:oklch(0.58 0.14 38 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+
+### Bespoke seed-hue derivation (any brand hue H)
+
+Deterministic, no guessing:
+1. **Neutrals:** hue = H, chroma 0.008–0.014 (never pure gray next to a
+   saturated primary — undertone matching is what reads as "designed").
+2. **Light ladder:** background L 0.96 · surface −0.02 · card +0.02 ·
+   elevated 1.0 · border 0.875 · foreground 0.23 (chroma 0.02) ·
+   muted-foreground 0.51.
+3. **Dark ladder:** background L 0.16 · surface +0.025 · card +0.055 ·
+   elevated +0.095 · border +0.14 · foreground 0.93 · muted 0.67.
+4. **Primary:** light `oklch(0.58 0.15 H)`; dark `oklch(0.7 0.13 H)`.
+   If H ∈ [95, 115] (yellows), primary text goes dark (see ink-citron).
+5. **Accent:** `H + 40` (warm shift) or `H − 30` (cool shift) at the
+   primary's lightness, chroma × 0.8. Pick ONE direction per project.
+6. **Checks:** foreground/background contrast ≥ 12:1; primary on
+   background ≥ 4.5:1 for the CTA (raise chroma or shift L by ±0.04
+   until it passes); status colours keep the kit's subtle-tint pairs.
+
+## 3. The 6 typographic voices
+
+Max 2 families + 1 mono accent. Display tracking −0.02…−0.03em, body
+1.55 line-height, per the design-thinking protocol.
+
+| Voice | Display | Body | Mono | Reads as |
+|---|---|---|---|---|
+| Swiss Precision | Space Grotesk | Inter | JetBrains Mono | engineered, exact |
+| Warm Craft Serif | Fraunces (opsz) | Plus Jakarta Sans | IBM Plex Mono | handmade, warm |
+| Editorial Magazine | Instrument Serif / Cormorant Garamond | Manrope | JetBrains Mono | print, considered |
+| Expressive Modern | Bricolage Grotesque / Syne | DM Sans | Space Mono | loud, cultural |
+| Approachable Consumer | Outfit | DM Sans | JetBrains Mono | friendly, clear |
+| Industrial Technical | Archivo | IBM Plex Sans | IBM Plex Mono | spec-sheet, dense |
+
+Pairing rule: a serif display never pairs with a serif body; a grotesque
+display pairs with a neutral sans body; the mono is for data, labels,
+and indices — never paragraphs.

@@ -33,6 +33,11 @@ scan_file(){
   done < <(grep -n '<svg' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: chart-colour: use var(--chart-*) or var(--*) tokens in chart/SVG props"; done < <(grep -nP '(stroke|fill)=["\x27]#[0-9a-fA-F]{3,8}["\x27]|(stroke|fill)=["\x27]rgba?\(' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: transition-all: target a property (transition-colors, transition-transform, transition-opacity, transition-shadow)"; done < <(grep -n 'transition-all' "$f" 2>/dev/null || true)
+  while IFS= read -r l; do note "$f:${l%%:*}: fixed-attachment: background-attachment: fixed is banned (mobile bug, not parallax) - use the data-parallax engine"; done < <(grep -nE 'background-attachment[[:space:]]*:[[:space:]]*fixed' "$f" 2>/dev/null || true)
+  while IFS= read -r l; do note "$f:${l%%:*}: layout-transition: transitions must target transform/opacity/colors - never top/left/width/height"; done < <(grep -nE 'transition:[^;}]*\b(top|left|right|bottom|width|height)\b' "$f" 2>/dev/null || true)
+  if ! grep -q 'lint-ui-allow-purple' "$f" 2>/dev/null; then
+    while IFS= read -r l; do note "$f:${l%%:*}: ai-purple-gradient: unrequested purple/violet gradients are banned - pick a curated palette (opt-out: lint-ui-allow-purple when the user asked for purple)"; done < <(grep -niE 'linear-gradient\([^)]*(violet|purple|#7c3aed|#8b5cf6|#a855f7|#9333ea|#6d28d9)' "$f" 2>/dev/null || true)
+  fi
   case "$f" in *.css)
     if ! grep -q 'lint-ui-allow-layout-anim' "$f"; then
       while IFS= read -r l; do note "$f:${l%%:*}: layout-anim: do not animate width/height/top/left/margin/padding inside @keyframes — use transform/opacity"; done < <(awk '/@keyframes/{k=1} k&&/^[[:space:]]*(width|height|top|left|margin|padding)[[:space:]]*:/{print NR": "$0} k&&/^}/{k=0}' "$f" 2>/dev/null || true)

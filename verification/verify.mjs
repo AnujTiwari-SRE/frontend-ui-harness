@@ -22,8 +22,23 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [] }
 let failures = 0
+// v13 diversity gate: the DesignBrief tuple must not repeat any of the
+// last 3 builds in memory/generation-history.json (preservation mode bypasses).
+try {
+  if (existsSync('design-brief.json')) {
+    const brief = JSON.parse(readFileSync('design-brief.json', 'utf8'))
+    const tuple = [brief.layoutArchetype, brief.hueFamily, brief.typographyVoice]
+    if (brief.preservationMode) report.diversity.push({ status: 'preservation', tuple })
+    else if (existsSync('memory/generation-history.json')) {
+      const hist = JSON.parse(readFileSync('memory/generation-history.json', 'utf8'))
+      const dupe = (hist.builds || []).slice(-3).find((b) => b.layoutArchetype === tuple[0] && b.hueFamily === tuple[1] && b.typographyVoice === tuple[2])
+      if (dupe) { failures++; report.diversity.push({ status: 'repeat', tuple, repeats: dupe.project }); console.log('FAIL diversity: DesignBrief tuple (' + tuple.join(' / ') + ') repeats recent build "' + dupe.project + '" — pick a different tuple or enable preservationMode') }
+      else report.diversity.push({ status: 'ok', tuple })
+    } else report.diversity.push({ status: 'no_history', tuple })
+  } else report.diversity.push({ status: 'no_brief' })
+} catch (e) { report.diversity.push({ status: 'error', error: String(e).slice(0, 120) }) }
 const browser = await chromium.launch()
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
 for (const route of routes) {
@@ -216,8 +231,9 @@ for (const route of routes) {
       // v12 geometric QA gates (core/references/layout-and-craft-heuristics.md): broken media, above-fold CTA, fixed collisions, stacked labels, mobile header wrap, placeholder voids, reduced-motion
       const geoGate = await page.evaluate(() => {
         const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' }
-        const out = { brokenImgs: [], ctaCount: 0, ctaAboveFold: false, fixedHits: [], labelFails: [], headerTall: [], voids: [], reducedMotion: false }
+        const out = { brokenImgs: [], imgNoDims: [], ctaCount: 0, ctaAboveFold: false, fixedHits: [], labelFails: [], headerTall: [], voids: [], reducedMotion: false }
         document.querySelectorAll('img').forEach((im) => { if (vis(im) && !(im.complete && im.naturalWidth > 0)) out.brokenImgs.push((im.getAttribute('src') || 'img').slice(0, 60)) })
+        document.querySelectorAll('img').forEach((im) => { if (!vis(im)) return; const hasAttrs = im.hasAttribute('width') && im.hasAttribute('height'); const ar = getComputedStyle(im).aspectRatio; if (!hasAttrs && (!ar || ar === 'auto')) out.imgNoDims.push((im.getAttribute('src') || 'img').slice(0, 60)) })
         const ctas = [...document.querySelectorAll('a, button')].filter((el) => vis(el) && String(el.className).includes('bg-primary'))
         out.ctaCount = ctas.length
         out.ctaAboveFold = ctas.some((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight })
@@ -247,6 +263,7 @@ for (const route of routes) {
       } catch (e) { axeState = 'error' }
       report.geometric.push({ route, viewport: vname, theme, ...geoGate, axe: axeState })
       if (geoGate.brokenImgs.length) checks.push('geometric broken media: ' + geoGate.brokenImgs.join(', ') + ' (naturalWidth 0)')
+      if (geoGate.imgNoDims.length) checks.push('geometric img dimensions: ' + geoGate.imgNoDims.join(', ') + ' missing width/height or aspect-ratio')
       if (geoGate.ctaCount > 0 && !geoGate.ctaAboveFold && !geoGate.workspace) checks.push('geometric above-fold: page has a primary CTA but none is visible in the initial viewport')
       if (geoGate.fixedHits.length) checks.push('geometric fixed collision: ' + geoGate.fixedHits.join(', ') + ' intersects a heading')
       if (geoGate.labelFails.length) checks.push('geometric stacked labels: label not above control for #' + geoGate.labelFails.join(', #'))

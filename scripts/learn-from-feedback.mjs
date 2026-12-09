@@ -1,0 +1,215 @@
+#!/usr/bin/env node
+// learn-from-feedback.mjs — the kit's self-improvement distiller.
+// Implements the Trigger -> Distiller -> Enforcer -> Pruner loop from
+// core/references/self-improvement-protocol.md. External signals only:
+// every write cites user-correction | user-approval | user-git-diff |
+// verifier-failure. No network, no dependencies.
+//
+// Modes:
+//   --record-build --project N --layout L4 --palette P --hue-family F
+//                  --typography T --motion-tier 1 --asset-mode M [--outcome O]
+//   --feedback "text" --type liked|corrected|rejected
+//                  --category layout|color|motion|hover|assets|copy
+//   --analyze-diff [git-ref]     (default HEAD; proposals only, never auto-applies)
+//   --from-qa <quality-report.json>
+//   --prune
+// Global: --memory-dir <path>  (default ./memory)
+
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+const opt = (name, dflt) => {
+  const i = args.indexOf('--' + name);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : dflt;
+};
+const has = (name) => args.includes('--' + name);
+const today = () => new Date().toISOString().slice(0, 10);
+const MEM = opt('memory-dir', 'memory');
+mkdirSync(MEM, { recursive: true });
+
+const readJson = (file, dflt) => {
+  const p = join(MEM, file);
+  return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : dflt;
+};
+const writeJson = (file, obj) => writeFileSync(join(MEM, file), JSON.stringify(obj, null, 2) + '\n');
+const norm = (s) => s.trim().replace(/\s+/g, ' ');
+const sentence = (s) => { const t = norm(s); return t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.'); };
+
+// ---------- lessons.md helpers ----------
+const GROUPS = ['Layout', 'Color & Craft', 'Motion & Hover', 'Assets', 'Verification'];
+const CAT2GROUP = { layout: 'Layout', color: 'Color & Craft', motion: 'Motion & Hover', hover: 'Motion & Hover', assets: 'Assets', copy: 'Color & Craft' };
+function readLessons() {
+  const p = join(MEM, 'lessons.md');
+  const text = existsSync(p) ? readFileSync(p, 'utf8') : null;
+  const groups = Object.fromEntries(GROUPS.map((g) => [g, []]));
+  if (text) {
+    let cur = null;
+    for (const line of text.split('\n')) {
+      const h = line.match(/^## (.+)$/);
+      if (h && groups[h[1]]) { cur = h[1]; continue; }
+      const b = line.match(/^- (.+)$/);
+      if (b && cur && b[1] !== '(none yet)') groups[cur].push(b[1]);
+    }
+  }
+  return groups;
+}
+function writeLessons(groups) {
+  const out = ['# Lessons (distilled, external-signal only)', '',
+    'Loaded at Stage 0. Cap: 50 bullets. Every bullet cites its trigger.',
+    'Managed by scripts/learn-from-feedback.mjs — see',
+    'core/references/self-improvement-protocol.md.', ''];
+  for (const g of GROUPS) {
+    out.push(`## ${g}`);
+    if (groups[g].length) for (const b of groups[g]) out.push(`- ${b}`);
+    else out.push('- (none yet)');
+    out.push('');
+  }
+  writeFileSync(join(MEM, 'lessons.md'), out.join('\n'));
+}
+function addLesson(group, text, source) {
+  const groups = readLessons();
+  const bullet = `${sentence(text)} (source: ${source}, ${today()})`;
+  const dupe = groups[group].some((b) => norm(b.toLowerCase()).startsWith(norm(text.toLowerCase()).slice(0, 40)));
+  if (dupe) { console.log(`lesson already present in ${group}, skipped: ${text}`); return false; }
+  groups[group].push(bullet);
+  writeLessons(groups);
+  console.log(`lesson added [${group}]: ${bullet}`);
+  return true;
+}
+
+// ---------- taste-profile helpers ----------
+function bumpEntry(list, text, source) {
+  const key = norm(text).toLowerCase();
+  const found = list.find((e) => norm(e.text).toLowerCase() === key);
+  if (found) {
+    found.evidence += 1;
+    found.confidence = Math.min(1, +(found.confidence + 0.15).toFixed(2));
+    found.updated = today(); found.source = source;
+    return 'reinforced';
+  }
+  list.push({ text: norm(text), confidence: source === 'user-correction' ? 0.5 : 0.4, evidence: 1, source, updated: today() });
+  return 'added';
+}
+function updateTaste(category, text, type) {
+  const profile = readJson('taste-profile.json', { version: 1, updated: null, preferences: { layouts: { liked: [], disliked: [] }, palettes: { liked: [], disliked: [] }, typography: { liked: [], disliked: [] }, hover: { liked: [], disliked: [] }, motion: { liked: [], disliked: [] }, antiPatterns: [] } });
+  const bucket = { layout: 'layouts', color: 'palettes', typography: 'typography', hover: 'hover', motion: 'motion', assets: null, copy: null }[category];
+  const source = type === 'liked' ? 'user-approval' : 'user-correction';
+  if (bucket) {
+    const side = type === 'liked' ? 'liked' : 'disliked';
+    const other = type === 'liked' ? 'disliked' : 'liked';
+    const key = norm(text).toLowerCase();
+    const oi = profile.preferences[bucket][other].findIndex((e) => norm(e.text).toLowerCase() === key);
+    if (oi >= 0) { profile.preferences[bucket][other].splice(oi, 1); console.log(`taste: contradiction — removed from ${bucket}.${other} (newer signal wins by decay)`); }
+    console.log(`taste: ${bucket}.${side} ${bumpEntry(profile.preferences[bucket][side], text, source)}: ${text}`);
+  }
+  if (type === 'rejected') {
+    console.log(`taste: antiPatterns ${bumpEntry(profile.preferences.antiPatterns, text, 'user-correction')}: ${text}`);
+  }
+  profile.updated = today();
+  writeJson('taste-profile.json', profile);
+}
+
+// ---------- modes ----------
+if (has('record-build')) {
+  const hist = readJson('generation-history.json', { version: 1, cap: 25, builds: [] });
+  const entry = {
+    project: opt('project'), date: today(),
+    layoutArchetype: opt('layout'), palette: opt('palette'), hueFamily: opt('hue-family'),
+    typographyVoice: opt('typography'), motionTier: Number(opt('motion-tier', '1')),
+    assetMode: opt('asset-mode'), outcome: opt('outcome', 'shipped'),
+  };
+  if (!entry.project || !entry.layoutArchetype || !entry.palette) { console.error('record-build needs --project, --layout, --palette at minimum'); process.exit(1); }
+  hist.builds.push(entry);
+  while (hist.builds.length > (hist.cap || 25)) hist.builds.shift();
+  writeJson('generation-history.json', hist);
+  console.log(`build recorded: ${entry.project} = ${entry.layoutArchetype} / ${entry.palette} / ${entry.typographyVoice} / tier ${entry.motionTier} / ${entry.assetMode} (history: ${hist.builds.length}/${hist.cap || 25})`);
+} else if (has('feedback')) {
+  const text = opt('feedback');
+  const type = opt('type', 'corrected');
+  const category = opt('category', 'layout');
+  if (!text || !['liked', 'corrected', 'rejected'].includes(type) || !CAT2GROUP[category]) {
+    console.error('usage: --feedback "text" --type liked|corrected|rejected --category layout|color|motion|hover|assets|copy');
+    process.exit(1);
+  }
+  const source = type === 'liked' ? 'user-approval' : 'user-correction';
+  addLesson(CAT2GROUP[category], text, source);
+  updateTaste(category, text, type);
+} else if (has('analyze-diff')) {
+  const ref = args[args.indexOf('--analyze-diff') + 1] && !args[args.indexOf('--analyze-diff') + 1].startsWith('--') ? args[args.indexOf('--analyze-diff') + 1] : 'HEAD';
+  let diff = '';
+  try { diff = execFileSync('git', ['diff', ref, '--unified=0', '--', '*.css', '*.tsx', '*.ts', '*.jsx', '*.js', '*.html'], { encoding: 'utf8' }); }
+  catch { console.log('analyze-diff: no git diff available (not a repo, or clean tree). Nothing proposed.'); process.exit(0); }
+  const removed = diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---')).map((l) => l.slice(1));
+  const added = diff.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1));
+  const proposals = [];
+  const nums = (lines, re) => lines.flatMap((l) => [...l.matchAll(re)].map((m) => parseFloat(m[1])));
+  const padR = nums(removed, /(?:padding|margin)[^:]*:\s*([\d.]+)/g), padA = nums(added, /(?:padding|margin)[^:]*:\s*([\d.]+)/g);
+  if (padR.length && padA.length) { const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length; if (avg(padA) < avg(padR)) proposals.push('Spacing: user tightened padding/margin in hand edits — prefer denser spacing than the generated default.'); if (avg(padA) > avg(padR)) proposals.push('Spacing: user loosened padding/margin in hand edits — prefer airier spacing than the generated default.'); }
+  const fontA = added.join('\n').match(/font-family:\s*['"]?([\w ]+)/);
+  if (fontA && /font-family/.test(removed.join('\n'))) proposals.push(`Typography: user swapped a font to "${fontA[1].trim()}" — record as a typography preference if repeated.`);
+  const radR = nums(removed, /border-radius:\s*([\d.]+)/g), radA = nums(added, /border-radius:\s*([\d.]+)/g);
+  if (radR.length && radA.length) proposals.push(`Radius: user changed border-radius (${radR[0]} -> ${radA[0]}) — note the preferred corner character.`);
+  const parR = removed.join('\n').match(/data-parallax="?(-?[\d.]+)/), parA = added.join('\n').match(/data-parallax="?(-?[\d.]+)/);
+  if (parR && parA) proposals.push(`Parallax: user changed a plane speed ${parR[1]} -> ${parA[1]} — ${Math.abs(parseFloat(parA[1])) < Math.abs(parseFloat(parR[1])) ? 'softer' : 'stronger'} motion preferred.`);
+  if (/box-shadow/.test(added.join('\n')) && /box-shadow/.test(removed.join('\n'))) proposals.push('Glow/shadow: user retuned a shadow or glow by hand — compare intensity against --glow before the next build.');
+  if (!proposals.length) console.log(`analyze-diff (${ref}): UI diff found no spacing/font/radius/parallax/shadow overrides. Nothing proposed.`);
+  else { console.log(`analyze-diff (${ref}) — ${proposals.length} proposal(s) (NOT auto-applied; record with --feedback to adopt):`); proposals.forEach((p) => console.log('  - ' + p)); }
+} else if (has('from-qa')) {
+  const file = opt('from-qa');
+  if (!file || !existsSync(file)) { console.error('from-qa needs an existing quality-report.json path'); process.exit(1); }
+  const report = JSON.parse(readFileSync(file, 'utf8'));
+  const failures = [];
+  if (Array.isArray(report.results)) for (const r of report.results) for (const f of r.failures || []) failures.push(f);
+  if (Array.isArray(report.failures)) failures.push(...report.failures);
+  const patterns = {};
+  for (const f of failures) { const p = String(f).replace(/^(console|network):\s*/, '').split(':')[0].trim(); if (p) patterns[p] = (patterns[p] || 0) + 1; }
+  const store = readJson('qa-patterns.json', { version: 1, patterns: {} });
+  for (const [p, n] of Object.entries(patterns)) {
+    const rec = store.patterns[p] || { count: 0, lastSeen: null, promotionFlagged: false };
+    rec.count += n; rec.lastSeen = today();
+    console.log(`qa pattern "${p}": seen ${rec.count} time(s) total`);
+    if (rec.count >= 2 && !rec.promotionFlagged) {
+      rec.promotionFlagged = true;
+      console.log(`  PROMOTION CANDIDATE: "${p}" has recurred >= 2 times. Per the protocol, propose a deterministic rule in scripts/lint-ui.sh or verification/verify.mjs (human-visible diff, never self-installed).`);
+      addLesson('Verification', `Recurring QA failure "${p}" — check for it before running the full gate`, 'verifier-failure');
+    }
+    store.patterns[p] = rec;
+  }
+  if (!failures.length) console.log('from-qa: report contains no failures. Nothing recorded.');
+  writeJson('qa-patterns.json', store);
+} else if (has('prune')) {
+  const groups = readLessons();
+  let total = 0, deduped = 0;
+  for (const g of GROUPS) {
+    const seen = new Set(); const keep = [];
+    for (const b of groups[g]) { const k = norm(b.toLowerCase()); if (seen.has(k)) { deduped++; continue; } seen.add(k); keep.push(b); }
+    groups[g] = keep; total += keep.length;
+  }
+  let dropped = 0;
+  if (total > 50) {
+    const dated = [];
+    for (const g of GROUPS) for (const b of groups[g]) { const m = b.match(/(\d{4}-\d{2}-\d{2})\)?$/); dated.push({ g, b, d: m ? m[1] : '9999' }); }
+    dated.sort((a, b2) => a.d < b2.d ? -1 : 1);
+    let excess = total - 50;
+    for (const item of dated) { if (!excess) break; const i = groups[item.g].indexOf(item.b); if (i >= 0) { groups[item.g].splice(i, 1); dropped++; excess--; } }
+  }
+  writeLessons(groups);
+  const profile = readJson('taste-profile.json', null);
+  let decayed = 0;
+  if (profile) {
+    const cutoff = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    for (const bucket of Object.values(profile.preferences)) {
+      if (Array.isArray(bucket)) { const before = bucket.length; bucket.splice(0, bucket.length, ...bucket.filter((e) => !(e.confidence < 0.35 && e.updated && e.updated < cutoff))); decayed += before - bucket.length; }
+      else for (const side of ['liked', 'disliked']) { const arr = bucket[side]; const before = arr.length; bucket[side] = arr.filter((e) => !(e.confidence < 0.35 && e.updated && e.updated < cutoff)); decayed += before - bucket[side].length; }
+    }
+    profile.updated = today();
+    writeJson('taste-profile.json', profile);
+  }
+  const hist = readJson('generation-history.json', null);
+  if (hist && hist.builds.length > (hist.cap || 25)) { hist.builds = hist.builds.slice(-(hist.cap || 25)); writeJson('generation-history.json', hist); }
+  console.log(`prune: lessons deduped ${deduped}, dropped-oldest ${dropped}, taste entries decayed ${decayed}. Lessons now ${Object.values(groups).reduce((a, g) => a + g.length, 0)}/50.`);
+} else {
+  console.log('learn-from-feedback.mjs — modes: --record-build | --feedback | --analyze-diff | --from-qa | --prune  (see core/references/self-improvement-protocol.md)');
+}

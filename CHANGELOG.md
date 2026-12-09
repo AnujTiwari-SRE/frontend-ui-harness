@@ -4,6 +4,36 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [13.0.0] — 2026-12-09
+### Added
+- 7-stage pipeline in `core/AGENTS.md`: memory hydration + Homepage-
+  Preservation Mode (Stage 0), 5-axis DesignBrief with an anti-repetition
+  law (Stage 1), design-system-first authoring (Stage 2), art-directed
+  asset generation (Stage 3), tactile build order (Stage 4), verification
+  (Stage 5), and log & learn (Stage 6).
+- `core/references/layout-and-diversity-matrix.md`: 8 layout archetypes
+  (L1–L8), 18 curated OKLCH palettes + bespoke seed-hue formula, 6
+  typographic voices. Plus `motion-hover-and-parallax.md`,
+  `visual-asset-and-imagery-pipeline.md`, and
+  `self-improvement-protocol.md`.
+- Self-improvement engine: `memory/` (taste-profile.json,
+  generation-history.json capped at 25, lessons.md capped at 50) and
+  `scripts/learn-from-feedback.mjs` (record-build, feedback,
+  analyze-diff, from-qa with ≥2-recurrence promotion flags, prune).
+  External signals only; installers seed memory only when absent.
+- `scripts/generate-visuals.mjs`: manifest-driven provider chain
+  (Gemini / OpenAI / Flux / local adapter / offline manifest mode) +
+  native token-coloured blueprint/monoline SVGs.
+- Gates: verify.mjs diversity check + image-dimension (CLS) check;
+  lint rules `fixed-attachment`, `layout-transition`,
+  `ai-purple-gradient` (both engines).
+- Four diversity-exemplar master prompts in `core/prompts/PROMPTS.md`.
+### Changed
+- `ui-hydrate` packets carry Memory + Preservation lines; `ui-architect`
+  emits the DesignBrief + `design-brief.json`; `ui-builder` builds
+  Stages 2–4; `ui-verify` documents the new gates; Blueprint 00 bans
+  repeated tuples and unrequested purple gradients.
+
 ## [12.0.0] — 2026-12-09
 ### Added
 - 6-stage cognitive workflow in `core/AGENTS.md`: classify the surface →

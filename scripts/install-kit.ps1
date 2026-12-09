@@ -47,6 +47,9 @@ if ((Want "claude") -or (Want "muse")) { Copy-Skills (Join-Path $Dir ".claude/sk
 $RefDest = Join-Path $Dir "references"
 New-Item -ItemType Directory -Force -Path $RefDest | Out-Null
 Copy-Item (Join-Path $Kit "core/references/*.md") $RefDest -Force
+# v13: seed memory only when absent (learned state belongs to the user)
+$MemDest = Join-Path $Dir "memory"
+if (-not (Test-Path $MemDest)) { New-Item -ItemType Directory -Force -Path $MemDest | Out-Null; Copy-Item (Join-Path $Kit "memory/*") $MemDest -Force }
 # v10: blueprint library must arrive complete (34 files) wherever skills land.
 foreach ($bpDir in @((Join-Path $Dir ".agents/skills/ui-builder/blueprints"), (Join-Path $Dir ".claude/skills/ui-builder/blueprints"))) {
   if (Test-Path $bpDir) { $n = (Get-ChildItem $bpDir -Filter *.md).Count; if ($n -ne 34) { Write-Warning "install-kit: $bpDir has $n blueprint files (expected 34)" } }

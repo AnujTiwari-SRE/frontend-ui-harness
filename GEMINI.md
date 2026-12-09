@@ -45,29 +45,57 @@
     rules + verify.mjs seo gates enforce it.
     See skills/ui-seo.
 
-## Workflow — the 6 stages (in order, every UI task)
-1. CLASSIFY the surface: marketing/conversion,
-   authenticated workspace, or end-customer site.
-   Never mix personas or copy voices on one surface.
-2. FORENSIC AUDIT (refactors only): never trust
-   axe 0 / Lighthouse 100 alone — check eye-scan
-   proximity, above-fold CTA, fixed-element
-   collisions, worst-case sparse data, voice leaks.
-3. ARCHITECT the 3-axis blueprint (<=20 lines):
-   Concept (goal, CTAs, section order, schema) x
-   Aesthetic preset (OKLCH undertone, fonts, radii,
-   polarity) x Data density (rich/sparse/empty
-   rules + 5 states). Hydrate first (ui-hydrate,
-   <=25-line Context Packet); see core/references/.
-4. BUILD in dependency order: tokens -> global
-   resets -> shells & grids -> primitives -> edge
-   states & mobile chrome. Golden first.
-5. SELF-CRITIQUE at 1440 + 375 against the
-   anti-slop and geometric rules; fix before
+## Workflow — the 7 stages (in order, every UI task)
+0. HYDRATE + MEMORY: ui-hydrate Context Packet
+   first; read memory/ (taste-profile.json,
+   generation-history.json, lessons.md) before
+   designing. Syncing an existing site's inner
+   pages? Homepage-Preservation Mode: / stays
+   read-only; extract its exact tokens, glows,
+   watermarks, borders.
+1. DESIGNBRIEF (<=22 lines, before any code):
+   commit 5 axes — Surface & persona; Layout
+   archetype (L1-L8, diversity matrix); Rich
+   colour architecture (18 curated palettes or
+   bespoke seed-hue derivation; NO unrequested
+   purple/violet); Typographic voice (6 voices);
+   Motion tier 0/1/2 + hover signature + visual
+   asset strategy. The (archetype, hueFamily,
+   voice) tuple must differ from the last 3
+   entries of memory/generation-history.json.
+   Save it as design-brief.json too (verify
+   reads it). Refactors also run the forensic
+   audit (never trust axe 0 / Lighthouse 100).
+2. DESIGN SYSTEM FIRST: all semantic tokens
+   (incl. --accent, --glow, --gradient-hero,
+   --shadow-elevated, --ease-expo) and component
+   variants (hero, glass, editorial, magnetic,
+   spotlight-card) land in the stylesheet /
+   primitives before any page code. No bg-white,
+   text-black, raw hex or ad-hoc inline style
+   overrides in page components.
+3. ASSETS: art-directed generation via
+   references/visual-asset-and-imagery-pipeline
+   + scripts/generate-visuals.mjs. Zero
+   placeholders, zero gradient blobs; the
+   truthfulness rules for real businesses are
+   non-negotiable.
+4. BUILD in dependency order: layout -> hover
+   craft -> parallax/motion (GPU-only) ->
+   sparse-data + 5-state resilience. Golden
+   first; self-critique at 1440 + 375 before
    verifying, not after.
-6. VERIFY: lint + verify.mjs (incl. geometric QA
-   gates). Report pass/fail explicitly, or the
-   task is not finished.
+5. VERIFY: lint + verify.mjs at 1440x900 +
+   375x812 — geometric gates, diversity check,
+   reduced-motion pass. Report pass/fail
+   explicitly, or the task is not finished.
+6. LOG + LEARN: append the build signature with
+   scripts/learn-from-feedback.mjs
+   --record-build. On user feedback, git-diff
+   hand edits, rejections, or QA failures, run
+   the matching learn mode (external signals
+   only — never self-praise; see
+   references/self-improvement-protocol.md).
 
 ## Exact commands (Mac/Linux, then Windows)
 - Lint one project:  bash scripts/lint-ui.sh
@@ -91,10 +119,18 @@
   (concept x preset, undertone math, trust rules),
   layout-and-craft-heuristics.md (sparse-data
   fallbacks, form/mobile ergonomics),
-  prompt-architecture-guide.md (the 5-block prompt
-  contract). Read for new surfaces and refactors.
-  (Installers copy these to references/ at the
-  project root.)
+  prompt-architecture-guide.md (5-block prompt
+  contract), layout-and-diversity-matrix.md
+  (L1-L8, 18 palettes, seed-hue, 6 voices),
+  motion-hover-and-parallax.md, visual-asset-
+  and-imagery-pipeline.md, self-improvement-
+  protocol.md. Read for new surfaces and
+  refactors. (Installers copy these to
+  references/ at the project root.)
+- memory/ — taste-profile.json,
+  generation-history.json, lessons.md: the
+  self-improvement state (Stage 0 + Stage 6).
+  Seeded by installers only when absent.
 
 ## Blueprints (auto-routing, default-unless-overridden)
 Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`). State the selection (`Active Blueprints: 00 + …`) in the plan; an explicit user override replaces only the detail it names.

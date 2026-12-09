@@ -36,6 +36,7 @@ function Scan-File([string]$f) {
   $allowSvg = ($lines -join "`n") -match 'lint-ui-allow-svg'
   $script:AllowNativeSelect = ($lines -join "`n") -match 'lint-ui-allow-native-select'
   $allowLayout = ($lines -join "`n") -match 'lint-ui-allow-layout-anim'
+  $allowPurple = ($lines -join "`n") -match 'lint-ui-allow-purple'
   $inKeyframes = $false
   for ($i = 0; $i -lt $lines.Count; $i++) {
     $line = $lines[$i]; $n = $i + 1
@@ -51,6 +52,9 @@ function Scan-File([string]$f) {
     }
     if ($line -match $ChartPat) { Note "${f}:${n}: chart-colour: use var(--chart-*) or var(--*) tokens in chart/SVG props" }
     if ($line -match 'transition-all') { Note "${f}:${n}: transition-all: target a property (transition-colors, transition-transform, transition-opacity, transition-shadow)" }
+    if ($line -match 'background-attachment\s*:\s*fixed') { Note "${f}:${n}: fixed-attachment: background-attachment: fixed is banned (mobile bug, not parallax) - use the data-parallax engine" }
+    if ($line -match 'transition:[^;}]*\b(top|left|right|bottom|width|height)\b') { Note "${f}:${n}: layout-transition: transitions must target transform/opacity/colors - never top/left/width/height" }
+    if (-not $allowPurple -and $line -match '(?i)linear-gradient\([^)]*(violet|purple|#7c3aed|#8b5cf6|#a855f7|#9333ea|#6d28d9)') { Note "${f}:${n}: ai-purple-gradient: unrequested purple/violet gradients are banned - pick a curated palette (opt-out: lint-ui-allow-purple when the user asked for purple)" }
     if ($f -match '\.css$' -and -not $allowLayout) {
       if ($line -match '@keyframes') { $inKeyframes = $true }
       elseif ($inKeyframes -and $line -match '^\s*(width|height|top|left|margin|padding)\s*:') { Note "${f}:${n}: layout-anim: do not animate width/height/top/left/margin/padding inside @keyframes - use transform/opacity" }
