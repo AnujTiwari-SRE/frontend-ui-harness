@@ -15,4 +15,4 @@ pipelines:
               bash scripts/lint-ui.sh "stacks/$s"
             done
           - diff -r core/blueprints skills/ui-builder/blueprints
-          - test "$(ls core/references/*.md | wc -l)" -eq 3
+          - test "$(ls core/references/*.md | wc -l)" -eq 7

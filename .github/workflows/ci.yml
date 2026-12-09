@@ -22,4 +22,4 @@ jobs:
       - name: Blueprint mirror check
         run: diff -r core/blueprints skills/ui-builder/blueprints
       - name: References present
-        run: test "$(ls core/references/*.md | wc -l)" -eq 3
+        run: test "$(ls core/references/*.md | wc -l)" -eq 7
