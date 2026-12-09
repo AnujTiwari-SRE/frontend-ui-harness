@@ -20,12 +20,12 @@ An accessible deployment-region select: proper listbox semantics, latency figure
 
 ## The 4 layers
 1. **Token Layer** — `core/tokens.css` (+ `tokens.json`, `tailwind-v4-theme.css`): complete semantic system (surfaces, typography, accents, status, structure, spacing, radius, elevation), light + dark, full OKLCH values mapped 1:1 into Tailwind v4 via `@theme inline`.
-2. **Policy Layer** — `core/AGENTS.md` (~130 lines, strict, rules at top AND bottom) + `core/DESIGN.md` (typography scale, 4/8 rhythm, surface layering, density modes, 390/768/1440 rules, anti-slop list, 4 Bad-vs-Good pairs). Deep heuristics live in on-demand `skills/`, not in base context.
-3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 5 Golden components each: AppShell, MetricCard, DataTable, FormDialog, StateViews.
-4. **Verification Layer** — `scripts/lint-ui.sh` (raw palette/hex/inline-svg/placeholder/empty-catch + typecheck), Claude Code `PostToolUse` hook (`configs/claude-settings.json`), Playwright MCP (`configs/mcp.json`), and `verification/verify.mjs` (console/page errors, HTTP >= 400, overflow, basic a11y, screenshots at 1440x900 + 390x844, light + dark).
+2. **Policy Layer** — `core/AGENTS.md` (~80 lines, strict, rules at top AND bottom) + `core/DESIGN.md` (typography scale, 4/8 rhythm, surface layering, density modes, 390/768/1440 rules, anti-slop list, 7 Bad-vs-Good pairs, head contract). Deep heuristics live in on-demand `skills/`, not in base context.
+3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 46 primitives and 17 Golden components (AppShell, LandingPage, DataTable, FormDialog, StateViews, CommandPalette, …), plus a 34-file auto-routing **blueprint library** (`core/blueprints/` — a ROUTER, the visual-craft Baseline 00, and page/component blueprints 01–32) that the architect, builder and verify skills execute by default.
+4. **Verification Layer** — `scripts/lint-ui.sh` (raw palette/hex/inline-svg/placeholder/empty-catch, raw-`<select>` ban, SEO head rules + typecheck), Claude Code `PostToolUse` hook (`configs/claude-settings.json`), Playwright MCP (`configs/mcp.json`), and `verification/verify.mjs` (console/page errors, HTTP >= 400, overflow, a11y, contrast, CLS, tap targets, dark-ladder + heading-hierarchy craft gates, rendered SEO head gates, screenshots at 1440x900 + 390x844, light + dark).
 
 ## Stacks
-- **Complete runnable starters:** `01-html-css-js` (zero build), `02-react-vite-tailwind-shadcn` (the reference baseline), `03-nextjs` (App Router, Server/Client boundaries, hydration-safe theme)
+- **Complete runnable starters:** `01-html-css-js` (zero build), `02-react-vite-tailwind-shadcn` (the reference baseline), `03-nextjs` (App Router, Server/Client boundaries, hydration-safe theme), `11-tanstack-start` (file-based routing, SSR-ready)
 - **Lightweight adapters (same token contract):** 04 Vue/Nuxt, 05 Svelte/SvelteKit, 06 Angular, 07 Astro, 08 Remix/Solid/Qwik, 09 React Native/Expo, 10 Bootstrap/MUI/AntD/Chakra
 
 ## Scaffold a project
@@ -37,7 +37,7 @@ An accessible deployment-region select: proper listbox semantics, latency figure
 The scaffolder copies the starter, injects core tokens/DESIGN/AGENTS, symlinks `CLAUDE.md -> AGENTS.md`, installs skills into `.agents/skills/` + `.claude/skills/`, writes `.claude/settings.json` + `.mcp.json`, copies lint + verification, runs `bun install` (JS stacks) and finishes with a green `lint-ui.sh` run.
 
 ## Workflow for every task
-Architect blueprint (<=20 lines, `core/prompts/architect-prompt.md`) -> Scoped build (2-4 files, `builder-prompt.md`) -> `bash scripts/lint-ui.sh` -> `node verification/verify.mjs --url <dev-url>` -> Review audit (`review-prompt.md`). See START-HERE.md for the 3 agent setups.
+Hydrate (`ui-hydrate` Context Packet) -> Architect plan opening with an `Active Blueprints: 00 + …` line (`ui-architect`) -> Scoped build (2-4 files, `ui-builder`) -> `bash scripts/lint-ui.sh` -> `node verification/verify.mjs --url <dev-url>` -> Review audit (`review-prompt.md`). See START-HERE.md for the 3 agent setups.
 
 ## Visual edits (click-to-source, dev only)
 
@@ -62,6 +62,11 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **4 new Golden components** in stacks 02/03/11 (+ vanilla CSS equivalents in 01): `PageHeader`, `SplitWorkspace`, `AlertSurface`, `ActivityTimeline` — 11 core Golden components, documented in `core/components-manifest.md`.
 - **lint-ui** (bash + PowerShell) now fails on raw `<select>` when the Select primitive exists, solid `bg-warning/destructive/success` fills on containers, and `p-0..p-3` on Cards.
 - **verify.mjs** now audits card padding, sibling card gaps, bottom-composer clipping and oversized neon backgrounds (HSL-measured) into `verify-report.json`, and measures WCAG contrast through a canvas so OKLCH colours are read correctly.
+
+## Blueprint library (v10)
+- **34 files in `core/blueprints/`** (mirrored into `skills/ui-builder/blueprints/`): `ROUTER.md`, the always-on `00-visual-craft-baseline.md`, 12 page blueprints (01–12: dashboards, landing, pricing, auth, settings, CRM inbox, AI chat, kanban, docs, ecommerce, profile) and 20 component/polish blueprints (13–32: select, command palette, data table, charts, forms, dialogs, navigation, toasts, uploads, code/diff, KPI bento, states, theming, motion, mobile/PWA, calendar, realtime, approvals, redesign audit). Each carries exact token values, a five-state anatomy, and explicit anti-patterns.
+- **Default-Unless-Overridden routing:** every UI request loads Baseline 00 + exactly one page blueprint + 1–3 component blueprints, unless the user, the project `DESIGN.md`, or a named override says otherwise. `ui-architect` states the selection (`Active Blueprints: 00 + …`) as the first line of every plan; `ui-verify` audits each active blueprint's anti-pattern section.
+- **Recalibrated dark ladder** (background `oklch(0.125 0.012 255)` — deep enough to kill the chalky look) with new verify.mjs craft gates: a chalky dark canvas or a flat heading hierarchy now fails verification.
 
 ## v11 additions — native SEO layer
 - **New skill `ui-seo`** (the kit's seventh): the build-time head contract — title (10–65 chars), meta description (50–170), absolute canonical, full OG set, JSON-LD by page type, exactly one `<h1>`, landmark rules, plus `robots.txt` / `sitemap.xml` / `llms.txt` upkeep and a pre-launch checklist (the starters ship an `https://example.com` placeholder origin you replace with your real one).
@@ -145,7 +150,7 @@ cd frontend-ui-harness
 .\scripts\new-project.ps1 -Stack react -Dir .\my-app -Agent auto
 ```
 
-Mirrors: GitLab `ciago-technologies-group/frontend-ui-harness` (public) and Bitbucket `anujtiwari-sre/frontend-ui-harness` (Ciago Technologies project).
+Repos: GitHub [`AnujTiwari-SRE/frontend-ui-harness`](https://github.com/AnujTiwari-SRE/frontend-ui-harness), GitLab [`ciago-technologies-group/frontend-ui-harness`](https://gitlab.com/ciago-technologies-group/frontend-ui-harness) (public), Bitbucket [`anujtiwari-sre/frontend-ui-harness`](https://bitbucket.org/anujtiwari-sre/frontend-ui-harness) (Ciago Technologies project) — same kit, same version, on all three.
 
 ### Windows notes
 
