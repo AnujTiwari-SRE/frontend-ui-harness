@@ -4,6 +4,21 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [15.0.0] — 2026-12-10
+### Added
+- Human-craft & de-slop gate: `core/references/human-craft-and-
+  unslop-gate.md` (the `unslop` copy/structure pass + the `hallmark`
+  rendered-hierarchy pass), wired as the mandatory second half of
+  Stage 5 in `core/AGENTS.md`, the cross-agent entry files, and
+  `ui-verify`. No UI task is complete before it.
+- Advisory automation: lint `WARN slop-lexical` (both engines,
+  opt-out `lint-ui-allow-slop`, never fails a run) and verify.mjs
+  `slop` report section — rendered-text clichés + a monotony
+  warning for ≥3 consecutive sections sharing a grid signature.
+### Changed
+- CI references assertion 8 → 9. No existing rule or gate changed
+  behaviour; warnings are additive and advisory by design.
+
 ## [14.0.0] — 2026-12-10
 ### Added
 - v0/Vercel + Geist toolkit, strictly additive: palettes `geist-void`

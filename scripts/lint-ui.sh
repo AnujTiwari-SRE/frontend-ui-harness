@@ -9,6 +9,9 @@ for a in "$@"; do case "$a" in --blocking) BLOCKING=1;; --hook-stdin) HOOK=1;; *
 report(){ if [ "$BLOCKING" -eq 1 ]; then printf "%b" "$1" >&2; else printf "%b" "$1"; fi; }
 VIOLATIONS=""
 SEO_ROOTS_SEEN=""
+WARNINGS=""
+warn(){ WARNINGS="${WARNINGS}WARN $1
+"; }
 note(){ VIOLATIONS="${VIOLATIONS}$1
 "; }
 scan_file(){
@@ -37,6 +40,10 @@ scan_file(){
   while IFS= read -r l; do note "$f:${l%%:*}: layout-transition: transitions must target transform/opacity/colors - never top/left/width/height"; done < <(grep -nE 'transition:[^;}]*\b(top|left|right|bottom|width|height)\b' "$f" 2>/dev/null || true)
   if ! grep -q 'lint-ui-allow-purple' "$f" 2>/dev/null; then
     while IFS= read -r l; do note "$f:${l%%:*}: ai-purple-gradient: unrequested purple/violet gradients are banned - pick a curated palette (opt-out: lint-ui-allow-purple when the user asked for purple)"; done < <(grep -niE 'linear-gradient\([^)]*(violet|purple|#7c3aed|#8b5cf6|#a855f7|#9333ea|#6d28d9)' "$f" 2>/dev/null || true)
+  fi
+  # v15: lexical slop WARNING (advisory — never fails the run; the human-craft gate judges context).
+  if ! grep -q 'lint-ui-allow-slop' "$f" 2>/dev/null; then
+    while IFS= read -r l; do warn "$f:${l%%:*}: slop-lexical: possible AI cliche in UI copy — rewrite with a concrete mechanism or drop it (human-craft-and-unslop-gate.md; opt-out: lint-ui-allow-slop)"; done < <(grep -niE '\b(unleash|elevate|seamless|next-gen|next-generation|empower|supercharge|delve|tapestry|testament|revolutionize|cutting-edge|streamline|all-in-one|built for modern teams)\b' "$f" 2>/dev/null || true)
   fi
   case "$f" in *.css)
     if ! grep -q 'lint-ui-allow-layout-anim' "$f"; then
@@ -128,6 +135,7 @@ else
     typecheck "$TARGET"
   fi
 fi
+if [ -n "$WARNINGS" ]; then report "$WARNINGS"; fi
 if [ -n "$VIOLATIONS" ]; then
   report "$VIOLATIONS"
   report "lint-ui: FAIL\n"

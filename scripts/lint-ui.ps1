@@ -19,6 +19,8 @@ foreach ($base in @((Get-Location).Path, (Split-Path $PSScriptRoot -Parent))) {
   }
 }
 function Note([string]$m) { $script:Violations.Add($m) }
+$script:Warnings = [System.Collections.Generic.List[string]]::new()
+function Warn([string]$m) { $script:Warnings.Add("WARN " + $m) }
 
 $SkipPattern = 'tokens\.css|tailwind-v4-theme\.css|tokens\.json|node_modules|\.next|dist|icons\.svg|sprite|\.md$|\.json$|\.lock$|bun\.lock|package-lock|yarn\.lock'
 $ExtPattern = '\.(ts|tsx|js|jsx|vue|svelte|html|css)$'
@@ -37,6 +39,7 @@ function Scan-File([string]$f) {
   $script:AllowNativeSelect = ($lines -join "`n") -match 'lint-ui-allow-native-select'
   $allowLayout = ($lines -join "`n") -match 'lint-ui-allow-layout-anim'
   $allowPurple = ($lines -join "`n") -match 'lint-ui-allow-purple'
+  $allowSlop = ($lines -join "`n") -match 'lint-ui-allow-slop'
   $inKeyframes = $false
   for ($i = 0; $i -lt $lines.Count; $i++) {
     $line = $lines[$i]; $n = $i + 1
@@ -55,6 +58,7 @@ function Scan-File([string]$f) {
     if ($line -match 'background-attachment\s*:\s*fixed') { Note "${f}:${n}: fixed-attachment: background-attachment: fixed is banned (mobile bug, not parallax) - use the data-parallax engine" }
     if ($line -match 'transition:[^;}]*\b(top|left|right|bottom|width|height)\b') { Note "${f}:${n}: layout-transition: transitions must target transform/opacity/colors - never top/left/width/height" }
     if (-not $allowPurple -and $line -match '(?i)linear-gradient\([^)]*(violet|purple|#7c3aed|#8b5cf6|#a855f7|#9333ea|#6d28d9)') { Note "${f}:${n}: ai-purple-gradient: unrequested purple/violet gradients are banned - pick a curated palette (opt-out: lint-ui-allow-purple when the user asked for purple)" }
+    if (-not $allowSlop -and $line -match '(?i)\b(unleash|elevate|seamless|next-gen|next-generation|empower|supercharge|delve|tapestry|testament|revolutionize|cutting-edge|streamline|all-in-one|built for modern teams)\b') { Warn "${f}:${n}: slop-lexical: possible AI cliche in UI copy - rewrite with a concrete mechanism or drop it (human-craft-and-unslop-gate.md; opt-out: lint-ui-allow-slop)" }
     if ($f -match '\.css$' -and -not $allowLayout) {
       if ($line -match '@keyframes') { $inKeyframes = $true }
       elseif ($inKeyframes -and $line -match '^\s*(width|height|top|left|margin|padding)\s*:') { Note "${f}:${n}: layout-anim: do not animate width/height/top/left/margin/padding inside @keyframes - use transform/opacity" }
@@ -147,6 +151,7 @@ if ($HookStdin) {
   }
 }
 
+if ($script:Warnings.Count -gt 0) { Write-Output (($script:Warnings -join "`n")) }
 if ($script:Violations.Count -gt 0) {
   $text = ($script:Violations -join "`n") + "`n"
   if ($Blocking) {

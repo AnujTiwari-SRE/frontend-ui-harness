@@ -21,17 +21,15 @@
 10. Colour budget 90/8/2 (DESIGN.md): 90% neutral,
     8% subtle tints/borders, 2% --primary for the
     one CTA, active indicator, focus rings. Status
-    = bg-*-subtle + border-*-border (AlertSurface),
-    never solid bg-warning/destructive/success
-    floods, never decorative bars on headings.
+    = subtle tint + border pairs (AlertSurface),
+    never solid status floods or decorative bars.
 11. Spacing floors: page p-4 sm:p-6 lg:p-8, sections
     space-y-6, cards p-5 min (p-4 compact), gaps
     gap-4 min. No p-1/p-2/p-3 on cards.
-12. v0 patterns: shells expose a Cmd+K CommandPalette
-    (Kbd hints); overlays use ResponsiveDialog
-    (Dialog desktop, bottom Drawer mobile); bento
-    cards carry interactive previews, never text
-    walls. Anti-slop copy is lint law (DESIGN.md).
+12. v0 patterns: shells expose a Cmd+K CommandPalette;
+    overlays use ResponsiveDialog (Dialog desktop,
+    bottom Drawer mobile); bento cards carry
+    interactive previews, never text walls.
 13. Layout: PageHeader (full-width, border-b) above
     every workspace; SplitWorkspace or AppShell for
     multi-column pages; composers pinned with
@@ -39,11 +37,9 @@
     Select primitive only.
 14. Head contract (v11): every shipped page carries
     a title (10-65 chars), description (50-170),
-    absolute canonical, OG set + JSON-LD, exactly
-    one h1 and a main landmark; robots.txt +
-    sitemap.xml live in the static root. lint seo-*
-    rules + verify.mjs seo gates enforce it.
-    See skills/ui-seo.
+    absolute canonical, OG set + JSON-LD, one h1
+    and a main landmark; robots.txt + sitemap.xml
+    in the static root. lint seo-* + verify enforce.
 
 ## Workflow — the 7 stages (in order, every UI task)
 0. HYDRATE + MEMORY: ui-hydrate Context Packet
@@ -63,17 +59,14 @@
    asset strategy. The (archetype, hueFamily,
    voice) tuple must differ from the last 3
    entries of memory/generation-history.json.
-   Save it as design-brief.json too (verify
-   reads it). Refactors also run the forensic
-   audit (never trust axe 0 / Lighthouse 100).
+   Save design-brief.json too. Refactors also
+   run the forensic audit.
 2. DESIGN SYSTEM FIRST: all semantic tokens
-   (incl. --accent, --glow, --gradient-hero,
-   --shadow-elevated, --ease-expo) and component
-   variants (hero, glass, editorial, magnetic,
+   (full set + extended) and component variants
+   (hero, glass, editorial, magnetic,
    spotlight-card) land in the stylesheet /
    primitives before any page code. No bg-white,
-   text-black, raw hex or ad-hoc inline style
-   overrides in page components.
+   text-black, raw hex or ad-hoc inline styles.
 3. ASSETS: art-directed generation via
    references/visual-asset-and-imagery-pipeline
    + scripts/generate-visuals.mjs. Zero
@@ -83,19 +76,25 @@
 4. BUILD in dependency order: layout -> hover
    craft -> parallax/motion (GPU-only) ->
    sparse-data + 5-state resilience. Golden
-   first; self-critique at 1440 + 375 before
-   verifying, not after.
-5. VERIFY: lint + verify.mjs at 1440x900 +
-   375x812 — geometric gates, diversity check,
-   reduced-motion pass. Report pass/fail
-   explicitly, or the task is not finished.
-6. LOG + LEARN: append the build signature with
-   scripts/learn-from-feedback.mjs
-   --record-build. On user feedback, git-diff
-   hand edits, rejections, or QA failures, run
-   the matching learn mode (external signals
-   only — never self-praise; see
-   references/self-improvement-protocol.md).
+   first; self-critique at 1440 + 375 first.
+5. VERIFY + HUMAN-CRAFT GATE: lint + verify.mjs
+   at 1440x900 + 375x812 — geometric gates,
+   diversity check, reduced-motion pass. Then
+   the mandatory rendered review (references/
+   human-craft-and-unslop-gate.md): screenshot
+   both viewports, run the unslop pass (copy +
+   structural clichés) and the hallmark pass
+   (focal anchor, pacing, restraint, optical
+   type, tactile hover, zero leftovers). Slop
+   warnings are fixed or recorded with a
+   reason. No UI task is complete before
+   this gate; report pass/fail explicitly.
+6. LOG + LEARN: record the build with
+   learn-from-feedback.mjs --record-build. On
+   user feedback, git-diff hand edits,
+   rejections or QA failures, run the matching
+   learn mode — external signals only, never
+   self-praise (self-improvement-protocol.md).
 
 ## Exact commands (Mac/Linux, then Windows)
 - Lint one project:  bash scripts/lint-ui.sh
@@ -125,9 +124,9 @@
   motion-hover-and-parallax.md, visual-asset-
   and-imagery-pipeline.md, self-improvement-
   protocol.md, v0-vercel-components-and-
-  craft.md (Geist toolkit, additive only).
-  (Installers copy these to references/ at
-  the project root.)
+  craft.md (Geist toolkit, additive only),
+  human-craft-and-unslop-gate.md (Stage 5).
+  (Installers copy these to references/.)
 - memory/ — taste-profile.json, generation-
   history.json, lessons.md: self-improvement
   state (Stages 0 + 6); seeded only when absent.

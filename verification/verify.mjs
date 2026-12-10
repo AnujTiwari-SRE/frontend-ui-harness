@@ -22,7 +22,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [] }
 let failures = 0
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
 // last 3 builds in memory/generation-history.json (preservation mode bypasses).
@@ -177,6 +177,31 @@ for (const route of routes) {
         const slop = await page.evaluate(() => { const text = (document.body.innerText || '').toLowerCase(); return ['lorem ipsum', 'john doe', 'jane doe', 'acme inc', 'acme corp'].filter((s) => text.includes(s)) })
         report.antiSlopCopy.push({ route, found: slop })
         if (slop.length) interactive.push('anti-slop copy found in rendered text: ' + slop.join(', '))
+      }
+      // v15 human-craft warnings (advisory — never fail the run): lexical cliches in rendered text + structural monotony
+      if (vname === 'desktop' && theme === 'light') {
+        const slopScan = await page.evaluate(() => {
+          const words = ['unleash', 'elevate', 'seamless', 'next-gen', 'next-generation', 'empower', 'supercharge', 'delve', 'tapestry', 'testament', 'revolutionize', 'cutting-edge', 'streamline', 'all-in-one', 'built for modern teams']
+          const text = (document.body.innerText || '').toLowerCase()
+          const found = words.filter((w) => text.includes(w))
+          const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+          const sigs = []
+          document.querySelectorAll('main section, body > section').forEach((sec) => {
+            if (!vis(sec)) return
+            let sig = null
+            sec.querySelectorAll('*').forEach((el) => { if (sig) return; const cs = getComputedStyle(el); if (cs.display === 'grid') { const kids = [...el.children].filter(vis); if (kids.length >= 2) { const cols = (cs.gridTemplateColumns || '').split(' ').filter(Boolean).length; if (cols >= 2) sig = cols + ' cols x ' + kids.length + ' cards' } } })
+            sigs.push(sig)
+          })
+          return { found, sigs }
+        })
+        const warns = []
+        if (slopScan.found.length) warns.push('slop lexical: rendered text contains ' + slopScan.found.join(', ') + ' — rewrite or record a reason (human-craft gate)')
+        let run = 1
+        for (let i = 1; i <= slopScan.sigs.length; i++) {
+          if (i < slopScan.sigs.length && slopScan.sigs[i] && slopScan.sigs[i] === slopScan.sigs[i - 1]) run++
+          else { if (run >= 3 && slopScan.sigs[i - 1]) warns.push('slop monotony: ' + run + ' consecutive sections share grid signature "' + slopScan.sigs[i - 1] + '" — re-architect one section (human-craft gate)'); run = 1 }
+        }
+        if (warns.length) { report.slop.push({ route, warnings: warns }); warns.forEach((w) => console.log('WARN ' + route + ' ' + w)) }
       }
       const cmdTriggerCount = await page.locator('[data-command-trigger]').count()
       if (cmdTriggerCount > 0) {
