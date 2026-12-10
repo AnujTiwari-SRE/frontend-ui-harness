@@ -12,12 +12,15 @@
 //                  --category layout|color|motion|hover|assets|copy
 //   --analyze-diff [git-ref]     (default HEAD; proposals only, never auto-applies)
 //   --from-qa <quality-report.json>
+//   --analyze-sameness           (v16: diversity-gate strikes -> window growth)
 //   --prune
-// Global: --memory-dir <path>  (default ./memory)
+// Global: --memory-dir <path>  (default resolution: --memory-dir >
+// $UI_HARNESS_MEMORY_DIR > ~/.ui-harness/memory when present > ./memory)
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { homedir } from 'node:os';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -26,7 +29,11 @@ const opt = (name, dflt) => {
 };
 const has = (name) => args.includes('--' + name);
 const today = () => new Date().toISOString().slice(0, 10);
-const MEM = opt('memory-dir', 'memory');
+// v16: one GLOBAL memory shared by every project (~/.ui-harness/memory),
+// seeded by install-kit only when absent. Project ./memory stays as the
+// fallback for plain-chat use and as a per-project mirror for record-build.
+const GLOBAL_MEM = join(homedir(), '.ui-harness', 'memory');
+const MEM = opt('memory-dir') || process.env.UI_HARNESS_MEMORY_DIR || (existsSync(GLOBAL_MEM) ? GLOBAL_MEM : 'memory');
 mkdirSync(MEM, { recursive: true });
 
 const readJson = (file, dflt) => {
@@ -113,7 +120,6 @@ function updateTaste(category, text, type) {
 
 // ---------- modes ----------
 if (has('record-build')) {
-  const hist = readJson('generation-history.json', { version: 1, cap: 25, builds: [] });
   const entry = {
     project: opt('project'), date: today(),
     layoutArchetype: opt('layout'), palette: opt('palette'), hueFamily: opt('hue-family'),
@@ -121,10 +127,18 @@ if (has('record-build')) {
     assetMode: opt('asset-mode'), outcome: opt('outcome', 'shipped'),
   };
   if (!entry.project || !entry.layoutArchetype || !entry.palette) { console.error('record-build needs --project, --layout, --palette at minimum'); process.exit(1); }
-  hist.builds.push(entry);
-  while (hist.builds.length > (hist.cap || 25)) hist.builds.shift();
-  writeJson('generation-history.json', hist);
-  console.log(`build recorded: ${entry.project} = ${entry.layoutArchetype} / ${entry.palette} / ${entry.typographyVoice} / tier ${entry.motionTier} / ${entry.assetMode} (history: ${hist.builds.length}/${hist.cap || 25})`);
+  const appendBuild = (dir) => {
+    const p = join(dir, 'generation-history.json');
+    const hist = existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : { version: 1, cap: 25, builds: [] };
+    hist.builds.push(entry);
+    while (hist.builds.length > (hist.cap || 25)) hist.builds.shift();
+    writeFileSync(p, JSON.stringify(hist, null, 2) + '\n');
+    return hist.builds.length;
+  };
+  const n = appendBuild(MEM);
+  console.log(`build recorded: ${entry.project} = ${entry.layoutArchetype} / ${entry.palette} / ${entry.typographyVoice} / tier ${entry.motionTier} / ${entry.assetMode} (history: ${n}/${25} in ${MEM})`);
+  // v16: mirror into the project-local memory when recording globally from inside a project.
+  if (MEM !== 'memory' && existsSync('memory')) { appendBuild('memory'); console.log('build mirrored to project memory/'); }
 } else if (has('feedback')) {
   const text = opt('feedback');
   const type = opt('type', 'corrected');
@@ -179,6 +193,32 @@ if (has('record-build')) {
   }
   if (!failures.length) console.log('from-qa: report contains no failures. Nothing recorded.');
   writeJson('qa-patterns.json', store);
+} else if (has('analyze-sameness')) {
+  // v16: the diversity gate (verify.mjs sameness section) increments
+  // per-axis strikes in diversity-state.json automatically. When one axis
+  // reaches >= 2 strikes, promote: grow diversityWindow by +2 (cap 7),
+  // reset that axis, and distill a lesson — no user feedback required.
+  const st = readJson('diversity-state.json', { diversityWindow: 3, samenessStrikes: { colour: 0, layout: 0 } });
+  st.diversityWindow = Math.max(1, Number(st.diversityWindow) || 3);
+  st.samenessStrikes = (st.samenessStrikes && typeof st.samenessStrikes === 'object') ? st.samenessStrikes : { colour: 0, layout: 0 };
+  let promoted = false;
+  for (const axis of ['colour', 'layout']) {
+    const strikes = Number(st.samenessStrikes[axis]) || 0;
+    if (strikes < 2) continue;
+    console.log(`sameness pattern "${axis}": ${strikes} strike(s) recorded by the diversity gate`);
+    if (st.diversityWindow < 7) {
+      const before = st.diversityWindow;
+      st.diversityWindow = Math.min(7, before + 2);
+      st.samenessStrikes[axis] = 0;
+      promoted = true;
+      console.log(`  PROMOTION CANDIDATE: "${axis}" sameness recurred >= 2 times — diversityWindow auto-grown ${before} -> ${st.diversityWindow} in diversity-state.json.`);
+      addLesson('Verification', `Sameness gate struck >= 2 times on the ${axis} axis — diversity window grown ${before} to ${st.diversityWindow}; re-roll the ${axis} axis before rebuilding`, 'verifier-failure');
+    } else {
+      console.log(`  PROMOTION CANDIDATE: "${axis}" sameness recurred >= 2 times, but diversityWindow is already at the cap (7). Propose a deterministic rule change instead.`);
+    }
+  }
+  writeJson('diversity-state.json', st);
+  if (!promoted) console.log(`analyze-sameness: no axis at >= 2 strikes (colour ${Number(st.samenessStrikes.colour) || 0}, layout ${Number(st.samenessStrikes.layout) || 0}; window ${st.diversityWindow}). Nothing promoted.`);
 } else if (has('prune')) {
   const groups = readLessons();
   let total = 0, deduped = 0;
@@ -211,5 +251,5 @@ if (has('record-build')) {
   if (hist && hist.builds.length > (hist.cap || 25)) { hist.builds = hist.builds.slice(-(hist.cap || 25)); writeJson('generation-history.json', hist); }
   console.log(`prune: lessons deduped ${deduped}, dropped-oldest ${dropped}, taste entries decayed ${decayed}. Lessons now ${Object.values(groups).reduce((a, g) => a + g.length, 0)}/50.`);
 } else {
-  console.log('learn-from-feedback.mjs — modes: --record-build | --feedback | --analyze-diff | --from-qa | --prune  (see core/references/self-improvement-protocol.md)');
+  console.log('learn-from-feedback.mjs — modes: --record-build | --feedback | --analyze-diff | --from-qa | --analyze-sameness | --prune  (see core/references/self-improvement-protocol.md)');
 }

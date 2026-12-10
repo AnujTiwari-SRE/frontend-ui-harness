@@ -1,10 +1,14 @@
 # Layout & Diversity Matrix (v13)
 
-The anti-sameness source. Every `DesignBrief` (ui-architect, Stage 1) picks
-ONE archetype, ONE palette (or a bespoke seed-hue derivation), and ONE
-typographic voice — and must not repeat the `(archetype, hueFamily,
-typographyVoice)` tuple from the last 3 entries of
-`memory/generation-history.json`. The 7/5 asymmetric hero from
+The anti-sameness source. Every `DesignBrief` (ui-architect, Stage 1)
+carries ONE archetype, ONE palette (or a bespoke seed-hue derivation),
+and ONE typographic voice — and must not repeat the `(archetype,
+hueFamily, typographyVoice)` tuple from the last `diversityWindow`
+entries (default 3) of the **global** generation history
+(`~/.ui-harness/memory/generation-history.json`; project `memory/` is
+the fallback). Since v16 the tuple is rolled by
+`scripts/roll-brief.mjs`, which enforces the exclusion mechanically.
+The 7/5 asymmetric hero from
 `layout-and-craft-heuristics.md` lives inside L5; it is one option of
 eight, never the default twice in a row.
 
@@ -93,6 +97,16 @@ asks for it** — it is the default AI tell. Values are copy-ready; drop the
 block into `tokens.css` and keep the kit's semantic names. `--glow` is
 `--primary` at low alpha for shadows/spotlights; `--gradient-surface` is
 a same-hue lightness ramp, never a rainbow.
+
+**v16 — the 20 palettes are named presets, not the ceiling.** The
+seed-hue derivation below is a palette *generator*: any hue 0–360 becomes
+a complete light + dark system, so the effective design space is
+**8 archetypes × unlimited hues × 7 voices**. The presets exist for
+speed and for proven pairings; a brief that needs a brand hue outside
+them derives it, it does not settle for the nearest preset. Since v16
+the tuple is normally **rolled** by `scripts/roll-brief.mjs` (~50%
+curated / ~50% bespoke draws), not hand-picked — see
+`diversity-enforcement-and-sameness-gate.md`.
 
 ### Warm Editorial & Craft
 

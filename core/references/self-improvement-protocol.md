@@ -16,15 +16,30 @@ Code's split between soft memory and hard hooks.
 | `memory/taste-profile.json` | preferences with confidence 0.0–1.0, evidence counts, provenance | — | soft / advisory |
 | `memory/generation-history.json` | last builds' 5-axis signatures | 25 entries | anti-repetition ledger |
 | `memory/lessons.md` | distilled operational rules, 5 groups | **50 bullets** | soft / loaded at Stage 0 |
+| `memory/diversity-state.json` | `diversityWindow` + per-axis sameness strikes (v16) | — | mechanical / gate state |
 
 Installers seed `memory/` into a project **only when absent** — learned
 state belongs to the user and is never overwritten by an upgrade.
+
+**v16 — the memory is global.** Since v16 the canonical ledger lives at
+`~/.ui-harness/memory/` and is shared by every project on the machine
+(per-project histories meant every fresh scaffold started with amnesia,
+and the anti-repetition law never bit). Resolution: `--memory-dir` >
+`$UI_HARNESS_MEMORY_DIR` > `~/.ui-harness/memory` when present >
+project `./memory` (the plain-chat fallback). Installers seed the
+global directory only when absent, under the same never-overwrite rule.
+Full spec: `diversity-enforcement-and-sameness-gate.md`.
 
 ## The loop
 
 1. **Trigger.** Something external happens: the user corrects, approves,
    or rejects output; the user hand-edits generated code; lint/verify
    fails and is fixed. No trigger, no learning.
+   **v16 addition:** the diversity gate is an automatic trigger.
+   verify.mjs measures every build's rendered hues + layout signature
+   against the global history, records the build itself, and counts
+   sameness strikes per axis — the loop no longer waits for the user
+   to notice "same colour again".
 2. **Distiller.** `learn-from-feedback.mjs` converts the trigger into
    (a) a one-line generalizable lesson, (b) a confidence-weighted taste
    update, or (c) a history entry. Specifics ("this hero") are
@@ -34,6 +49,15 @@ state belongs to the user and is never overwritten by an upgrade.
    Enforcement Promotion**: it graduates into a deterministic rule in
    `scripts/lint-ui.sh` / `verification/verify.mjs` — proposed as a
    diff for the user, never silently self-installed.
+   **v16 addition:** sameness strikes are the one pre-authorised
+   exception to "proposed, not applied": at ≥ 2 strikes on one axis,
+   `learn-from-feedback.mjs --analyze-sameness` prints the PROMOTION
+   CANDIDATE line **and** auto-grows `diversityWindow` by +2 (cap 7)
+   in `diversity-state.json`, resetting that axis and distilling a
+   lesson (source `verifier-failure`). The growth is a bounded numeric
+   tightening inside gate state — it never edits rules, skills, or
+   project code — and it is printed + git-visible like every other
+   automated update.
 4. **Pruner.** `--prune` merges duplicate lessons, decays rules whose
    confidence < 0.35 and last evidence is > 60 days old, and enforces
    the 50-bullet ceiling (lowest-confidence first). Memory that only
@@ -73,6 +97,8 @@ node scripts/learn-from-feedback.mjs --feedback "rail too wide" \
   --type corrected --category layout
 node scripts/learn-from-feedback.mjs --analyze-diff [git-ref]
 node scripts/learn-from-feedback.mjs --from-qa <quality-report.json>
+node scripts/learn-from-feedback.mjs --analyze-sameness
 node scripts/learn-from-feedback.mjs --prune
-# --memory-dir <path> overrides the default ./memory (used by tests)
+# --memory-dir <path> overrides memory resolution (used by tests);
+# default: $UI_HARNESS_MEMORY_DIR > ~/.ui-harness/memory > ./memory
 ```

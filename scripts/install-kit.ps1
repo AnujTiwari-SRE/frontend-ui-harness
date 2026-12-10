@@ -50,6 +50,11 @@ Copy-Item (Join-Path $Kit "core/references/*.md") $RefDest -Force
 # v13: seed memory only when absent (learned state belongs to the user)
 $MemDest = Join-Path $Dir "memory"
 if (-not (Test-Path $MemDest)) { New-Item -ItemType Directory -Force -Path $MemDest | Out-Null; Copy-Item (Join-Path $Kit "memory/*") $MemDest -Force }
+# v16: seed the GLOBAL memory (~/.ui-harness/memory) once, only when absent —
+# the anti-repetition ledger shared by every project on this machine.
+$GlobalMem = $env:UI_HARNESS_MEMORY_DIR
+if (-not $GlobalMem) { $GlobalMem = Join-Path $HOME ".ui-harness/memory" }
+if (-not (Test-Path $GlobalMem)) { New-Item -ItemType Directory -Force -Path $GlobalMem | Out-Null; Copy-Item (Join-Path $Kit "memory/*") $GlobalMem -Force }
 # v10: blueprint library must arrive complete (34 files) wherever skills land.
 foreach ($bpDir in @((Join-Path $Dir ".agents/skills/ui-builder/blueprints"), (Join-Path $Dir ".claude/skills/ui-builder/blueprints"))) {
   if (Test-Path $bpDir) { $n = (Get-ChildItem $bpDir -Filter *.md).Count; if ($n -ne 34) { Write-Warning "install-kit: $bpDir has $n blueprint files (expected 34)" } }

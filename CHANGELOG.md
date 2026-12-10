@@ -4,6 +4,42 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [16.0.0] — 2026-12-10
+### Added
+- `scripts/roll-brief.mjs` — the roll law: the DesignBrief tuple is
+  drawn (~50% curated palettes / ~50% bespoke seed-hue, purple band
+  excluded), never hand-picked; mechanical exclusion of the last
+  `diversityWindow` global-history tuples; `--seed` determinism,
+  `--variants 3`, `--override` with a mandatory written reason, and a
+  `--preserve` bypass for Homepage-Preservation Mode.
+- Global generation history at `~/.ui-harness/memory/` (history,
+  taste, lessons, new `diversity-state.json`), seeded by both
+  installers only when absent; resolution `--memory-dir` >
+  `$UI_HARNESS_MEMORY_DIR` > global > project `memory/` fallback.
+  `--record-build` writes globally and mirrors into project memory.
+- Sameness gate in `verification/verify.mjs` (report section
+  `sameness`, advisory WARNs ending `(diversity gate)`): rendered
+  dominant hues (12 families) + layout signature measured on the
+  first route and compared against the global window; per-axis
+  strikes in `diversity-state.json`; verify auto-records every build
+  to the global history.
+- `learn-from-feedback.mjs --analyze-sameness`: ≥2 strikes on one
+  axis prints `PROMOTION CANDIDATE` and auto-grows `diversityWindow`
+  +2 (cap 7), resetting the axis and distilling a lesson.
+- `core/references/diversity-enforcement-and-sameness-gate.md`
+  (10th reference); `memory/diversity-state.json` seed.
+### Changed
+- Diversity matrix: the 20 palettes are named presets, not the
+  ceiling — the seed-hue derivation is the palette generator
+  (8 archetypes × unlimited hues × 7 voices).
+- `core/AGENTS.md` Stages 0/1/5/6 carry the roll law, the sameness
+  gate, global memory, and auto-record (145 lines); ui-architect,
+  ui-verify, ui-hydrate, ui-harness-init and the four editor
+  adapters synced; scaffolders now ship `roll-brief.mjs` +
+  `learn-from-feedback.mjs` in project `scripts/`.
+- CI references assertion 9 → 10. No existing gate changed
+  behaviour; the sameness gate is advisory by design.
+
 ## [15.0.0] — 2026-12-10
 ### Added
 - Human-craft & de-slop gate: `core/references/human-craft-and-

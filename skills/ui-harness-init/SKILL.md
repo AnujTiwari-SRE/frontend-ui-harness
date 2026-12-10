@@ -27,6 +27,7 @@ Copy from the kit into the project root:
 - macOS/Linux: `bash scripts/install-kit.sh --agent <agent>`
 - Windows: `powershell -ExecutionPolicy Bypass -File scripts/install-kit.ps1 -Agent <agent>`
 - This installs the 7 skills to the locations the agent reads (`.agents/skills/`, `.claude/skills/`, plus Muse's `~/workspace/custom-skills/` on macOS/Linux or `%USERPROFILE%\workspace\custom-skills\` on Windows) and the root entry files into the current project. It never fails on a missing agent folder. It also seeds `references/` (the design-thinking references) and `memory/` (taste-profile.json, generation-history.json, lessons.md — the self-improvement state) into the project; `memory/` is seeded **only when absent**, because learned state belongs to the user and upgrades never overwrite it.
+- **Global memory (v16):** the installer also seeds `~/.ui-harness/memory/` (the same seed files plus `diversity-state.json`) **only when absent** — this is the anti-repetition ledger shared by *every* project on the machine, read by `roll-brief.mjs`, `verify.mjs` and `learn-from-feedback.mjs` (resolution: `--memory-dir` > `$UI_HARNESS_MEMORY_DIR` > global dir > project `memory/` fallback). Never delete or reseed an existing global memory to "fix" diversity — its history is the mechanism.
 
 ## 4. Confirm before finishing
 List the installed skill folders (`ui-harness-init`, `ui-hydrate`, `ui-architect`, `ui-builder`, `ui-motion`, `ui-verify`, `ui-seo`) in the target location and run the lint once:

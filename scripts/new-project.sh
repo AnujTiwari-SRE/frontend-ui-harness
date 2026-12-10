@@ -31,7 +31,7 @@ mkdir -p "$DIR/.claude/agents" "$DIR/scripts" "$DIR/verification" "$DIR/prompts"
 cp "$KIT/core/themes/"*.css "$DIR/themes/" 2>/dev/null || true
 bash "$KIT/scripts/install-kit.sh" --dir "$DIR" --agent "$AGENT"
 cp -r "$KIT/configs/agents/." "$DIR/.claude/agents/"
-cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$DIR/scripts/"
+cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$KIT/scripts/roll-brief.mjs" "$KIT/scripts/learn-from-feedback.mjs" "$DIR/scripts/"
 cp "$KIT/core/prompts/architect-prompt.md" "$KIT/core/prompts/builder-prompt.md" "$KIT/core/prompts/review-prompt.md" "$DIR/prompts/"
 case "$STACK" in
   html) STACKPROMPT="01-html-css-js";;

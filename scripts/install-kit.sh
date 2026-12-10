@@ -40,6 +40,10 @@ mkdir -p "$DIR/.agents/skills"; cp -r "$KIT/skills/." "$DIR/.agents/skills/"
 mkdir -p "$DIR/references"; cp "$KIT/core/references/"*.md "$DIR/references/" 2>/dev/null || true
 # v13: self-improvement memory seeds land only when absent (learned state belongs to the user)
 if [ ! -d "$DIR/memory" ]; then mkdir -p "$DIR/memory"; cp "$KIT/memory/"*.json "$KIT/memory/"*.md "$DIR/memory/" 2>/dev/null || true; fi
+# v16: the GLOBAL memory (~/.ui-harness/memory) is the anti-repetition ledger
+# shared by EVERY project on this machine; seeded once, only when absent.
+GLOBAL_MEM="${UI_HARNESS_MEMORY_DIR:-$HOME/.ui-harness/memory}"
+if [ ! -d "$GLOBAL_MEM" ]; then mkdir -p "$GLOBAL_MEM"; cp "$KIT/memory/"*.json "$KIT/memory/"*.md "$GLOBAL_MEM/" 2>/dev/null || true; fi
 if want claude || want muse; then mkdir -p "$DIR/.claude/skills"; cp -r "$KIT/skills/." "$DIR/.claude/skills/"; fi
 # v10: blueprint library must arrive complete (34 files) wherever skills land.
 for BP_DIR in "$DIR/.agents/skills/ui-builder/blueprints" "$DIR/.claude/skills/ui-builder/blueprints"; do

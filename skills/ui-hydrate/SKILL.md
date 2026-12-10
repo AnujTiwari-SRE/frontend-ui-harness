@@ -25,7 +25,7 @@ Cheap and fast models degrade when the whole repo is in context. Hydration is th
 CONTEXT PACKET
 Task: <one line>
 Surface: <marketing / workspace / end-customer — Stage 1 classification; personas never mix>
-Memory: <taste hits, last-3 history tuples to avoid, lessons that apply — or "memory empty">
+Memory: <taste hits, last-N history tuples to avoid (global history, ~/.ui-harness/memory — project memory/ fallback), lessons that apply — or "memory empty">
 Preservation: <on — homepage frozen, its tokens/glows/watermarks/borders extracted | off>
 Modify (2-4): <path — why, one line each>
 Reuse: <exact ui/* and golden/* components with import paths>
@@ -36,7 +36,7 @@ Risks: <one line, or "none">
 ```
 
 ## Rules
-- **Stage 0 memory hydration (v13):** before scoping, read `memory/taste-profile.json`, `memory/generation-history.json`, and `memory/lessons.md` when they exist, and read the project's existing tokens/components (`tokens.css` / `styles.css` / `components/ui/*`) before proposing anything new. If the task syncs inner routes of an existing site, activate **Homepage-Preservation Mode**: the homepage (`/`) is read-only reference — extract its exact tokens, ambient glows, watermark numbers, and card borders into the packet, and never redesign it.
+- **Stage 0 memory hydration (v13; global since v16):** before scoping, read the memory files when they exist — the **global** memory first (`~/.ui-harness/memory/taste-profile.json`, `generation-history.json`, `lessons.md`, `diversity-state.json`; `$UI_HARNESS_MEMORY_DIR` overrides), falling back to project `memory/` — and read the project's existing tokens/components (`tokens.css` / `styles.css` / `components/ui/*`) before proposing anything new. The packet's Memory line names the recent tuples the roll must avoid. If the task syncs inner routes of an existing site, activate **Homepage-Preservation Mode**: the homepage (`/`) is read-only reference — extract its exact tokens, ambient glows, watermark numbers, and card borders into the packet, and never redesign it.
 - Read-only. 2-4 target files is a hard default; exceeding it needs a one-line justification in the packet.
 - Name exact tokens (e.g. `--card`, `--border-strong`, `--warning-subtle`), not "the theme".
 - If no archetype matches, say so in Risks and let ui-architect choose the closest one — do not scope a from-scratch page silently.

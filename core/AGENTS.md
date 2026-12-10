@@ -42,58 +42,65 @@
 
 ## Workflow — the 7 stages (in order, every UI task)
 0. HYDRATE + MEMORY: ui-hydrate Context Packet
-   first; read memory/ (taste-profile.json,
-   generation-history.json, lessons.md) before
-   designing. Syncing an existing site's inner
+   first; read the GLOBAL memory (~/.ui-harness/
+   memory; project memory/ is the fallback)
+   before designing. Syncing an existing site's inner
    pages? Homepage-Preservation Mode: / stays
    read-only; extract its exact tokens, glows,
    watermarks, borders.
 1. DESIGNBRIEF (<=22 lines, before any code):
-   commit 5 axes — Surface & persona; Layout
-   archetype (L1-L8, diversity matrix); Rich
-   colour architecture (20 curated palettes or
-   bespoke seed-hue derivation; NO unrequested
-   purple/violet); Typographic voice (7 voices);
-   Motion tier 0/1/2 + hover signature + visual
-   asset strategy. The (archetype, hueFamily,
-   voice) tuple must differ from the last 3
-   entries of memory/generation-history.json.
-   Save design-brief.json too. Refactors also
-   run the forensic audit.
+   ROLL, DON'T REACH (v16): the (archetype,
+   palette, voice) tuple is DRAWN by scripts/
+   roll-brief.mjs (~50% curated / ~50% bespoke
+   seed-hue — the matrix is a generator, not a
+   ceiling), never hand-picked; the roll excludes
+   the last diversityWindow (default 3) global
+   tuples mechanically. Override only with a
+   written reason in design-brief.json (source:
+   "override"); Preservation Mode bypasses the
+   roll. On request, or after 2 sameness
+   strikes, present 3 rolled variants first
+   (--variants 3) and let the user pick. Commit
+   the other axes: Surface & persona; colour
+   architecture from the rolled palette (NO
+   unrequested purple/violet); Motion tier 0/1/2
+   + hover + assets. Save design-brief.json.
+   Refactors also run the forensic audit.
 2. DESIGN SYSTEM FIRST: all semantic tokens
-   (full set + extended) and component variants
-   (hero, glass, editorial, magnetic,
-   spotlight-card) land in the stylesheet /
-   primitives before any page code. No bg-white,
-   text-black, raw hex or ad-hoc inline styles.
+   and component variants land in the stylesheet
+   / primitives before any page code. No
+   bg-white, text-black, raw hex, inline styles.
 3. ASSETS: art-directed generation via
    references/visual-asset-and-imagery-pipeline
    + scripts/generate-visuals.mjs. Zero
-   placeholders, zero gradient blobs; the
-   truthfulness rules for real businesses are
-   non-negotiable.
+   placeholders, zero gradient blobs; real-
+   business truthfulness rules are non-negotiable.
 4. BUILD in dependency order: layout -> hover
    craft -> parallax/motion (GPU-only) ->
    sparse-data + 5-state resilience. Golden
    first; self-critique at 1440 + 375 first.
 5. VERIFY + HUMAN-CRAFT GATE: lint + verify.mjs
    at 1440x900 + 375x812 — geometric gates,
-   diversity check, reduced-motion pass. Then
+   diversity check, reduced-motion pass, and
+   the v16 sameness gate (rendered identity vs
+   global history; WARN — re-roll the struck
+   axis only). Then
    the mandatory rendered review (references/
    human-craft-and-unslop-gate.md): screenshot
    both viewports, run the unslop pass (copy +
    structural clichés) and the hallmark pass
-   (focal anchor, pacing, restraint, optical
-   type, tactile hover, zero leftovers). Slop
+   (anchor, pacing, restraint, optical type,
+   tactile hover, zero leftovers). Slop
    warnings are fixed or recorded with a
-   reason. No UI task is complete before
-   this gate; report pass/fail explicitly.
-6. LOG + LEARN: record the build with
-   learn-from-feedback.mjs --record-build. On
-   user feedback, git-diff hand edits,
-   rejections or QA failures, run the matching
-   learn mode — external signals only, never
-   self-praise (self-improvement-protocol.md).
+   reason. No task is complete before this gate.
+6. LOG + LEARN: verify AUTO-RECORDS every build
+   to the global history (v16); --record-build
+   remains for manual entries. Sameness strikes
+   feed --analyze-sameness (window grows at
+   >=2 strikes per axis). On user feedback,
+   hand edits, rejections or QA failures, run
+   the matching learn mode — external signals
+   only, never self-praise.
 
 ## Exact commands (Mac/Linux, then Windows)
 - Lint one project:  bash scripts/lint-ui.sh
@@ -113,22 +120,21 @@
 - prompts/stack-rules.md — this stack's rules.
 - skills/ui-architect|ui-builder|ui-verify|
   ui-hydrate — deep guidance, on demand only.
-- core/references/ — design-thinking-protocol.md
-  (concept x preset, undertone math, trust rules),
-  layout-and-craft-heuristics.md (sparse-data
-  fallbacks, form/mobile ergonomics),
-  prompt-architecture-guide.md (5-block prompt
-  contract), layout-and-diversity-matrix.md
-  (L1-L8, 20 palettes, seed-hue, 7 voices),
+- core/references/ — design-thinking-protocol.md,
+  layout-and-craft-heuristics.md, prompt-
+  architecture-guide.md, layout-and-diversity-
+  matrix.md (L1-L8, palettes, seed-hue, voices),
   motion-hover-and-parallax.md, visual-asset-
   and-imagery-pipeline.md, self-improvement-
-  protocol.md, v0-vercel-components-and-
-  craft.md (Geist toolkit, additive only),
-  human-craft-and-unslop-gate.md (Stage 5).
-  (Installers copy these to references/.)
-- memory/ — taste-profile.json, generation-
-  history.json, lessons.md: self-improvement
-  state (Stages 0 + 6); seeded only when absent.
+  protocol.md, v0-vercel-components-and-craft.md
+  (Geist toolkit), human-craft-and-unslop-gate.md
+  (Stage 5), diversity-enforcement-and-
+  sameness-gate.md (Stages 1 + 5: roll law +
+  sameness gate). Installers copy to references/.
+- ~/.ui-harness/memory/ — GLOBAL self-improve-
+  ment state (taste, history, lessons, diversity
+  state) shared by all projects (Stages 0 + 6);
+  project memory/ fallback; seeded when absent.
 
 ## Blueprints (auto-routing, default-unless-overridden)
 Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`). State the selection (`Active Blueprints: 00 + …`) in the plan; an explicit user override replaces only the detail it names.

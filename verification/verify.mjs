@@ -3,6 +3,8 @@
 // console/page errors, HTTP>=400, horizontal overflow, basic a11y, WCAG contrast,
 // theme-toggle persistence, dialog open/Escape smoke test. Screenshots + verify-report.json.
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
+import { join, basename } from 'node:path'
+import { homedir } from 'node:os'
 let chromium
 try {
   ;({ chromium } = await import('playwright'))
@@ -22,7 +24,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [] }
 let failures = 0
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
 // last 3 builds in memory/generation-history.json (preservation mode bypasses).
@@ -202,6 +204,80 @@ for (const route of routes) {
           else { if (run >= 3 && slopScan.sigs[i - 1]) warns.push('slop monotony: ' + run + ' consecutive sections share grid signature "' + slopScan.sigs[i - 1] + '" — re-architect one section (human-craft gate)'); run = 1 }
         }
         if (warns.length) { report.slop.push({ route, warnings: warns }); warns.forEach((w) => console.log('WARN ' + route + ' ' + w)) }
+      }
+      // v16 sameness gate (advisory — never fails the run): on the first route,
+      // measure this build's ACTUAL rendered identity (dominant hues from
+      // computed styles + a layout signature), compare it against the GLOBAL
+      // generation history (~/.ui-harness/memory, project memory/ fallback),
+      // warn when colour or layout repeats inside the diversity window, count
+      // strikes in diversity-state.json, then AUTO-RECORD this build to the
+      // global history — recording no longer depends on the agent's Stage 6.
+      if (vname === 'desktop' && theme === 'light' && route === routes[0]) {
+        try {
+          const ident = await page.evaluate(() => {
+            const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+            const hslOf = (color) => { if (!color || color === 'transparent' || color === 'rgba(0, 0, 0, 0)') return null; cx.fillStyle = color; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; const r = d[0] / 255, g = d[1] / 255, b = d[2] / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx === mn) return { hue: 0, sat: 0 }; const dd = mx - mn; const l = (mx + mn) / 2; const s = l > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn); let h = 0; if (mx === r) h = ((g - b) / dd) % 6; else if (mx === g) h = (b - r) / dd + 2; else h = (r - g) / dd + 4; return { hue: ((h * 60) + 360) % 360, sat: s } }
+            const sample = (role, el, prop) => { if (!el) return null; const v = hslOf(getComputedStyle(el)[prop]); return v && v.sat >= 0.18 ? { role, hue: Math.round(v.hue), sat: Math.round(v.sat * 100) / 100 } : null }
+            const cta = [...document.querySelectorAll('a, button')].find((el) => String(el.className).includes('bg-primary')) || document.querySelector('button')
+            const hues = [
+              sample('cta', cta, 'backgroundColor'),
+              sample('heading', document.querySelector('h1'), 'color'),
+              sample('header', document.querySelector('header'), 'backgroundColor'),
+              sample('body', document.body, 'backgroundColor'),
+            ].filter(Boolean)
+            const primary = hues.find((x) => x.role === 'cta') || hues.find((x) => x.role === 'heading') || hues[0] || null
+            const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+            const sigs = []
+            document.querySelectorAll('main section, body > section').forEach((sec) => {
+              if (!vis(sec)) return
+              let sig = null
+              sec.querySelectorAll('*').forEach((el) => { if (sig) return; const cs = getComputedStyle(el); if (cs.display === 'grid') { const kids = [...el.children].filter(vis); if (kids.length >= 2) { const cols = (cs.gridTemplateColumns || '').split(' ').filter(Boolean).length; if (cols >= 2) sig = cols + ' cols x ' + kids.length + ' cards' } } })
+              sigs.push(sig)
+            })
+            const layoutSignature = sigs.length ? sigs.map((x) => x || 'none').join(' | ') + ' :: ' + sigs.length + ' sections' : 'no-sections'
+            return { hues, primaryHue: primary ? primary.hue : null, layoutSignature }
+          })
+          const BUCKETS = ['red', 'orange', 'amber', 'chartreuse', 'green', 'emerald', 'cyan', 'azure', 'blue', 'violet', 'magenta', 'rose']
+          const bucketOf = (hue) => hue === null || hue === undefined ? null : BUCKETS[Math.floor(((hue % 360) + 360) % 360 / 30)]
+          const gmem = process.env.UI_HARNESS_MEMORY_DIR || (existsSync(join(homedir(), '.ui-harness', 'memory')) ? join(homedir(), '.ui-harness', 'memory') : 'memory')
+          const histPath = join(gmem, 'generation-history.json')
+          const statePath = join(gmem, 'diversity-state.json')
+          let ghist = { version: 1, cap: 25, builds: [] }
+          try { if (existsSync(histPath)) ghist = JSON.parse(readFileSync(histPath, 'utf8')) } catch {}
+          let dstate = { diversityWindow: 3, samenessStrikes: { colour: 0, layout: 0 } }
+          try { if (existsSync(statePath)) dstate = JSON.parse(readFileSync(statePath, 'utf8')) } catch {}
+          if (!dstate.samenessStrikes || typeof dstate.samenessStrikes !== 'object') dstate.samenessStrikes = { colour: 0, layout: 0 }
+          const winN = Math.max(1, Number(dstate.diversityWindow) || 3)
+          const recentBuilds = (ghist.builds || []).slice(-winN)
+          const myBucket = bucketOf(ident.primaryHue)
+          const sw = []
+          if (myBucket) { const hit = recentBuilds.find((b) => b.primaryHueBucket === myBucket); if (hit) sw.push('sameness colour: rendered primary hue bucket "' + myBucket + '" matches recent build "' + (hit.project || hit.date || 'unknown') + '" inside the diversity window (' + winN + ') — re-roll the colour axis (diversity gate)') }
+          if (ident.layoutSignature && ident.layoutSignature !== 'no-sections') { const hit = recentBuilds.find((b) => b.layoutSignature === ident.layoutSignature); if (hit) sw.push('sameness layout: rendered layout signature matches recent build "' + (hit.project || hit.date || 'unknown') + '" inside the diversity window (' + winN + ') — re-roll the layout axis (diversity gate)') }
+          if (sw.length) { report.sameness.push({ route, warnings: sw }); sw.forEach((w) => console.log('WARN ' + route + ' ' + w)) }
+          let struck = false
+          if (sw.some((w) => w.startsWith('sameness colour'))) { dstate.samenessStrikes.colour = (Number(dstate.samenessStrikes.colour) || 0) + 1; struck = true }
+          if (sw.some((w) => w.startsWith('sameness layout'))) { dstate.samenessStrikes.layout = (Number(dstate.samenessStrikes.layout) || 0) + 1; struck = true }
+          let brief = null
+          try { if (existsSync('design-brief.json')) brief = JSON.parse(readFileSync('design-brief.json', 'utf8')) } catch {}
+          const entry = {
+            project: (brief && brief.project) || basename(process.cwd()), date: new Date().toISOString().slice(0, 10),
+            layoutArchetype: (brief && brief.layoutArchetype) || null, palette: (brief && brief.palette) || null,
+            hueFamily: (brief && brief.hueFamily) || myBucket, typographyVoice: (brief && brief.typographyVoice) || null,
+            motionTier: brief && brief.motionTier !== undefined ? brief.motionTier : null,
+            source: 'verify-measured', route,
+            primaryHue: ident.primaryHue, primaryHueBucket: myBucket, hues: ident.hues, layoutSignature: ident.layoutSignature,
+            measuredAt: new Date().toISOString(),
+          }
+          ghist.builds = ghist.builds || []
+          ghist.builds.push(entry)
+          while (ghist.builds.length > (ghist.cap || 25)) ghist.builds.shift()
+          try {
+            mkdirSync(gmem, { recursive: true })
+            writeFileSync(histPath, JSON.stringify(ghist, null, 2) + '\n')
+            if (struck) writeFileSync(statePath, JSON.stringify(dstate, null, 2) + '\n')
+          } catch {}
+          if (struck) console.log('sameness: strike recorded (colour ' + dstate.samenessStrikes.colour + ', layout ' + dstate.samenessStrikes.layout + ') in ' + gmem + ' — at >= 2 strikes on one axis run: node scripts/learn-from-feedback.mjs --analyze-sameness')
+        } catch {}
       }
       const cmdTriggerCount = await page.locator('[data-command-trigger]').count()
       if (cmdTriggerCount > 0) {
