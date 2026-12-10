@@ -3,7 +3,7 @@
 ## 1. Scope & Auto-Trigger Conditions
 - Triggers on: "landing page", "marketing site", "homepage", "product site", "waitlist page", "launch page".
 - Pairs with Baseline 00 (always), plus 24 (bento cards), 26 (theme engine), 27 (motion).
-- Product must be named and real in the copy: the agent invents a plausible product only when the user gives none, using domain-authentic language.
+- Product must be named and real in the copy when the user supplies one. When the user gives none, Stage 0.5 prompt repair (`core/references/prompt-repair-and-content-packs.md`) expands the brief from `core/content-packs/saas-landing.md`: a plausible sample product is allowed ONLY as recorded, badged sample content — every invented fact in `design-brief.json` `assumed[]`, rendered inside `data-assumed` regions with the `data-assumed-badge`, disclosed in the build report. Invented proof presented as real is banned.
 
 ## 2. Default Theme, Surface Ladder & Color Allocation
 - Light Mode default with `editorial-sand`, `fintech-emerald`, or `vercel-mono`; Dark Mode default for devtool/infrastructure products.
@@ -26,7 +26,7 @@
 - Eyebrow: `rounded-full border border-border bg-surface px-3 py-1 text-[11px] uppercase tracking-[0.06em] text-muted-foreground` with a small primary dot.
 - Every bento card pairs text (micro-label, title, 1-line benefit) with a LIVE interactive preview: mini chart with token colors, a copyable CLI command with CopyButton, a working toggle, or a keyboard-shortcut visual. Static icon-card walls are banned.
 - Mockup: a real miniature of the product UI (sidebar, rows, chart) built from harness primitives — not a gray rectangle with bars.
-- Proof strip: 3–4 metrics with `tabular-nums` figures and muted labels ("2.75M ops/sec", "38 ms p50 replay", "1,400+ teams").
+- Proof strip: 3–4 metrics with `tabular-nums` figures and muted labels — ONLY from facts the user supplied. With no real metrics, the strip becomes mechanism proof instead (live preview, process steps, guarantees-to-confirm per the honesty gate §4.3) or badged sample metrics inside a `data-assumed` region; invented figures like "2.75M ops/sec" / "1,400+ teams" presented as real are banned.
 - Footer: BrandMark + 3–4 link columns + live StatusWidget + legal row.
 - Head block: title 10–65 chars in the pattern "Product — Outcome", meta description 50–170 chars, absolute canonical, full OG set (title, description, type, url), and a JSON-LD @graph with WebSite + Organization (plus SoftwareApplication on SaaS product pages).
 - Discovery files: robots.txt with an absolute Sitemap line and sitemap.xml listing every public route ship in the static root from day one; the ui-seo skill owns this contract.
@@ -38,7 +38,7 @@
 - All interactive previews are keyboard reachable with visible `focus-visible` rings.
 
 ## 7. Complete 5-State Pass & Mobile Ergonomics
-- Live: complete page with real product name, real feature language, real metrics.
+- Live: complete page with the real product name and feature language; metrics are real, or badged sample, or replaced by mechanism proof — never invented-and-presented-as-real.
 - Loading: the page is static-first; images/illustrations use token-colored SVG (HeroIllustration) so there is no broken-image state.
 - Empty/Error: forms on the page (waitlist email) show inline validation and a tinted error line with Retry; success shows a success-tint confirmation, not a page change.
 - Mobile: hero type steps down via the clamp; bento stacks 1-col; header collapses to the Sheet drawer; CTAs full-width `h-11`; targets ≥ 40px.
@@ -53,7 +53,7 @@
 - NEVER two <h1> elements (wordmark text, hero, section title) → ALWAYS exactly one h1 per page; sections take h2.
 - Verified by: lint-ui PASS; verify.mjs antiSlopCopy empty, contrast PASS both themes, no horizontal overflow at 390px.
 - NEVER a hero whose primary CTA scrolls off on a 13-inch laptop → ALWAYS the full hero stack inside the first viewport at 1440x900.
-- NEVER feature claims without numbers → ALWAYS at least one tabular-nums proof metric per bento row.
+- NEVER feature claims without proof → ALWAYS at least one proof element per bento row: a live interactive preview, a mechanism specific, or a real `tabular-nums` metric. A number invented to fill the slot is fabrication, not proof (honesty gate, prompt-repair reference §4).
 - Cross-references: bento anatomy in Blueprint 24, theme choice in 26, motion discipline in 27, header/footer goldens via Blueprint 20 patterns.
 - Delivery check: disable JavaScript; the hero, bento text, and CTA must still read completely (no JS-gated opacity).
 - Delivery check: tab through the page; every bento preview control must be reachable and visibly focused.

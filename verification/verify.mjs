@@ -2,8 +2,12 @@
 // Per route x viewport (1440x900, 390x844) x theme (light, dark):
 // console/page errors, HTTP>=400, horizontal overflow, basic a11y, WCAG contrast,
 // theme-toggle persistence, dialog open/Escape smoke test. Screenshots + verify-report.json.
+// v18: hard a11y gate (vendored axe, WCAG A/AA fail), token-pair contrast matrix,
+// quality gates (dead anchors + example.com canonical hard-fail; voids /
+// placeholder media / unmarked proof stats warn), design-lint metrics (warn).
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
-import { join, basename } from 'node:path'
+import { join, basename, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
 let chromium
 try {
@@ -24,7 +28,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [] }
 let failures = 0
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
 // last 3 builds in memory/generation-history.json (preservation mode bypasses).
@@ -41,6 +45,75 @@ try {
     } else report.diversity.push({ status: 'no_history', tuple })
   } else report.diversity.push({ status: 'no_brief' })
 } catch (e) { report.diversity.push({ status: 'error', error: String(e).slice(0, 120) }) }
+// v18 facts ledger: numbers recorded in design-brief.json (facts /
+// factsLedger / assumedFacts) are grounded; unmarked marketing numbers warn.
+let factsLedger = []
+try {
+  if (existsSync('design-brief.json')) {
+    const brief = JSON.parse(readFileSync('design-brief.json', 'utf8'))
+    const raw = brief.facts || brief.factsLedger || brief.assumedFacts || brief.assumptions || []
+    const flat = (v) => Array.isArray(v) ? v.flatMap(flat) : (v && typeof v === 'object' ? Object.values(v).flatMap(flat) : [String(v)])
+    factsLedger = flat(raw)
+  }
+} catch {}
+// v18 axe vendor: unmodified axe-core next to this script (verification/vendor/),
+// project node_modules as fallback. Missing vendor = hard failure, never a skip.
+const verifyDir = dirname(fileURLToPath(import.meta.url))
+const axeVendorPath = [join(verifyDir, 'vendor', 'axe.min.js'), 'node_modules/axe-core/axe.min.js'].find((c) => existsSync(c)) || null
+if (!axeVendorPath) {
+  failures++
+  report.a11y.push({ status: 'missing_vendor', detail: 'verification/vendor/axe.min.js not found and no node_modules/axe-core — the hard a11y gate cannot run; restore the vendored file (see verification/vendor/README.md)' })
+  console.log('FAIL a11y: axe vendor missing (verification/vendor/axe.min.js) — hard a11y gate cannot run, not skipping')
+}
+// v18 token-pair contrast matrix: computed from the project's tokens.css in
+// both themes via scripts/lib/color.mjs. Hard floors per DESIGN.md; the
+// decorative border only warns. APCA is advisory only (ui-verify skill) —
+// WCAG 2.x ratios are the gate.
+try {
+  const colorLib = await import(new URL('../scripts/lib/color.mjs', import.meta.url)).catch(() => null)
+  const tokensPath = ['tokens.css', 'src/tokens.css', 'app/tokens.css', 'core/tokens.css'].find((c) => existsSync(c))
+  if (!colorLib) {
+    report.a11y.push({ scope: 'token-contrast', status: 'missing_lib', detail: 'scripts/lib/color.mjs not found next to verification/ — token contrast matrix not run' })
+    console.log('WARN a11y token-contrast: scripts/lib/color.mjs missing — matrix not run (axe gate still applies)')
+  } else if (!tokensPath) {
+    report.a11y.push({ scope: 'token-contrast', status: 'no_tokens', detail: 'no tokens.css in ./, src/, app/ or core/ — token contrast matrix not run' })
+    console.log('WARN a11y token-contrast: no tokens.css found — matrix not run (axe gate still applies)')
+  } else {
+    const css = readFileSync(tokensPath, 'utf8')
+    const grab = (re) => {
+      const m = re.exec(css); if (!m) return {}
+      const open = css.indexOf('{', m.index); let depth = 0, end = open
+      for (let i = open; i < css.length; i++) { if (css[i] === '{') depth++; else if (css[i] === '}' && --depth === 0) { end = i; break } }
+      const out = {}
+      for (const t of css.slice(open, end).matchAll(/--([\w-]+):\s*(oklch\([^)]+\))/g)) out[t[1]] = t[2]
+      return out
+    }
+    const lightT = grab(/^:root\s*\{/m)
+    const darkT = { ...lightT, ...grab(/^\.dark[^\n{]*\{/m) }
+    const PAIRS = [
+      ['foreground/background', 'foreground', 'background', 4.5, true],
+      ['muted-foreground/background', 'muted-foreground', 'background', 4.5, true],
+      ['primary-foreground/primary', 'primary-foreground', 'primary', 4.5, true],
+      ['ring/background', 'ring', 'background', 3.0, true],
+      ['input/background', 'input', 'background', 3.0, true],
+      ['border/background (decorative)', 'border', 'background', 1.5, false],
+    ]
+    for (const [theme, t] of [['light', lightT], ['dark', darkT]]) {
+      const results = []
+      for (const [name, a, b, floor, hard] of PAIRS) {
+        if (!t[a] || !t[b]) { results.push({ pair: name, status: 'missing_token' }); continue }
+        const r = Math.round(colorLib.contrastRatio(t[a], t[b]) * 100) / 100
+        results.push({ pair: name, ratio: r, floor, hard, pass: r >= floor })
+        if (r < floor && hard) { failures++; console.log('FAIL a11y token-contrast ' + theme + ' ' + name + ' ' + r + ':1 < ' + floor + ':1 (' + tokensPath + ') — solve the token lightness (apply-brief / check-palettes)') }
+        else if (r < floor) console.log('WARN a11y token-contrast ' + theme + ' ' + name + ' ' + r + ':1 < ' + floor + ':1 (decorative, advisory)')
+      }
+      report.a11y.push({ scope: 'token-contrast', theme, tokens: tokensPath, results })
+    }
+  }
+} catch (e) {
+  report.a11y.push({ scope: 'token-contrast', status: 'error', detail: String(e).slice(0, 160) })
+  console.log('WARN a11y token-contrast error: ' + String(e).slice(0, 160))
+}
 const browser = await chromium.launch()
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
 for (const route of routes) {
@@ -353,6 +426,7 @@ for (const route of routes) {
       if (seoGate.title.length < 10 || seoGate.title.length > 65) checks.push('seo title ' + seoGate.title.length + ' chars - keep 10-65 (ui-seo)')
       if (seoGate.descLen < 50 || seoGate.descLen > 170) checks.push('seo meta description ' + seoGate.descLen + ' chars - keep 50-170 (ui-seo)')
       if (!/^https:\/\//.test(seoGate.canonical)) checks.push('seo canonical missing or not absolute https (ui-seo)')
+      if (/^https:\/\/(www\.)?example\.(com|org|net)(\/|$)/.test(seoGate.canonical)) checks.push('quality example.com canonical: starter placeholder origin shipped — set the production canonical/og:url/sitemap origin before launch (v18 hard gate)')
       if (!seoGate.ogTitle || !seoGate.ogDesc) checks.push('seo og:title / og:description missing (ui-seo)')
       if (seoGate.h1 !== 1) checks.push('seo h1 count ' + seoGate.h1 + ' - exactly one visible h1 per page (ui-seo)')
       if (seoGate.main < 1) checks.push('seo landmark: no <main> element (ui-seo)')
@@ -384,11 +458,31 @@ for (const route of routes) {
       })
       await page.evaluate(() => window.scrollTo(0, 0))
       geoGate.fixedHits = [...new Set([...geoGate.fixedHits, ...geoScrolled])]
-      let axeState = 'not_installed'
-      try {
-        const axePath = 'node_modules/axe-core/axe.min.js'
-        if (existsSync(axePath)) { await page.addScriptTag({ path: axePath }); const axeRes = await page.evaluate(async () => { const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] } }); return r.violations.length }); axeState = axeRes }
-      } catch (e) { axeState = 'error' }
+      // v18 hard a11y gate: vendored axe, WCAG 2.0/2.1/2.2 A+AA violations
+      // hard-fail; best-practice warns; incomplete is reported, never passed.
+      // Runs desktop light + desktop dark + mobile light per route.
+      let axeState = 'not_run'
+      if (axeVendorPath && (vname === 'desktop' || theme === 'light')) {
+        try {
+          await page.addScriptTag({ path: axeVendorPath })
+          const axeRes = await page.evaluate(async () => {
+            const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } })
+            const slim = (v) => ({ id: v.id, impact: v.impact, tags: v.tags, nodes: v.nodes.length, help: v.help, sample: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) })
+            return { violations: r.violations.map(slim), incomplete: r.incomplete.map(slim) }
+          })
+          const wcag = axeRes.violations.filter((v) => v.tags.some((t) => t.startsWith('wcag')))
+          const bestPractice = axeRes.violations.filter((v) => !v.tags.some((t) => t.startsWith('wcag')))
+          axeState = wcag.length
+          report.a11y.push({ scope: 'axe', route, viewport: vname, theme, wcagViolations: wcag, bestPractice, incomplete: axeRes.incomplete })
+          if (wcag.length) checks.push('a11y axe WCAG A/AA violations: ' + wcag.map((v) => v.id + ' x' + v.nodes + ' (' + (v.sample[0] || '') + ')').join('; ') + ' — fix the markup/tokens, never weaken the gate')
+          bestPractice.forEach((v) => console.log('WARN ' + route + ' [' + vname + '/' + theme + '] a11y best-practice: ' + v.id + ' x' + v.nodes + ' — ' + v.help))
+          if (axeRes.incomplete.length) console.log('WARN ' + route + ' [' + vname + '/' + theme + '] a11y incomplete (needs manual check, not a pass): ' + axeRes.incomplete.map((v) => v.id + ' x' + v.nodes).join('; '))
+        } catch (e) {
+          axeState = 'error'
+          report.a11y.push({ scope: 'axe', route, viewport: vname, theme, status: 'error', detail: String(e).slice(0, 160) })
+          checks.push('a11y axe error: ' + String(e).slice(0, 120))
+        }
+      }
       report.geometric.push({ route, viewport: vname, theme, ...geoGate, axe: axeState })
       if (geoGate.brokenImgs.length) checks.push('geometric broken media: ' + geoGate.brokenImgs.join(', ') + ' (naturalWidth 0)')
       if (geoGate.imgNoDims.length) checks.push('geometric img dimensions: ' + geoGate.imgNoDims.join(', ') + ' missing width/height or aspect-ratio')
@@ -398,7 +492,127 @@ for (const route of routes) {
       if (vname === 'mobile' && geoGate.headerTall.length) checks.push('geometric mobile header: control height ' + geoGate.headerTall.join(', ') + ' > 48px (wrapped CTA?)')
       if (geoGate.voids.length) checks.push('geometric placeholder void: ' + geoGate.voids.join(', ') + 'px tall empty placeholder region')
       if (!geoGate.reducedMotion) checks.push('geometric reduced motion: no prefers-reduced-motion block found in loaded stylesheets')
-      if (typeof axeState === 'number' && axeState > 0) checks.push('geometric axe: ' + axeState + ' WCAG violations (axe-core)')
+      // axe failures are pushed by the v18 a11y gate above (geometric.axe keeps the count for compatibility)
+      // v18 quality gates + design-lint metrics (desktop/light + mobile/light).
+      // Hard-fail: dead in-page anchors (example.com canonical is gated in the
+      // SEO section). Warn with fix hints: bare "#" links, empty regions/voids,
+      // placeholder media (icon-well), unmarked proof stats, rhythm/type/
+      // colour/density/icon metrics. Proof numbers are grounded when wrapped
+      // in [data-assumed] or recorded in the brief facts ledger.
+      if (theme === 'light') {
+        const q = await page.evaluate((facts) => {
+          const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' }
+          const desc = (el) => el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal === undefined ? el.className : '').split(' ').filter(Boolean).slice(0, 3).join('.')
+          const out = { deadAnchors: [], bareHash: [], voids: [], placeholderMedia: [], proofStats: [], metrics: {}, designWarnings: [] }
+          // dead anchors + bare placeholder links
+          document.querySelectorAll('a[href^="#"]').forEach((a) => {
+            const href = a.getAttribute('href')
+            if (href === '#') { out.bareHash.push((a.textContent || '').trim().slice(0, 40) || desc(a)); return }
+            const id = decodeURIComponent(href.slice(1))
+            if (id && !document.getElementById(id) && !document.querySelector('a[name="' + CSS.escape(id) + '"]')) out.deadAnchors.push(href)
+          })
+          // empty regions / voids: tall visible blocks with almost no content
+          document.querySelectorAll('main section, main div, body > section, figure').forEach((el) => {
+            if (!vis(el) || el.closest('header, footer, nav')) return
+            const r = el.getBoundingClientRect()
+            if (r.height < 260 || r.width < 300) return
+            const text = (el.innerText || '').trim()
+            const meaningful = el.querySelector('img, video, canvas, svg, button, a[href], input, table, ul, ol')
+            if (text.length < 30 && !meaningful) out.voids.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + 'px, ' + text.length + ' chars')
+          })
+          // placeholder media: large tinted box holding only an icon (icon-well)
+          document.querySelectorAll('div, figure, section').forEach((el) => {
+            if (!vis(el) || el.closest('button, a')) return
+            const r = el.getBoundingClientRect()
+            if (r.width < 140 || r.height < 90) return
+            if ((el.innerText || '').trim().length > 0) return
+            if (el.querySelector('img, video, canvas, picture')) return
+            const svgs = el.querySelectorAll('svg')
+            if (svgs.length !== 1) return
+            if (el.getAttribute('role') === 'img' && el.getAttribute('aria-label')) return
+            const bg = getComputedStyle(el).backgroundColor
+            if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') return
+            out.placeholderMedia.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + 'px icon-only')
+          })
+          // unmarked proof stats: marketing numbers with no data-assumed / facts grounding
+          const statRe = /(\d[\d,]*(\.\d+)?\s*(%|x\b|\+|k\b|million|billion|users|customers|clients|teams|companies|businesses|reviews|stars?)|\d(\.\d)?\s*\/\s*5\b|★)/i
+          const seenStats = new Set()
+          document.querySelectorAll('p, span, li, h2, h3, h4, strong, div').forEach((el) => {
+            if (el.children.length > 2 || el.closest('table, code, pre, header, footer, nav, [data-assumed]')) return
+            const text = (el.innerText || '').trim()
+            if (!text || text.length > 90 || seenStats.has(text)) return
+            const m = text.match(statRe)
+            if (!m) return
+            const num = m[0].replace(/[^\d.]/g, '')
+            if (num && facts.some((f) => f.replace(/[^\d.]/g, '') === num || f.includes(m[0].trim()))) return
+            seenStats.add(text)
+            out.proofStats.push(text.slice(0, 70))
+          })
+          // design-lint metrics
+          const scaleOk = (v) => { const r = Math.abs(v % 4); return r <= 1 || r >= 3 }
+          const paddings = []
+          document.querySelectorAll('main section, body > section').forEach((sec) => {
+            if (!vis(sec)) return
+            const cs = getComputedStyle(sec)
+            ;[parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0].forEach((v) => { if (v > 0) paddings.push(Math.round(v)) })
+          })
+          out.metrics.sectionPaddings = [...new Set(paddings)].sort((a, b) => a - b)
+          const offScale = out.metrics.sectionPaddings.filter((v) => !scaleOk(v) || v < 16)
+          if (offScale.length) out.designWarnings.push('design-lint rhythm: section padding ' + offScale.join('/') + 'px off the spacing scale (tiers: 32/48/64/96/128 via --space-section-*) — use a section tier token')
+          const gaps = new Set()
+          document.querySelectorAll('main *').forEach((el) => {
+            const cs = getComputedStyle(el)
+            if (cs.display !== 'grid' && cs.display !== 'flex') return
+            ;[parseFloat(cs.rowGap) || 0, parseFloat(cs.columnGap) || 0].forEach((v) => { if (v > 0) gaps.add(Math.round(v)) })
+          })
+          out.metrics.gaps = [...gaps].sort((a, b) => a - b)
+          const offGaps = out.metrics.gaps.filter((v) => !scaleOk(v))
+          if (offGaps.length) out.designWarnings.push('design-lint rhythm: grid/flex gaps ' + offGaps.join('/') + 'px off the 4px scale — use --gap-card/--gap-grid or 4/8/12/16/24/32')
+          const bodySize = parseFloat(getComputedStyle(document.body).fontSize) || 16
+          const sizeOf = (sel) => { let mx = 0; document.querySelectorAll(sel).forEach((el) => { if (vis(el)) mx = Math.max(mx, parseFloat(getComputedStyle(el).fontSize) || 0) }); return mx }
+          const h1 = sizeOf('h1'), h2 = sizeOf('h2')
+          out.metrics.type = { body: bodySize, h1, h2, h1Ratio: h1 ? Math.round(h1 / bodySize * 100) / 100 : null, h2Ratio: h2 ? Math.round(h2 / bodySize * 100) / 100 : null }
+          if (h1 && (h1 / bodySize < 1.5 || h1 / bodySize > 5)) out.designWarnings.push('design-lint type: h1/body ratio ' + out.metrics.type.h1Ratio + ' outside 1.5-5 — use --text-display/--text-h1 tokens')
+          if (h2 && h2 / bodySize > 1 && h2 / bodySize < 1.15) out.designWarnings.push('design-lint type: h2/body ratio ' + out.metrics.type.h2Ratio + ' too flat — section heads need --text-h2 (ratio >= 1.15)')
+          const families = new Set()
+          document.querySelectorAll('h1, h2, h3, p, button, a').forEach((el) => { if (vis(el)) families.add(getComputedStyle(el).fontFamily.split(',')[0].trim()) })
+          out.metrics.fontFamilies = [...families]
+          if (families.size > 3) out.designWarnings.push('design-lint type: ' + families.size + ' font families rendered (' + [...families].join(', ') + ') — max display + body + mono')
+          const colours = new Set()
+          let sampled = 0
+          document.querySelectorAll('body *').forEach((el) => {
+            if (sampled >= 800 || !vis(el)) return
+            sampled++
+            const cs = getComputedStyle(el)
+            if (cs.color) colours.add(cs.color)
+            if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') colours.add(cs.backgroundColor)
+          })
+          out.metrics.renderedColours = colours.size
+          if (colours.size > 28) out.designWarnings.push('design-lint colour: ' + colours.size + ' distinct rendered colours — the 90/8/2 budget expects a tight token set; hunt raw values / one-off tints')
+          const chars = (document.body.innerText || '').length
+          const pageH = Math.max(document.body.scrollHeight, 1)
+          out.metrics.density = { chars, pageHeight: pageH, charsPer1000px: Math.round(chars / pageH * 1000) }
+          if (chars > 0 && out.metrics.density.charsPer1000px < 200) out.designWarnings.push('design-lint density: ' + out.metrics.density.charsPer1000px + ' chars/1000px — page reads as voids; tighten section tiers or add real content')
+          const iconSizes = new Set()
+          document.querySelectorAll('a svg, button svg').forEach((svg) => { const r = svg.getBoundingClientRect(); if (r.width >= 10 && r.width <= 32) iconSizes.add(Math.round(r.width)) })
+          out.metrics.iconSizes = [...iconSizes].sort((a, b) => a - b)
+          if (iconSizes.size > 3) out.designWarnings.push('design-lint icons: ' + iconSizes.size + ' icon sizes in controls (' + out.metrics.iconSizes.join('/') + 'px) — standardise on size-4 (16px) / size-3.5 (14px)')
+          out.deadAnchors = [...new Set(out.deadAnchors)].slice(0, 12)
+          out.bareHash = out.bareHash.slice(0, 12)
+          out.voids = [...new Set(out.voids)].slice(0, 8)
+          out.placeholderMedia = [...new Set(out.placeholderMedia)].slice(0, 8)
+          out.proofStats = out.proofStats.slice(0, 8)
+          return out
+        }, factsLedger)
+        report.quality.push({ route, viewport: vname, theme, deadAnchors: q.deadAnchors, bareHashLinks: q.bareHash, voids: q.voids, placeholderMedia: q.placeholderMedia, proofStats: q.proofStats })
+        report.designLint.push({ route, viewport: vname, theme, metrics: q.metrics, warnings: q.designWarnings })
+        if (vname === 'desktop' && q.deadAnchors.length) checks.push('quality dead anchors: ' + q.deadAnchors.join(', ') + ' — href="#x" must resolve to an element id (v18 hard gate)')
+        if (q.bareHash.length) console.log('WARN ' + route + ' [' + vname + '] quality bare "#" placeholder links x' + q.bareHash.length + ' (' + q.bareHash.slice(0, 4).join('; ') + ') — point them at real routes/ids or use a button')
+        q.voids.forEach((v) => console.log('WARN ' + route + ' [' + vname + '] quality empty region/void: ' + v + ' — fill it, shrink it, or remove the section'))
+        q.placeholderMedia.forEach((v) => console.log('WARN ' + route + ' [' + vname + '] quality placeholder media (icon-well): ' + v + ' — use real media, a product miniature, or drop the box'))
+        q.proofStats.forEach((v) => console.log('WARN ' + route + ' [' + vname + '] quality unmarked proof stat: "' + v + '" — ground it in the brief facts ledger or mark data-assumed'))
+        q.designWarnings.forEach((w) => console.log('WARN ' + route + ' [' + vname + '] ' + w))
+      }
       // Final CLS read after the interactive theme-toggle test, so toggle-induced shift counts too
       const clsFinal = await page.evaluate(() => window.__cls || 0)
       const clsEntry = report.cls[report.cls.length - 1]; if (clsEntry) clsEntry.cls = Math.round(clsFinal * 1000) / 1000

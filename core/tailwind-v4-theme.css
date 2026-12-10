@@ -9,7 +9,7 @@
   --color-primary:var(--primary); --color-primary-foreground:var(--primary-foreground);
   --color-primary-subtle:var(--primary-subtle); --color-primary-border:var(--primary-border);
   --color-secondary:var(--secondary); --color-secondary-foreground:var(--secondary-foreground);
-  --color-accent:var(--accent); --color-accent-foreground:var(--accent-foreground);
+  --color-accent:var(--accent); --color-accent-foreground:var(--accent-foreground); --color-accent-brand:var(--accent-brand);
   --color-success:var(--success); --color-success-foreground:var(--success-foreground);
   --color-success-subtle:var(--success-subtle); --color-success-border:var(--success-border);
   --color-warning:var(--warning); --color-warning-foreground:var(--warning-foreground);
@@ -20,9 +20,10 @@
   --color-info-subtle:var(--info-subtle); --color-info-border:var(--info-border);
   --color-border:var(--border); --color-border-strong:var(--border-strong); --color-input:var(--input); --color-ring:var(--ring);
   --radius-sm:var(--radius-sm); --radius-md:var(--radius-md); --radius-lg:var(--radius-lg); --radius-xl:var(--radius-xl);
-  --font-sans:var(--font-sans); --font-mono:var(--font-mono);
+  --font-display:var(--font-display); --font-sans:var(--font-sans); --font-mono:var(--font-mono);
   --text-display:var(--text-display); --text-h1:var(--text-h1); --text-h2:var(--text-h2);
-  --spacing-section:var(--space-section);
+  --spacing-section:var(--space-section); --spacing-section-sm:var(--space-section-sm); --spacing-section-md:var(--space-section-md); --spacing-section-lg:var(--space-section-lg); --spacing-section-xl:var(--space-section-xl);
+  --container-reading:var(--container-reading); --container-content:var(--container-content); --container-app:var(--container-app); --container-wide:var(--container-wide);
   --color-chart-1:var(--chart-1); --color-chart-2:var(--chart-2); --color-chart-3:var(--chart-3); --color-chart-4:var(--chart-4); --color-chart-5:var(--chart-5);
-  --shadow-sm:var(--shadow-sm); --shadow-md:var(--shadow-md); --shadow-lg:var(--shadow-lg);
+  --shadow-xs:var(--shadow-xs); --shadow-sm:var(--shadow-sm); --shadow-md:var(--shadow-md); --shadow-lg:var(--shadow-lg); --shadow-xl:var(--shadow-xl);
 }

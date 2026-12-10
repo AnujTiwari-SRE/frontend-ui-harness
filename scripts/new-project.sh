@@ -31,7 +31,10 @@ mkdir -p "$DIR/.claude/agents" "$DIR/scripts" "$DIR/verification" "$DIR/prompts"
 cp "$KIT/core/themes/"*.css "$DIR/themes/" 2>/dev/null || true
 bash "$KIT/scripts/install-kit.sh" --dir "$DIR" --agent "$AGENT"
 cp -r "$KIT/configs/agents/." "$DIR/.claude/agents/"
-cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$KIT/scripts/roll-brief.mjs" "$KIT/scripts/learn-from-feedback.mjs" "$DIR/scripts/"
+cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$KIT/scripts/roll-brief.mjs" "$KIT/scripts/learn-from-feedback.mjs" "$KIT/scripts/apply-brief.mjs" "$KIT/scripts/check-palettes.mjs" "$KIT/scripts/coherence.mjs" "$KIT/scripts/compare-variants.mjs" "$KIT/scripts/extract-brand.mjs" "$KIT/scripts/reroll.mjs" "$KIT/scripts/generate-visuals.mjs" "$DIR/scripts/"
+mkdir -p "$DIR/scripts/lib" "$DIR/verification/vendor" "$DIR/content-packs"
+cp "$KIT/scripts/lib/color.mjs" "$DIR/scripts/lib/"
+cp "$KIT/core/content-packs/"*.md "$DIR/content-packs/"
 cp "$KIT/core/prompts/architect-prompt.md" "$KIT/core/prompts/builder-prompt.md" "$KIT/core/prompts/review-prompt.md" "$DIR/prompts/"
 case "$STACK" in
   html) STACKPROMPT="01-html-css-js";;
@@ -41,6 +44,7 @@ case "$STACK" in
 esac
 cp "$KIT/core/prompts/stacks/$STACKPROMPT.md" "$DIR/prompts/stack-rules.md"
 cp "$KIT/verification/verify.mjs" "$KIT/verification/playwright.config.ts" "$KIT/verification/visual-checklist.md" "$DIR/verification/"
+cp "$KIT/verification/vendor/axe.min.js" "$KIT/verification/vendor/README.md" "$DIR/verification/vendor/"
 chmod +x "$DIR/scripts/lint-ui.sh" "$DIR/scripts/stop-gate.sh" "$DIR/scripts/install-kit.sh" "$DIR/scripts/apply-theme.sh"
 # Brand theme: apply-theme rewrites the primary tokens (default indigo = shipped tokens).
 bash "$DIR/scripts/apply-theme.sh" --theme "${THEME:-indigo}" --dir "$DIR" || true

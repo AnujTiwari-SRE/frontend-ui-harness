@@ -35,7 +35,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Copy-Item (Join-Path $Kit "configs/agents/*") (Join-Path $Dir ".claude/agents") -Recurse -Force
 New-Item -ItemType Directory -Force (Join-Path $Dir "themes") | Out-Null
 Copy-Item (Join-Path $Kit "core/themes/*.css") (Join-Path $Dir "themes") -Force
-foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs")) {
+foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs")) {
   Copy-Item (Join-Path $Kit "scripts/$s") (Join-Path $Dir "scripts/$s") -Force
 }
 foreach ($p in @("architect-prompt.md", "builder-prompt.md", "review-prompt.md")) {
@@ -51,6 +51,12 @@ Copy-Item (Join-Path $Kit "core/prompts/stacks/$stackPrompt.md") (Join-Path $Dir
 foreach ($v in @("verify.mjs", "playwright.config.ts", "visual-checklist.md")) {
   Copy-Item (Join-Path $Kit "verification/$v") (Join-Path $Dir "verification/$v") -Force
 }
+# v18: colour lib, vendored axe (hard a11y gate), Stage 0.5 content packs
+New-Item -ItemType Directory -Force -Path (Join-Path $Dir "scripts/lib"), (Join-Path $Dir "verification/vendor"), (Join-Path $Dir "content-packs") | Out-Null
+Copy-Item (Join-Path $Kit "scripts/lib/color.mjs") (Join-Path $Dir "scripts/lib/color.mjs") -Force
+Copy-Item (Join-Path $Kit "verification/vendor/axe.min.js") (Join-Path $Dir "verification/vendor/axe.min.js") -Force
+Copy-Item (Join-Path $Kit "verification/vendor/README.md") (Join-Path $Dir "verification/vendor/README.md") -Force
+Copy-Item (Join-Path $Kit "core/content-packs/*.md") (Join-Path $Dir "content-packs") -Force
 $pkg = Join-Path $Dir "package.json"
 if (Test-Path $pkg) { (Get-Content -Raw $pkg) -replace "lovable-harness-app", $Name | Set-Content $pkg }
 if ($Stack -ne "html" -and (Test-Path $pkg) -and (Get-Command bun -ErrorAction SilentlyContinue)) {

@@ -11,7 +11,7 @@ stages:
 lint:
   stage: gate
   before_script:
-    - apt-get update -qq && apt-get install -y -qq bash grep diffutils > /dev/null
+    - apt-get update -qq && apt-get install -y -qq bash grep diffutils nodejs > /dev/null
   script:
     - |
       set -e
@@ -21,4 +21,5 @@ lint:
       done
     - bash scripts/lint-ui.sh core
     - diff -r core/blueprints skills/ui-builder/blueprints
-    - test "$(ls core/references/*.md | wc -l)" -eq 12
+    - test "$(ls core/references/*.md | wc -l)" -eq 15
+    - node scripts/check-palettes.mjs

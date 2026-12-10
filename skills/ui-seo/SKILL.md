@@ -38,7 +38,7 @@ Enforcement: `lint-ui` `seo-*` rules gate static `index.html` (title/description
 
 ## The placeholder rule
 
-Starters ship `https://example.com` as the canonical/OG/sitemap origin and a starter brand in the title. Those placeholders are scaffolding, not content. Before launch, replace **all** of: title, description, canonical, `og:url`, JSON-LD URLs, sitemap origins, and the `Sitemap:` line in robots.txt — with the production brand and origin. Shipping a placeholder is a defect; `ui-harness-init` carries this as an explicit launch-checklist step because no gate can know your real brand.
+Starters ship `https://your-domain.example/` as the canonical/OG/sitemap origin (v18 convention: `.example` is the RFC 2606 reserved TLD, so the placeholder can never resolve to a real site; lint `honesty-canonical` warns on it, and verify's quality gate hard-fails the old `example.com` placeholder) and a starter brand in the title. Those placeholders are scaffolding, not content. Before launch, replace **all** of: title, description, canonical, `og:url`, JSON-LD URLs, sitemap origins, and the `Sitemap:` line in robots.txt — with the production brand and origin. Shipping a placeholder is a defect; `ui-harness-init` carries this as an explicit launch-checklist step because no gate can know your real brand.
 
 ## Images and performance (the SEO you control in code)
 

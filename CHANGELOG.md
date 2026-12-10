@@ -4,6 +4,63 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [18.0.0] — 2026-12-10
+### Added
+- Stage 0.5 prompt repair (ui-hydrate/ui-architect): score the
+  prompt, silently expand it from the surface class, ask ≤3 choice
+  questions only where IA/offer/trust changes, facts ledger in
+  `design-brief.json` (`assumed: [{id, field, value, source,
+  category, rendered, replaceWith}]`). Assumed regions carry
+  `data-assumed="<ids>"` + one visible `data-assumed-badge`
+  ("Sample content — replace before launch").
+- `core/content-packs/` — 5 packs (local-business-shop,
+  commerce-catalog, saas-landing, dashboard-workspace, portfolio);
+  shipped to scaffolds/installs at `content-packs/`.
+- Craft precision: exact spacing scale, elevation 0–4, card anatomy
+  (`core/DESIGN.md`, tokens, `craft-precision-and-elevation.md`);
+  lint shadow bans (`shadow-[]`/`shadow-2xl`/`shadow-inner`) +
+  honesty warnings (.sh/.ps1).
+- Feature scripts (zero-install Node; Chromium over raw CDP):
+  `scripts/lib/color.mjs`, `extract-brand.mjs` (logo/URL/screenshot
+  → tokens), `reroll.mjs` (one-axis token/section swap +
+  `build.lock.json` hash proof), `compare-variants.mjs` (3 rendered
+  directions, one `content.json`), `coherence.mjs` (`site.brief.json`
+  DTCG subset, drift audit, styleguide), `apply-brief.mjs`
+  (idempotent brief application), `check-palettes.mjs` (90 theme
+  blocks, wired into all three CIs).
+- Hard a11y gate in verify.mjs: vendored axe-core 4.10.2
+  (`verification/vendor/axe.min.js`, MPL-2.0), WCAG A/AA violations
+  fail; token-pair contrast matrix via `scripts/lib/color.mjs`.
+  New verify sections: `quality` (dead anchors + example.com
+  canonical hard-fail; voids/icon-wells/unmarked proof stats warn),
+  `designLint` (warn).
+- References 13–15: `prompt-repair-and-content-packs.md`,
+  `craft-precision-and-elevation.md`,
+  `brand-extraction-and-coherence.md` (15 total; CI asserts 15).
+### Changed
+- `roll-brief.mjs --surface <class>`: surface-constrained pools
+  (workspace/dashboard L8-only, Geist only on devtools, …);
+  bespoke primary contrast-solved ≥4.55:1 in both modes (the old
+  fixed `oklch(0.7 0.13 H)` measured ~2.4–2.6:1 against white);
+  diversity matrix updated to match.
+- All curated palettes contrast-fixed; core `tailwind-v4-theme.css`
+  mappings synced with the starters (shadow-xs/xl, font-display,
+  section spacing, containers, accent-brand).
+- Neutral React starter: demo quarantined behind
+  `VITE_HARNESS_DEMO=1` / `?demo`; AppShell defaults point at real
+  targets only (no dead `#overview`/`#settings` anchors);
+  ChartContainer forwards `aria-label` (axe role-img-alt) in all
+  three JS starters.
+- Starter canonical/OG/sitemap origin is now the reserved
+  placeholder `https://your-domain.example/` (lint
+  `honesty-canonical` warns; verify hard-fails `example.com`).
+- core/AGENTS.md registers Stage 0.5, craft contracts and the five
+  features (153 lines; root AGENTS/CLAUDE/GEMINI regenerated);
+  ui-builder/ui-harness-init/skills README + 4 editor adapters
+  synced; scaffolders/installers ship the new scripts, vendored
+  axe and content packs (PowerShell mirrored, untested — no pwsh
+  in the build VM). Learned memory is never overwritten.
+
 ## [17.0.0] — 2026-12-10
 ### Added
 - Universal thin rounded OKLCH scrollbar layer in `core/tokens.css` and

@@ -1,4 +1,4 @@
-/* Frontend UI Harness — Universal Design Tokens (v5, OKLCH). The ONLY file where raw colour values may live.
+/* Frontend UI Harness — Universal Design Tokens (v18, OKLCH). The ONLY file where raw colour values may live.
    Change ONLY --primary per project (Architect pass). Light: :root | Dark: .dark / [data-theme="dark"]
    Surface ladder: background < surface < card (pure) with elevated for floating layers; borders step clearly
    above the canvas so cards and inputs never blend in. Status colours ship as subtle tint + border pairs —
@@ -10,51 +10,70 @@
   --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
   --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background)); --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
   --secondary:oklch(0.955 0.005 250); --secondary-foreground:oklch(0.20 0.012 252);
-  --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
-  --success:oklch(0.60 0.14 155); --success-foreground:oklch(0.99 0 0);
+  --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252); --accent-brand:var(--primary);
+  --glow:color-mix(in oklch, var(--primary) 28%, transparent); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+  --success:oklch(0.52 0.14 155); --success-foreground:oklch(0.99 0 0);
   --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background)); --success-border:color-mix(in oklch, var(--success) 35%, var(--background));
   --warning:oklch(0.68 0.15 75); --warning-foreground:oklch(0.20 0.03 75);
   --warning-subtle:color-mix(in oklch, var(--warning) 10%, var(--background)); --warning-border:color-mix(in oklch, var(--warning) 35%, var(--background));
   --destructive:oklch(0.57 0.20 27); --destructive-foreground:oklch(0.99 0 0);
   --destructive-subtle:color-mix(in oklch, var(--destructive) 10%, var(--background)); --destructive-border:color-mix(in oklch, var(--destructive) 35%, var(--background));
-  --info:oklch(0.58 0.13 245); --info-foreground:oklch(0.99 0 0);
+  --info:oklch(0.53 0.13 245); --info-foreground:oklch(0.99 0 0);
   --info-subtle:color-mix(in oklch, var(--info) 10%, var(--background)); --info-border:color-mix(in oklch, var(--info) 35%, var(--background));
-  --border:oklch(0.90 0.006 250); --border-strong:oklch(0.82 0.008 250); --input:oklch(0.88 0.007 250); --ring:oklch(0.54 0.19 258);
+  --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --input:oklch(0.64 0.01 250); --ring:oklch(0.54 0.19 258);
   --radius:0.5rem; --radius-sm:calc(var(--radius) - 4px); --radius-md:calc(var(--radius) - 2px); --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px);
-  --space-1:0.25rem; --space-2:0.5rem; --space-3:0.75rem; --space-4:1rem; --space-5:1.25rem; --space-6:1.5rem; --space-8:2rem; --space-10:2.5rem; --space-12:3rem; --space-16:4rem;
+  --space-1:0.25rem; --space-2:0.5rem; --space-3:0.75rem; --space-4:1rem; --space-5:1.25rem; --space-6:1.5rem; --space-8:2rem; --space-10:2.5rem; --space-12:3rem; --space-16:4rem; --space-20:5rem; --space-24:6rem; --space-32:8rem;
   --chart-1:#2563eb; --chart-2:#059669; --chart-3:#d97706; --chart-4:#dc2626; --chart-5:#7c3aed;
   --duration-instant:75ms; --duration-fast:150ms; --duration-normal:250ms; --duration-slow:450ms; --duration-cinematic:800ms;
   --ease-out:cubic-bezier(0.2,0,0,1); --ease-in-out:cubic-bezier(0.4,0,0.2,1); --ease-snappy:cubic-bezier(0.2,0.9,0.25,1.2); --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
+  --font-display:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
   --text-display:clamp(2rem, 3.5vw + 1rem, 3.25rem); --text-h1:clamp(1.5rem, 2vw + 1rem, 2.125rem); --text-h2:clamp(1.125rem, 1vw + 0.875rem, 1.375rem);
-  --space-section:clamp(2.5rem, 5vw, 4.5rem);
-  --shadow-sm:0 1px 2px rgb(0 0 0 / 0.05); --shadow-md:0 4px 12px rgb(0 0 0 / 0.08); --shadow-lg:0 12px 32px rgb(0 0 0 / 0.12);
+  --space-section-sm:clamp(2rem, 4vw, 3rem); --space-section-md:clamp(3rem, 6vw, 4.5rem);
+  --space-section-lg:clamp(4rem, 8vw, 6.5rem); --space-section-xl:clamp(5rem, 10vw, 8.5rem);
+  --space-section:var(--space-section-md);
+  --space-stack-xs:0.5rem; --space-stack-sm:0.75rem; --space-stack-md:1.25rem; --space-stack-lg:2rem; --space-stack-xl:3rem;
+  --gap-card:1rem; --gap-grid:1.5rem; --gap-grid-lg:2rem;
+  --container-reading:42rem; --container-content:72rem; --container-app:80rem; --container-wide:90rem;
+  --container-gutter:clamp(1rem, 4vw, 2rem);
+  --card-pad-compact:1rem; --card-pad:1.25rem; --card-pad-lg:1.5rem; --card-pad-xl:2rem;
+  --shadow-xs:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent);
+  --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+  --shadow-md:0 2px 4px color-mix(in oklch, var(--foreground) 6%, transparent),0 8px 16px -4px color-mix(in oklch, var(--foreground) 10%, transparent);
+  --shadow-lg:0 4px 8px color-mix(in oklch, var(--foreground) 6%, transparent),0 16px 32px -8px color-mix(in oklch, var(--foreground) 14%, transparent);
+  --shadow-xl:0 8px 16px color-mix(in oklch, var(--foreground) 8%, transparent),0 24px 48px -12px color-mix(in oklch, var(--foreground) 18%, transparent);
+  --elevation-0:none; --elevation-1:var(--shadow-sm); --elevation-2:var(--shadow-md); --elevation-3:var(--shadow-lg); --elevation-4:var(--shadow-xl);
   --transition-fast:150ms cubic-bezier(0.2,0,0,1); --transition:250ms cubic-bezier(0.2,0,0,1);
   --scrollbar-size:6px; --scrollbar-radius:999px; --scrollbar-track:transparent;
   --scrollbar-thumb:color-mix(in oklch, var(--foreground) 22%, transparent); --scrollbar-thumb-hover:color-mix(in oklch, var(--foreground) 38%, transparent); --scrollbar-thumb-active:color-mix(in oklch, var(--primary) 55%, transparent);
-  --radius-control:var(--radius-md); --radius-card:var(--radius-lg); --surface-blur:12px;
+  --radius-control:var(--radius-md); --radius-card:calc(var(--radius) + 4px); --radius-media:calc(var(--radius-card) - 4px); --surface-blur:12px;
   --scrollbar-thumb:color-mix(in oklch, var(--foreground) 28%, transparent); --scrollbar-thumb-hover:color-mix(in oklch, var(--foreground) 45%, transparent); --scrollbar-thumb-active:color-mix(in oklch, var(--primary) 60%, transparent);
 }
 .dark,[data-theme="dark"]{
   --background:oklch(0.125 0.012 255); --surface:oklch(0.155 0.014 255); --card:oklch(0.185 0.015 255); --card-foreground:oklch(0.955 0.006 250);
   --elevated:oklch(0.225 0.016 255); --popover:oklch(0.185 0.015 255); --popover-foreground:oklch(0.955 0.006 250);
   --foreground:oklch(0.955 0.006 250); --muted:oklch(0.21 0.014 255); --muted-foreground:oklch(0.67 0.014 252);
-  --primary:oklch(0.66 0.17 255); --primary-foreground:oklch(0.99 0 0);
+  --primary:oklch(0.66 0.17 255); --primary-foreground:oklch(0.16 0.02 255);
   --primary-subtle:color-mix(in oklch, var(--primary) 14%, var(--background)); --primary-border:color-mix(in oklch, var(--primary) 40%, var(--background));
   --secondary:oklch(0.21 0.014 255); --secondary-foreground:oklch(0.955 0.006 250);
   --accent:oklch(0.225 0.016 255); --accent-foreground:oklch(0.955 0.006 250);
-  --success:oklch(0.72 0.15 155);
+  --success:oklch(0.72 0.15 155); --success-foreground:oklch(0.16 0.02 155);
   --success-subtle:color-mix(in oklch, var(--success) 12%, var(--background)); --success-border:color-mix(in oklch, var(--success) 40%, var(--background));
   --warning:oklch(0.75 0.14 80); --warning-foreground:oklch(0.16 0.02 80);
   --warning-subtle:color-mix(in oklch, var(--warning) 12%, var(--background)); --warning-border:color-mix(in oklch, var(--warning) 40%, var(--background));
-  --destructive:oklch(0.66 0.19 25);
+  --destructive:oklch(0.66 0.19 25); --destructive-foreground:oklch(0.16 0.02 25);
   --destructive-subtle:color-mix(in oklch, var(--destructive) 12%, var(--background)); --destructive-border:color-mix(in oklch, var(--destructive) 40%, var(--background));
-  --info:oklch(0.70 0.12 240);
+  --info:oklch(0.70 0.12 240); --info-foreground:oklch(0.16 0.02 240);
   --info-subtle:color-mix(in oklch, var(--info) 12%, var(--background)); --info-border:color-mix(in oklch, var(--info) 40%, var(--background));
-  --border:oklch(0.265 0.015 255); --border-strong:oklch(0.34 0.018 255); --input:oklch(0.30 0.016 255); --ring:oklch(0.66 0.17 255);
+  --border:oklch(0.31 0.015 255); --border-strong:oklch(0.42 0.018 255); --input:oklch(0.50 0.016 255); --ring:oklch(0.66 0.17 255);
   --chart-1:#60a5fa; --chart-2:#34d399; --chart-3:#fbbf24; --chart-4:#f87171; --chart-5:#a78bfa;
-  --shadow-sm:inset 0 1px 0 0 oklch(1 0 0 / 0.06),0 1px 2px oklch(0 0 0 / 0.35); --shadow-md:inset 0 1px 0 0 oklch(1 0 0 / 0.06),0 4px 12px oklch(0 0 0 / 0.4); --shadow-lg:0 12px 32px rgb(0 0 0 / 0.5);
+  --shadow-xs:inset 0 1px 0 0 oklch(1 0 0 / 0.05),0 1px 2px oklch(0 0 0 / 0.35);
+  --shadow-sm:inset 0 1px 0 0 oklch(1 0 0 / 0.06),0 1px 2px oklch(0 0 0 / 0.35),0 2px 6px -2px oklch(0 0 0 / 0.4);
+  --shadow-md:inset 0 1px 0 0 oklch(1 0 0 / 0.06),0 2px 4px oklch(0 0 0 / 0.35),0 8px 16px -4px oklch(0 0 0 / 0.45);
+  --shadow-lg:inset 0 1px 0 0 oklch(1 0 0 / 0.07),0 4px 8px oklch(0 0 0 / 0.4),0 16px 32px -8px oklch(0 0 0 / 0.55);
+  --shadow-xl:inset 0 1px 0 0 oklch(1 0 0 / 0.07),0 8px 16px oklch(0 0 0 / 0.45),0 24px 48px -12px oklch(0 0 0 / 0.6);
+  --elevation-0:none; --elevation-1:var(--shadow-sm); --elevation-2:var(--shadow-md); --elevation-3:var(--shadow-lg); --elevation-4:var(--shadow-xl);
 }
 
 @media (prefers-reduced-motion: reduce){

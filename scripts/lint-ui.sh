@@ -71,6 +71,7 @@ scan_file(){
     grep -q 'property="og:description"' "$f" || note "$f:1: seo-og: missing og:description"
     grep -q 'property="og:type"' "$f" || note "$f:1: seo-og: missing og:type"
     grep -qP 'rel="canonical" href="https://' "$f" || note "$f:1: seo-canonical: missing absolute https canonical link"
+    if grep -qP 'rel="canonical" href="https://(www\.)?example\.(com|org|net)' "$f"; then warn "$f:1: honesty-canonical: canonical still points at the example.com starter placeholder - set the production origin (verify hard-fails this)"; elif grep -qP 'rel="canonical" href="https://[^"/]*\.example(/|")' "$f"; then warn "$f:1: honesty-canonical: canonical still points at the your-domain.example starter placeholder - set the production origin before launch"; fi
     grep -q 'application/ld+json' "$f" || note "$f:1: seo-jsonld: missing JSON-LD structured data (WebSite + Organization minimum, Blueprint 03)"
     seo_root=$(dirname "$f"); [ -d "$seo_root/public" ] && seo_root="$seo_root/public"
     case " $SEO_ROOTS_SEEN " in *" $seo_root "*) : ;; *)
@@ -88,6 +89,18 @@ scan_file(){
   case "$f" in *.tsx|*.jsx|*.html|*.vue|*.svelte)
     while IFS= read -r l; do note "$f:${l%%:*}: anti-slop-gradient: no un-tokenized purple/cyan AI gradients (from-purple-*, via-purple-*, from-indigo-* to-cyan-*) - use token surfaces and subtle tints"; done < <(grep -nE 'from-purple-|via-purple-|from-indigo-[0-9]+[[:space:]]+to-cyan-' "$f" 2>/dev/null || true);;
   esac
+  # v18 elevation + honesty checks -------------------------------------------
+  # Shadows come from the elevation tokens only (shadow-xs/sm/md/lg/xl map to
+  # --shadow-* in the theme). Arbitrary shadow-[...] is banned, except a
+  # token-coloured ring shadow (shadow-[0_0_0_1px_var(--border)]).
+  while IFS= read -r l; do case "$l" in *"var(--"*) case "$l" in *"# "*|*"rgb("*|*"oklch("*|*"hsl("*) note "$f:${l%%:*}: arbitrary-shadow: use an elevation token class (shadow-xs/sm/md/lg/xl) - raw shadow values live in tokens.css only";; *) : ;; esac;; *) note "$f:${l%%:*}: arbitrary-shadow: use an elevation token class (shadow-xs/sm/md/lg/xl) - raw shadow values live in tokens.css only";; esac; done < <(grep -nE '(drop-)?shadow-\[' "$f" 2>/dev/null || true)
+  while IFS= read -r l; do note "$f:${l%%:*}: arbitrary-shadow: shadow-2xl/shadow-inner are not elevation tokens - use shadow-xs/sm/md/lg/xl (levels 0-4, DESIGN.md)"; done < <(grep -nE 'shadow-(2xl|inner)\b' "$f" 2>/dev/null || true)
+  case "$f" in *.css)
+    while IFS= read -r l; do case "$l" in *"var(--"*) : ;; *) note "$f:${l%%:*}: raw-box-shadow: box-shadow must reference var(--shadow-*) / var(--elevation-*) - raw values live in tokens.css only";; esac; done < <(grep -nE 'box-shadow[[:space:]]*:' "$f" 2>/dev/null || true);;
+  esac
+  # Honesty: bare href="#" placeholder links (counted, warned - verify hard-fails dead anchors)
+  bare_hash=$(grep -oE 'href=("#"|'"'"'#'"'"')' "$f" 2>/dev/null | wc -l | tr -d ' ')
+  if [ "${bare_hash:-0}" -gt 0 ]; then warn "$f:1: honesty-placeholder-link: $bare_hash bare href=\"#\" placeholder link(s) - point at a real route/id or use a button (verify dead-anchor gate)"; fi
   # v7 craft checks ---------------------------------------------------------
   case "$f" in *.tsx|*.jsx|*.html|*.vue|*.svelte)
     while IFS= read -r l; do note "$f:${l%%:*}: viewport-unit: use h-dvh / min-h-dvh, never h-screen / min-h-screen (100vh clips behind mobile browser chrome)"; done < <(grep -nP '(?<![\w-])(min-h-screen|h-screen)(?![\w-])' "$f" 2>/dev/null || true);;

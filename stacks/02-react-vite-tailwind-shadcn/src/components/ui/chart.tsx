@@ -2,10 +2,10 @@ import * as React from "react"
 import * as RechartsPrimitive from "recharts"
 import { cn } from "../../lib/utils"
 export type ChartConfig = Record<string, { label: string; color: string }>
-export function ChartContainer({ config, className, children }: { config: ChartConfig; className?: string; children: React.ReactNode }) {
+export function ChartContainer({ config, className, children, "aria-label": ariaLabel = "Chart" }: { config: ChartConfig; className?: string; children: React.ReactNode; "aria-label"?: string }) {
   const style = {} as React.CSSProperties
   for (const [k, v] of Object.entries(config)) (style as Record<string, string>)["--color-" + k] = v.color
-  return <div data-chart role="img" style={style} className={cn("min-h-[240px] w-full text-sm", className)}>
+  return <div data-chart role="img" aria-label={ariaLabel} style={style} className={cn("min-h-[240px] w-full text-sm", className)}>
     <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">{children as React.ReactElement}</RechartsPrimitive.ResponsiveContainer></div>
 }
 export const ChartTooltip = RechartsPrimitive.Tooltip

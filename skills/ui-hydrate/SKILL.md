@@ -1,11 +1,19 @@
 ---
 name: ui-hydrate
-description: Fast read-only context scoping before any UI edit — returns a <=25-line Context Packet naming the exact 2-4 files to modify, the ui/golden components to reuse and the tokens to apply. Use BEFORE ui-builder on EVERY UI task (build, fix, restyle, add a page or component) in any agent on macOS, Linux or Windows.
+description: Stage 0.5 prompt repair (score the brief, silently expand it, facts ledger) plus fast read-only context scoping before any UI edit — returns a <=25-line Context Packet naming the exact 2-4 files to modify, the ui/golden components to reuse and the tokens to apply. Use BEFORE ui-builder on EVERY UI task (build, fix, restyle, add a page or component) in any agent on macOS, Linux or Windows.
 ---
 
 # UI Hydrate (run first, every time)
 
 Cheap and fast models degrade when the whole repo is in context. Hydration is the fix: a read-only scoping pass whose output — and only that output — feeds the build pass. It mirrors `configs/agents/context-hydrator.md`; where a subagent facility exists (e.g. Claude Code's `.claude/agents/context-hydrator.md`), delegate this pass so the main context stays clean. On any other agent, run it inline. Hydration NEVER edits files.
+
+## Stage 0.5 — Prompt Repair (v18, run before scoping; detail: `core/references/prompt-repair-and-content-packs.md`)
+A bad prompt is an underspecified brief, not a stop condition and not a licence to invent a business. Before scoping files:
+1. **Score completeness** against the brief axes — surface, audience, primary action, offer, trust, content facts, brand — each `known` / `inferable` / `missing`. Record as `promptScore` in `design-brief.json`. The score is diagnostic, never a gate: an all-missing prompt still builds, from recorded assumptions.
+2. **Silently expand** into a full brief: classify domain + surface class (`workspace` / `dashboard` / `landing` / `commerce` / `local-business` / `portfolio` / `devtools` / `editorial`), then infer audience, primary action, non-fabricated trust signals, section list (from the matching pack in `core/content-packs/`), and 2–3 personality adjectives. Everything reversible or domain-defaulted is expanded without asking.
+3. **Ask ≤3 choice-based questions ONLY** where the answer changes IA, offer, or trust and no domain default is clearly right. Each question: 2–4 named options, one preselected default, skip = default. Asked together, never drip-fed, never about skin (palette/font/section order — the roll owns those). Autonomous runs ask nothing and take every default.
+4. **Facts ledger:** every fact the build will present that the user did not supply goes into `design-brief.json` as `assumed: [{id, field, value, source, category, rendered, replaceWith}]`, with `factsLedger.known` / `.inferred` alongside. Assumed content renders badged (`data-assumed="<ids>"` region + `data-assumed-badge` "Sample content — replace before launch"); invented testimonials/logos/stats/ratings/prices/contact details presented as real are banned (reference §4). The build report discloses every assumption.
+5. Hand ui-architect the surface class + content pack + ledger; it rolls with `roll-brief.mjs --surface <class>`. (`core/AGENTS.md` stage registration lands in the wiring phase — this skill + the reference are authoritative until then.)
 
 ## Steps
 1. List file names (tree/glob). Do NOT read file bodies yet.
@@ -24,7 +32,9 @@ Cheap and fast models degrade when the whole repo is in context. Hydration is th
 ```
 CONTEXT PACKET
 Task: <one line>
-Surface: <marketing / workspace / end-customer — Stage 1 classification; personas never mix>
+Surface: <surface class from Stage 0.5 (workspace/dashboard/landing/commerce/local-business/portfolio/devtools/editorial) + content pack; personas never mix>
+Brief: <audience · primary action · personality — one line; promptScore summary>
+Assumed: <count + ids from the facts ledger, or "none — all facts supplied">
 Memory: <taste hits, last-N history tuples to avoid (global history, ~/.ui-harness/memory — project memory/ fallback), lessons that apply — or "memory empty">
 Preservation: <on — homepage frozen, its tokens/glows/watermarks/borders extracted | off>
 Modify (2-4): <path — why, one line each>
@@ -40,3 +50,4 @@ Risks: <one line, or "none">
 - Read-only. 2-4 target files is a hard default; exceeding it needs a one-line justification in the packet.
 - Name exact tokens (e.g. `--card`, `--border-strong`, `--warning-subtle`), not "the theme".
 - If no archetype matches, say so in Risks and let ui-architect choose the closest one — do not scope a from-scratch page silently.
+- **Never stop for a vague prompt, and never silently invent the business.** Repair it (Stage 0.5): expand, ledger the assumptions, badge the sample content, disclose in the report. The one unforgivable output is fabricated proof — testimonials, logos, stats, ratings, prices, contact details — presented as real.

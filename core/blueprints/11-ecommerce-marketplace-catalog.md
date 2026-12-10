@@ -12,7 +12,7 @@
 
 ## 3. Typography, Hierarchy & Concentric Geometry
 - Product titles `text-sm font-medium truncate`; brand lines 11px uppercase micro-labels; prices `tabular-nums font-semibold` with compare-at prices muted + strikethrough.
-- Ratings: star icons `size-3.5` filled `--chart-3` token color + `tabular-nums` review counts in muted text.
+- Ratings (only when real reviews exist): star icons `size-3.5` filled `--chart-3` token color + `tabular-nums` review counts in muted text. No real reviews → no ratings row; never sample stars presented as real.
 - Concentric: card `rounded-xl overflow-hidden`; media inset wells `rounded-lg`; cart line-item thumbs `rounded-lg`.
 
 ## 4. Exact Layout Architecture & Spatial Rhythm
@@ -34,7 +34,7 @@
 - Image zoom on PDP uses transform only; gallery thumbs are buttons with `aria-pressed`.
 
 ## 7. Complete 5-State Pass & Mobile Ergonomics
-- Live: 9+ products with real names, brands, prices, ratings, and mixed availability.
+- Live: 9+ products with mixed availability and layout-stressing name lengths. Names, brands and prices are real when supplied; from a vague prompt they come from `core/content-packs/commerce-catalog.md` as badged sample content (`data-assumed` region + badge, prices ledgered in `design-brief.json` `assumed[]`). Ratings/review counts render ONLY with real reviews — a sample catalogue omits stars rather than inventing 4.8★ (212) (honesty gate, `core/references/prompt-repair-and-content-packs.md` §4).
 - Loading: card skeletons at exact `aspect-[4/5]` media + footer bars (CLS < 0.05).
 - Empty: zero-result filter state with icon disc + "No products match these filters" + "Clear filters" CTA; empty cart state inside the sheet with "Browse products".
 - Error: a failed add-to-cart keeps the cart unchanged and toasts the reason; catalog load error = tinted panel with Retry.
@@ -45,6 +45,7 @@
 - NEVER 5-badge thumbnail clutter → ALWAYS one badge per product.
 - NEVER hidden cart totals → ALWAYS subtotal + shipping state in the sticky footer.
 - NEVER prices without `tabular-nums` → ALWAYS mono figures for money.
+- NEVER invented prices, compare-at discounts, ratings, sales counts, or scarcity claims presented as real → ALWAYS real data, or badged sample content with ledgered prices and single honest prices (no fake strikethrough discounts).
 - NEVER hover-only purchase paths → ALWAYS focus-revealed Quick add.
 - Verified by: lint-ui PASS; verify.mjs overflow PASS at 390px, tap-target audit PASS on steppers.
 - NEVER a catalog whose sort is a native select → ALWAYS Blueprint 13 (lint raw-select rule).

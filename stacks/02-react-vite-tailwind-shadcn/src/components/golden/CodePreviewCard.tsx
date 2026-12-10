@@ -7,7 +7,7 @@ import { CopyButton } from "./CopyButton"
 // bg-surface with tabular-nums line numbers and a CopyButton.
 export function CodePreviewCard({ code, language = "tsx", children }: { code: string; language?: string; children: ReactNode }) {
   const lines = code.replace(/\n$/, "").split("\n")
-  return <div className="overflow-hidden rounded-xl border border-border bg-card">
+  return <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
     <Tabs defaultValue="preview">
       <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <TabsList className="h-auto rounded-lg bg-surface p-1">

@@ -96,7 +96,10 @@ Discipline: 1 primary + 2–3 undertone-matched neutrals + 1–2 accents
 asks for it** — it is the default AI tell. Values are copy-ready; drop the
 block into `tokens.css` and keep the kit's semantic names. `--glow` is
 `--primary` at low alpha for shadows/spotlights; `--gradient-surface` is
-a same-hue lightness ramp, never a rainbow.
+a same-hue lightness ramp, never a rainbow. Every block also carries
+`--primary-foreground` (ink on light primaries, white on dark ones) and
+`--ring` (the primary, solved darker where it would fall under 3:1 on the
+background) — `scripts/check-palettes.mjs` gates all of it (v18).
 
 **v16 — the 20 palettes are named presets, not the ceiling.** The
 seed-hue derivation below is a palette *generator*: any hue 0–360 becomes
@@ -113,29 +116,33 @@ curated / ~50% bespoke draws), not hand-picked — see
 **terracotta-linen** (light)
 ```css
 --background:oklch(0.965 0.012 60); --surface:oklch(0.945 0.014 58); --card:oklch(0.985 0.008 62); --elevated:oklch(1 0 0);
---foreground:oklch(0.24 0.02 45); --muted-foreground:oklch(0.52 0.025 50); --border:oklch(0.88 0.018 58);
---primary:oklch(0.58 0.14 38); --primary-subtle:oklch(0.93 0.035 45); --accent:oklch(0.5 0.08 55);
---glow:oklch(0.58 0.14 38 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+--foreground:oklch(0.24 0.02 45); --muted-foreground:oklch(0.52 0.025 50); --border:oklch(0.824 0.018 58);
+--primary:oklch(0.55 0.14 38); --primary-subtle:oklch(0.93 0.035 45); --accent:oklch(0.5 0.08 55);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.55 0.14 38);
+--glow:oklch(0.55 0.14 38 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 **saffron-parchment** (light)
 ```css
 --background:oklch(0.96 0.02 85); --surface:oklch(0.94 0.022 82); --card:oklch(0.985 0.012 88); --elevated:oklch(1 0 0);
---foreground:oklch(0.26 0.025 70); --muted-foreground:oklch(0.54 0.03 72); --border:oklch(0.885 0.025 82);
+--foreground:oklch(0.26 0.025 70); --muted-foreground:oklch(0.52 0.03 72); --border:oklch(0.819 0.025 82);
 --primary:oklch(0.7 0.15 78); --primary-subtle:oklch(0.93 0.045 80); --accent:oklch(0.48 0.09 45);
+--primary-foreground:oklch(0.19 0.03 78); --ring:oklch(0.62 0.14 78);
 --glow:oklch(0.7 0.15 78 / 0.3); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 **espresso-cream** (light)
 ```css
 --background:oklch(0.955 0.014 75); --surface:oklch(0.93 0.016 72); --card:oklch(0.98 0.01 78); --elevated:oklch(1 0 0);
---foreground:oklch(0.22 0.025 55); --muted-foreground:oklch(0.5 0.028 58); --border:oklch(0.87 0.02 72);
+--foreground:oklch(0.22 0.025 55); --muted-foreground:oklch(0.5 0.028 58); --border:oklch(0.815 0.02 72);
 --primary:oklch(0.38 0.055 55); --primary-subtle:oklch(0.9 0.03 65); --accent:oklch(0.65 0.11 62);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.38 0.055 55);
 --glow:oklch(0.38 0.055 55 / 0.25); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 **olive-travertine** (light)
 ```css
 --background:oklch(0.95 0.01 95); --surface:oklch(0.925 0.012 92); --card:oklch(0.975 0.007 98); --elevated:oklch(1 0 0);
---foreground:oklch(0.25 0.02 100); --muted-foreground:oklch(0.52 0.024 102); --border:oklch(0.865 0.016 92);
+--foreground:oklch(0.25 0.02 100); --muted-foreground:oklch(0.52 0.024 102); --border:oklch(0.81 0.016 92);
 --primary:oklch(0.55 0.09 115); --primary-subtle:oklch(0.915 0.032 112); --accent:oklch(0.58 0.1 55);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.55 0.09 115);
 --glow:oklch(0.55 0.09 115 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 
@@ -144,69 +151,77 @@ curated / ~50% bespoke draws), not hand-picked — see
 **swiss-vermilion** (light)
 ```css
 --background:oklch(0.975 0.003 250); --surface:oklch(0.955 0.004 250); --card:oklch(1 0 0); --elevated:oklch(1 0 0);
---foreground:oklch(0.18 0.006 250); --muted-foreground:oklch(0.48 0.008 250); --border:oklch(0.88 0.005 250);
+--foreground:oklch(0.18 0.006 250); --muted-foreground:oklch(0.48 0.008 250); --border:oklch(0.832 0.005 250);
 --primary:oklch(0.58 0.19 28); --primary-subtle:oklch(0.94 0.03 28); --accent:oklch(0.18 0.006 250);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.58 0.19 28);
 --glow:oklch(0.58 0.19 28 / 0.25); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 **cobalt-gallery** (light)
 ```css
 --background:oklch(0.98 0.004 250); --surface:oklch(0.96 0.005 252); --card:oklch(1 0 0); --elevated:oklch(1 0 0);
---foreground:oklch(0.2 0.012 258); --muted-foreground:oklch(0.5 0.014 256); --border:oklch(0.885 0.008 252);
+--foreground:oklch(0.2 0.012 258); --muted-foreground:oklch(0.5 0.014 256); --border:oklch(0.836 0.008 252);
 --primary:oklch(0.52 0.16 262); --primary-subtle:oklch(0.93 0.03 262); --accent:oklch(0.62 0.12 200);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.52 0.16 262);
 --glow:oklch(0.52 0.16 262 / 0.26); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 **alabaster-river** (light)
 ```css
 --background:oklch(0.97 0.006 90); --surface:oklch(0.95 0.007 88); --card:oklch(0.99 0.004 92); --elevated:oklch(1 0 0);
---foreground:oklch(0.23 0.014 220); --muted-foreground:oklch(0.52 0.016 218); --border:oklch(0.88 0.009 88);
---primary:oklch(0.6 0.1 215); --primary-subtle:oklch(0.925 0.028 215); --accent:oklch(0.55 0.09 160);
---glow:oklch(0.6 0.1 215 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+--foreground:oklch(0.23 0.014 220); --muted-foreground:oklch(0.52 0.016 218); --border:oklch(0.828 0.009 88);
+--primary:oklch(0.54 0.1 215); --primary-subtle:oklch(0.925 0.028 215); --accent:oklch(0.55 0.09 160);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.54 0.1 215);
+--glow:oklch(0.54 0.1 215 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 **ink-citron** (light)
 ```css
 --background:oklch(0.96 0.008 110); --surface:oklch(0.935 0.01 108); --card:oklch(0.985 0.006 112); --elevated:oklch(1 0 0);
---foreground:oklch(0.19 0.012 110); --muted-foreground:oklch(0.48 0.014 108); --border:oklch(0.87 0.012 108);
+--foreground:oklch(0.19 0.012 110); --muted-foreground:oklch(0.48 0.014 108); --border:oklch(0.819 0.012 108);
 --primary:oklch(0.78 0.15 105); --primary-subtle:oklch(0.93 0.04 105); --accent:oklch(0.22 0.012 110);
+--primary-foreground:oklch(0.19 0.012 110); --ring:oklch(0.61 0.13 105);
 --glow:oklch(0.78 0.15 105 / 0.3); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
-Note: citron primary takes **dark text** (`--primary-foreground:
-oklch(0.19 0.012 110)`).
+Note: citron primary takes **dark text** — see its `--primary-foreground` line (same rule for every light primary: saffron and all dark-polarity palettes).
 
 ### Deep Luxury & Architectural Dark
 
 **obsidian-champagne** (dark)
 ```css
 --background:oklch(0.16 0.01 80); --surface:oklch(0.185 0.011 78); --card:oklch(0.215 0.012 76); --elevated:oklch(0.255 0.013 74);
---foreground:oklch(0.93 0.012 84); --muted-foreground:oklch(0.68 0.014 82); --border:oklch(0.3 0.014 78);
+--foreground:oklch(0.93 0.012 84); --muted-foreground:oklch(0.68 0.014 82); --border:oklch(0.326 0.014 78);
 --primary:oklch(0.78 0.09 85); --primary-subtle:oklch(0.27 0.03 82); --accent:oklch(0.62 0.07 60);
+--primary-foreground:oklch(0.17 0.02 85); --ring:oklch(0.78 0.09 85);
 --glow:oklch(0.78 0.09 85 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
 ```
 **midnight-copper** (dark)
 ```css
---background:oklch(0.17 0.015 250); --surface:oklch(0.195 0.016 250); --card:oklch(0.225 0.017 250); --elevated:oklch(0.265 0.018 250);
---foreground:oklch(0.93 0.008 250); --muted-foreground:oklch(0.67 0.012 250); --border:oklch(0.31 0.016 250);
---primary:oklch(0.68 0.12 55); --primary-subtle:oklch(0.28 0.04 55); --accent:oklch(0.75 0.08 80);
+--background:oklch(0.155 0.015 250); --surface:oklch(0.18 0.016 250); --card:oklch(0.21 0.017 250); --elevated:oklch(0.25 0.018 250);
+--foreground:oklch(0.93 0.008 250); --muted-foreground:oklch(0.67 0.012 250); --border:oklch(0.323 0.016 250);
+--primary:oklch(0.68 0.12 55); --primary-subtle:oklch(0.265 0.04 55); --accent:oklch(0.75 0.08 80);
+--primary-foreground:oklch(0.17 0.02 55); --ring:oklch(0.68 0.12 55);
 --glow:oklch(0.68 0.12 55 / 0.32); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
 ```
 **deep-forest-jade** (dark)
 ```css
---background:oklch(0.18 0.02 160); --surface:oklch(0.205 0.021 160); --card:oklch(0.235 0.022 160); --elevated:oklch(0.275 0.023 160);
+--background:oklch(0.15 0.02 160); --surface:oklch(0.175 0.021 160); --card:oklch(0.205 0.022 160); --elevated:oklch(0.245 0.023 160);
 --foreground:oklch(0.93 0.01 155); --muted-foreground:oklch(0.68 0.016 158); --border:oklch(0.32 0.022 160);
---primary:oklch(0.65 0.11 165); --primary-subtle:oklch(0.28 0.038 163); --accent:oklch(0.78 0.09 85);
+--primary:oklch(0.65 0.11 165); --primary-subtle:oklch(0.25 0.038 163); --accent:oklch(0.78 0.09 85);
+--primary-foreground:oklch(0.16 0.02 165); --ring:oklch(0.65 0.11 165);
 --glow:oklch(0.65 0.11 165 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
 ```
 **nocturne-amber** (dark)
 ```css
 --background:oklch(0.15 0.012 60); --surface:oklch(0.175 0.013 60); --card:oklch(0.205 0.014 60); --elevated:oklch(0.245 0.015 60);
---foreground:oklch(0.93 0.01 65); --muted-foreground:oklch(0.67 0.014 62); --border:oklch(0.29 0.015 60);
+--foreground:oklch(0.93 0.01 65); --muted-foreground:oklch(0.67 0.014 62); --border:oklch(0.323 0.015 60);
 --primary:oklch(0.75 0.13 70); --primary-subtle:oklch(0.27 0.04 68); --accent:oklch(0.6 0.1 35);
+--primary-foreground:oklch(0.17 0.02 70); --ring:oklch(0.75 0.13 70);
 --glow:oklch(0.75 0.13 70 / 0.32); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
 ```
 **slate-vermilion** (dark)
 ```css
---background:oklch(0.19 0.012 255); --surface:oklch(0.215 0.013 255); --card:oklch(0.245 0.014 255); --elevated:oklch(0.285 0.015 255);
---foreground:oklch(0.94 0.006 250); --muted-foreground:oklch(0.68 0.012 252); --border:oklch(0.33 0.014 255);
---primary:oklch(0.62 0.17 30); --primary-subtle:oklch(0.29 0.05 30); --accent:oklch(0.78 0.09 85);
+--background:oklch(0.155 0.012 255); --surface:oklch(0.18 0.013 255); --card:oklch(0.21 0.014 255); --elevated:oklch(0.25 0.015 255);
+--foreground:oklch(0.94 0.006 250); --muted-foreground:oklch(0.68 0.012 252); --border:oklch(0.324 0.014 255);
+--primary:oklch(0.62 0.17 30); --primary-subtle:oklch(0.255 0.05 30); --accent:oklch(0.78 0.09 85);
+--primary-foreground:oklch(0.16 0.02 30); --ring:oklch(0.62 0.17 30);
 --glow:oklch(0.62 0.17 30 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
 ```
 
@@ -215,22 +230,25 @@ oklch(0.19 0.012 110)`).
 **carbon-cyan** (dark)
 ```css
 --background:oklch(0.16 0.01 230); --surface:oklch(0.185 0.011 230); --card:oklch(0.215 0.012 230); --elevated:oklch(0.255 0.013 230);
---foreground:oklch(0.93 0.008 225); --muted-foreground:oklch(0.67 0.012 228); --border:oklch(0.3 0.013 230);
+--foreground:oklch(0.93 0.008 225); --muted-foreground:oklch(0.67 0.012 228); --border:oklch(0.325 0.013 230);
 --primary:oklch(0.72 0.12 200); --primary-subtle:oklch(0.27 0.04 202); --accent:oklch(0.7 0.13 160);
+--primary-foreground:oklch(0.16 0.02 200); --ring:oklch(0.72 0.12 200);
 --glow:oklch(0.72 0.12 200 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
 ```
 **abyssal-emerald** (dark)
 ```css
 --background:oklch(0.15 0.018 175); --surface:oklch(0.175 0.019 175); --card:oklch(0.205 0.02 175); --elevated:oklch(0.245 0.021 175);
---foreground:oklch(0.93 0.009 170); --muted-foreground:oklch(0.67 0.014 172); --border:oklch(0.29 0.02 175);
+--foreground:oklch(0.93 0.009 170); --muted-foreground:oklch(0.67 0.014 172); --border:oklch(0.32 0.02 175);
 --primary:oklch(0.68 0.13 160); --primary-subtle:oklch(0.26 0.042 162); --accent:oklch(0.74 0.11 195);
+--primary-foreground:oklch(0.16 0.02 160); --ring:oklch(0.68 0.13 160);
 --glow:oklch(0.68 0.13 160 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
 ```
 **graphite-coral** (dark)
 ```css
---background:oklch(0.18 0.008 20); --surface:oklch(0.205 0.009 20); --card:oklch(0.235 0.01 20); --elevated:oklch(0.275 0.011 20);
---foreground:oklch(0.93 0.007 30); --muted-foreground:oklch(0.67 0.01 25); --border:oklch(0.32 0.011 20);
---primary:oklch(0.68 0.15 25); --primary-subtle:oklch(0.29 0.045 25); --accent:oklch(0.76 0.1 180);
+--background:oklch(0.155 0.008 20); --surface:oklch(0.18 0.009 20); --card:oklch(0.21 0.01 20); --elevated:oklch(0.25 0.011 20);
+--foreground:oklch(0.93 0.007 30); --muted-foreground:oklch(0.67 0.01 25); --border:oklch(0.325 0.011 20);
+--primary:oklch(0.68 0.15 25); --primary-subtle:oklch(0.265 0.045 25); --accent:oklch(0.76 0.1 180);
+--primary-foreground:oklch(0.16 0.02 25); --ring:oklch(0.68 0.15 25);
 --glow:oklch(0.68 0.15 25 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
 ```
 
@@ -239,16 +257,18 @@ oklch(0.19 0.012 110)`).
 **pistachio-espresso** (light)
 ```css
 --background:oklch(0.93 0.03 130); --surface:oklch(0.905 0.032 128); --card:oklch(0.965 0.02 132); --elevated:oklch(0.99 0.01 130);
---foreground:oklch(0.24 0.03 70); --muted-foreground:oklch(0.5 0.03 90); --border:oklch(0.84 0.032 128);
+--foreground:oklch(0.24 0.03 70); --muted-foreground:oklch(0.5 0.03 90); --border:oklch(0.792 0.032 128);
 --primary:oklch(0.34 0.045 60); --primary-subtle:oklch(0.87 0.04 125); --accent:oklch(0.6 0.09 135);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.34 0.045 60);
 --glow:oklch(0.34 0.045 60 / 0.25); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 **terracotta-cobalt** (light, dual accent)
 ```css
 --background:oklch(0.96 0.012 55); --surface:oklch(0.94 0.013 55); --card:oklch(0.985 0.008 58); --elevated:oklch(1 0 0);
---foreground:oklch(0.23 0.018 50); --muted-foreground:oklch(0.51 0.02 52); --border:oklch(0.875 0.016 55);
---primary:oklch(0.58 0.14 38); --primary-subtle:oklch(0.93 0.035 42); --accent:oklch(0.52 0.15 262);
---glow:oklch(0.58 0.14 38 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+--foreground:oklch(0.23 0.018 50); --muted-foreground:oklch(0.51 0.02 52); --border:oklch(0.819 0.016 55);
+--primary:oklch(0.55 0.14 38); --primary-subtle:oklch(0.93 0.035 42); --accent:oklch(0.52 0.15 262);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.55 0.14 38);
+--glow:oklch(0.55 0.14 38 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 
 ### Geist / Developer Precision (v14, additive)
@@ -256,15 +276,17 @@ oklch(0.19 0.012 110)`).
 **geist-void** (dark) — full token file: `core/themes/geist-void.css`
 ```css
 --background:oklch(0.11 0.004 260); --surface:oklch(0.135 0.005 260); --card:oklch(0.155 0.006 260); --elevated:oklch(0.185 0.007 260);
---foreground:oklch(0.96 0.003 260); --muted-foreground:oklch(0.66 0.008 260); --border:oklch(0.24 0.007 260);
+--foreground:oklch(0.96 0.003 260); --muted-foreground:oklch(0.66 0.008 260); --border:oklch(0.311 0.007 260);
 --primary:oklch(0.96 0.003 260); --primary-subtle:oklch(0.23 0.008 260); --accent:oklch(0.21 0.007 260);
+--primary-foreground:oklch(0.14 0.005 260); --ring:oklch(0.96 0.003 260);
 --glow:oklch(0.96 0.003 260 / 0.22); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 **geist-porcelain** (light) — full token file: `core/themes/geist-porcelain.css` (its dark scope is geist-void; the pair toggles as one system)
 ```css
 --background:oklch(0.985 0.002 250); --surface:oklch(0.965 0.003 250); --card:oklch(1 0 0); --elevated:oklch(0.945 0.004 250);
---foreground:oklch(0.14 0.005 260); --muted-foreground:oklch(0.46 0.008 260); --border:oklch(0.90 0.004 250);
+--foreground:oklch(0.14 0.005 260); --muted-foreground:oklch(0.46 0.008 260); --border:oklch(0.841 0.004 250);
 --primary:oklch(0.16 0.006 260); --primary-subtle:oklch(0.94 0.004 250); --accent:oklch(0.95 0.004 250);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.16 0.006 260);
 --glow:oklch(0.16 0.006 260 / 0.18); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 Monochrome primaries by design (foreground-inverted); a calibrated
@@ -284,13 +306,26 @@ Deterministic, no guessing:
    muted-foreground 0.51.
 3. **Dark ladder:** background L 0.16 · surface +0.025 · card +0.055 ·
    elevated +0.095 · border +0.14 · foreground 0.93 · muted 0.67.
-4. **Primary:** light `oklch(0.58 0.15 H)`; dark `oklch(0.7 0.13 H)`.
-   If H ∈ [95, 115] (yellows), primary text goes dark (see ink-citron).
+4. **Primary (v18, contrast-solved — supersedes the old fixed
+   lightness):** `roll-brief.mjs` seeds light at `oklch(0.58 0.15 H)`
+   and dark at `oklch(0.70 0.13 H)`, then steps lightness down until
+   the white `--primary-foreground` (`oklch(0.99 0 0)`) on `--primary`
+   reaches **≥4.55:1** (4.5 law + rounding/gamut margin) in both
+   modes. The old fixed dark `oklch(0.7 0.13 H)` measured ~2.4–2.6:1
+   against white — a button-contrast failure. Use the roll's emitted
+   `primary.light` / `primary.dark` verbatim; never re-derive by hand.
+   (Curated palettes with a light primary — citron, saffron, the
+   dark-polarity set — still take dark ink text via their own
+   `--primary-foreground`; that is a curated-palette property, not
+   the bespoke rule. apply-brief solves the same way to ≥4.6:1.)
 5. **Accent:** `H + 40` (warm shift) or `H − 30` (cool shift) at the
    primary's lightness, chroma × 0.8. Pick ONE direction per project.
-6. **Checks:** foreground/background contrast ≥ 12:1; primary on
-   background ≥ 4.5:1 for the CTA (raise chroma or shift L by ±0.04
-   until it passes); status colours keep the kit's subtle-tint pairs.
+6. **Checks (gated by `scripts/check-palettes.mjs` across hues 0–360):**
+   foreground/background ≥ 7:1 (target 12:1); muted-foreground/background
+   ≥ 4.5:1; primary-foreground/primary ≥ 4.5:1; `--ring` (primary solved
+   against the background) ≥ 3:1; derived `--input` ≥ 3:1; dark
+   background L ≤ 0.165 (chalky ceiling); status colours keep the kit's
+   subtle-tint pairs.
 
 ## 3. The 7 typographic voices
 

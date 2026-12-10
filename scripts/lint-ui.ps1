@@ -74,12 +74,21 @@ function Scan-File([string]$f) {
     # v9 anti-slop: placeholder copy + un-tokenized AI gradient cliches (parity with lint-ui.sh)
     if ($line -match '(?i)lorem ipsum|john doe|jane doe|acme (corp|inc)') { Note "${f}:${n}: anti-slop-copy: realistic domain names and microcopy only - no Lorem ipsum / John Doe / Jane Doe / Acme Inc / Acme Corp" }
     if ($f -match '\.(tsx|jsx|html|vue|svelte)$' -and $line -match 'from-purple-|via-purple-|from-indigo-[0-9]+\s+to-cyan-') { Note "${f}:${n}: anti-slop-gradient: no un-tokenized purple/cyan AI gradients (from-purple-*, via-purple-*, from-indigo-* to-cyan-*) - use token surfaces and subtle tints" }
+    # v18 elevation + honesty checks (parity with lint-ui.sh)
+    if ($line -match '(drop-)?shadow-\[') {
+      $tokenRing = ($line -match 'var\(--') -and ($line -notmatch 'rgb\(|oklch\(|hsl\(')
+      if (-not $tokenRing) { Note "${f}:${n}: arbitrary-shadow: use an elevation token class (shadow-xs/sm/md/lg/xl) - raw shadow values live in tokens.css only" }
+    }
+    if ($line -match 'shadow-(2xl|inner)\b') { Note "${f}:${n}: arbitrary-shadow: shadow-2xl/shadow-inner are not elevation tokens - use shadow-xs/sm/md/lg/xl (levels 0-4, DESIGN.md)" }
+    if ($f -match '\.css$' -and $line -match 'box-shadow\s*:' -and $line -notmatch 'var\(--') { Note "${f}:${n}: raw-box-shadow: box-shadow must reference var(--shadow-*) / var(--elevation-*) - raw values live in tokens.css only" }
     # v7 craft checks (parity with lint-ui.sh)
     if ($f -match '\.(tsx|jsx|html|vue|svelte)$' -and $line -match '(?<![\w-])(min-h-screen|h-screen)(?![\w-])') { Note "${f}:${n}: viewport-unit: use h-dvh / min-h-dvh, never h-screen / min-h-screen (100vh clips behind mobile browser chrome)" }
     if ($f -match '\.(tsx|jsx)$' -and $line -match '<(Input|Textarea|SelectTrigger)\b[^>]*\btext-xs\b') { Note "${f}:${n}: input-text-size: form controls need text-base md:text-sm (16px on mobile prevents iOS focus-zoom), never text-xs" }
     if ($f -match 'components[\\/](ui|golden)[\\/]' -and $f -notmatch 'LandingPage\.tsx$' -and $line -match '\bfont-(bold|extrabold)\b') { Note "${f}:${n}: font-weight-restraint: use font-medium / font-semibold in primitives and goldens (font-bold / font-extrabold is hero-marketing only)" }
     if ($f -match '\.(tsx|jsx|html)$' -and $line -match '(^|[\s""])truncate([\s""]|$)' -and $line -notmatch 'min-w-0') { Note "${f}:${n}: truncate-min-w-0: truncate must be paired with min-w-0 in the same class list, or long text pushes siblings off-screen" }
   }
+  $bareHash = ([regex]::Matches(($lines -join "`n"), 'href=("#"|''#'')')).Count
+  if ($bareHash -gt 0) { Warn "${f}:1: honesty-placeholder-link: $bareHash bare href=`"#`" placeholder link(s) - point at a real route/id or use a button (verify dead-anchor gate)" }
   # v11 SEO head contract (parity with lint-ui.sh): every shipped index.html carries the full head + discovery files
   if ([System.IO.Path]::GetFileName($f) -eq 'index.html') {
     $content = $lines -join "`n"
@@ -94,6 +103,7 @@ function Scan-File([string]$f) {
     if ($content -notmatch 'property="og:description"') { Note "${f}:1: seo-og: missing og:description" }
     if ($content -notmatch 'property="og:type"') { Note "${f}:1: seo-og: missing og:type" }
     if ($content -notmatch 'rel="canonical" href="https://') { Note "${f}:1: seo-canonical: missing absolute https canonical link" }
+    if ($content -match 'rel="canonical" href="https://(www\.)?example\.(com|org|net)') { Warn "${f}:1: honesty-canonical: canonical still points at the example.com starter placeholder - set the production origin (verify hard-fails this)" } elseif ($content -match 'rel="canonical" href="https://[^"/]*\.example(/|")') { Warn "${f}:1: honesty-canonical: canonical still points at the your-domain.example starter placeholder - set the production origin before launch" }
     if ($content -notmatch 'application/ld\+json') { Note "${f}:1: seo-jsonld: missing JSON-LD structured data (WebSite + Organization minimum, Blueprint 03)" }
     $seoRoot = Split-Path $f -Parent
     $pubDir = Join-Path $seoRoot "public"

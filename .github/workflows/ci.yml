@@ -24,4 +24,6 @@ jobs:
       - name: Blueprint mirror check
         run: diff -r core/blueprints skills/ui-builder/blueprints
       - name: References present
-        run: test "$(ls core/references/*.md | wc -l)" -eq 12
+        run: test "$(ls core/references/*.md | wc -l)" -eq 15
+      - name: Palette contrast gate (v18, dependency-free)
+        run: node scripts/check-palettes.mjs
