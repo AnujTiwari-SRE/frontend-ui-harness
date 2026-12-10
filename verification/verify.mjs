@@ -24,7 +24,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [] }
 let failures = 0
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
 // last 3 builds in memory/generation-history.json (preservation mode bypasses).
@@ -278,6 +278,33 @@ for (const route of routes) {
           } catch {}
           if (struck) console.log('sameness: strike recorded (colour ' + dstate.samenessStrikes.colour + ', layout ' + dstate.samenessStrikes.layout + ') in ' + gmem + ' — at >= 2 strikes on one axis run: node scripts/learn-from-feedback.mjs --analyze-sameness')
         } catch {}
+      }
+      // v17 scrollbar gate (advisory — never fails the run): the universal
+      // thin rounded OKLCH scrollbar must measure thin on the root scroller
+      // and on a real inner scroll container, in BOTH themes (desktop pass).
+      if (vname === 'desktop') {
+        try {
+          const sb = await page.evaluate(() => {
+            const probe = document.createElement('div')
+            probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:120px;height:80px;overflow-y:scroll;overflow-x:scroll;visibility:hidden'
+            const filler = document.createElement('div'); filler.style.cssText = 'width:300px;height:300px'
+            probe.appendChild(filler); document.body.appendChild(probe)
+            const probeW = probe.offsetWidth - probe.clientWidth
+            const probeH = probe.offsetHeight - probe.clientHeight
+            probe.remove()
+            const rootCs = getComputedStyle(document.documentElement)
+            let innerW = null
+            const scrollers = [...document.querySelectorAll('*')].filter((el) => { const cs = getComputedStyle(el); return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 4 })
+            if (scrollers.length) innerW = scrollers[0].offsetWidth - scrollers[0].clientWidth
+            return { probeW, probeH, innerW, scrollbarWidthProp: rootCs.scrollbarWidth || '', scrollbarColorProp: rootCs.scrollbarColor || '' }
+          })
+          const sbWarns = []
+          if (sb.probeW > 10) sbWarns.push('scrollbar root: measured scrollbar ' + sb.probeW + 'px wide on a scroll probe — the v17 thin (6px) token scrollbar layer is not active (scrollbar gate)')
+          if (sb.innerW !== null && sb.innerW > 10) sbWarns.push('scrollbar inner: measured inner-container scrollbar ' + sb.innerW + 'px wide — scroll containers must inherit the thin token scrollbar (scrollbar gate)')
+          if (sb.scrollbarWidthProp && sb.scrollbarWidthProp !== 'thin') sbWarns.push('scrollbar root: computed scrollbar-width is "' + sb.scrollbarWidthProp + '" — expected "thin" from the universal layer (scrollbar gate)')
+          report.scrollbar.push({ route, theme, ...sb, warnings: sbWarns })
+          sbWarns.forEach((w) => console.log('WARN ' + route + ' [' + theme + '] ' + w))
+        } catch (e) { report.scrollbar.push({ route, theme, error: String(e).slice(0, 120) }) }
       }
       const cmdTriggerCount = await page.locator('[data-command-trigger]').count()
       if (cmdTriggerCount > 0) {

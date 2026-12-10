@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floating Dock — Vanilla</title>
+<!--
+  floating-dock.html — vanilla equivalent of the React FloatingDock (Aceternity suite).
+  A bottom-centred dock whose items magnify as the pointer approaches: JS
+  measures the distance from the cursor to each item centre and writes a
+  scale into --scale; the hovered item's label rises above it. Keyboard
+  focus gets the same magnification so the dock is usable without a mouse.
+  Production use: delete the local :root block below and import the harness
+  tokens.css instead — token names are identical.
+-->
+<style>
+  /* Local token block (light scheme only). Production use imports tokens.css. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --elevated:oklch(0.975 0.004 250);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --border:oklch(0.90 0.006 250); --border-strong:oklch(0.82 0.008 250);
+    --radius:0.5rem; --radius-md:calc(var(--radius) - 2px); --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px);
+    --shadow-lg:0 12px 32px oklch(0 0 0 / 0.12);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; padding:2.5rem 1rem 10rem; background:var(--background); color:var(--foreground); font-family:var(--font-sans); }
+  .wrap{ max-width:42rem; margin:0 auto; }
+  h1{ font-size:1.25rem; letter-spacing:-0.02em; margin:0 0 0.5rem; }
+  p{ color:var(--muted-foreground); line-height:1.6; }
+  .status{ margin-top:1.5rem; padding:1rem 1.25rem; background:var(--card); border:1px solid var(--border); border-radius:var(--radius-lg); color:var(--foreground); font-size:0.875rem; min-height:3rem; }
+
+  .dock{ position:fixed; left:50%; bottom:1.25rem; transform:translateX(-50%); display:flex; align-items:flex-end; gap:0.5rem;
+    background:var(--elevated); border:1px solid var(--border); border-radius:calc(var(--radius-xl) + 6px);
+    padding:0.625rem; box-shadow:var(--shadow-lg); z-index:10; }
+  .dock-item{ --scale:1; position:relative; display:flex; align-items:center; justify-content:center;
+    width:2.75rem; height:2.75rem; border-radius:var(--radius-lg); border:1px solid var(--border);
+    background:var(--card); color:var(--foreground); text-decoration:none; font-size:0.8125rem; font-weight:600;
+    transform:scale(var(--scale)); transform-origin:bottom center; transition:transform 120ms ease, background-color 150ms ease; }
+  .dock-item:hover, .dock-item:focus-visible{ background:var(--primary-subtle); }
+  .dock-item:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; }
+  .dock-label{ position:absolute; left:50%; bottom:calc(100% + 0.625rem); transform:translateX(-50%) translateY(4px);
+    background:var(--foreground); color:var(--background); font-size:0.75rem; font-weight:500; white-space:nowrap;
+    padding:0.25rem 0.625rem; border-radius:var(--radius-md); opacity:0; pointer-events:none; transition:opacity 150ms ease, transform 150ms ease; }
+  .dock-item:hover .dock-label, .dock-item:focus-visible .dock-label{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    .dock-item, .dock-label{ transition:none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Kova Studio — site dock</h1>
+    <p>The dock at the bottom of this page is the studio site's main navigation. Move your pointer
+      along it: nearby items grow, the closest one grows most, and its name appears above it.
+      Tab through it with the keyboard and the same thing happens.</p>
+    <p class="status" id="dockStatus" aria-live="polite">No section chosen yet — pick one from the dock.</p>
+  </div>
+
+  <nav class="dock" id="dock" aria-label="Studio sections">
+    <a class="dock-item" href="#home" data-name="Home">H<span class="dock-label" aria-hidden="true">Home</span></a>
+    <a class="dock-item" href="#projects" data-name="Projects">P<span class="dock-label" aria-hidden="true">Projects</span></a>
+    <a class="dock-item" href="#history" data-name="History">Hi<span class="dock-label" aria-hidden="true">History</span></a>
+    <a class="dock-item" href="#workshop" data-name="Workshop">W<span class="dock-label" aria-hidden="true">Workshop</span></a>
+    <a class="dock-item" href="#contact" data-name="Contact">C<span class="dock-label" aria-hidden="true">Contact</span></a>
+  </nav>
+
+<script>
+  // Magnification: scale falls off with distance from the pointer.
+  // Range 140px, peak scale 1.45 at the item centre — the same feel as the
+  // React dock, computed without any animation library.
+  var dock = document.getElementById("dock");
+  var items = Array.prototype.slice.call(dock.querySelectorAll(".dock-item"));
+  var RANGE = 140, PEAK = 1.45;
+
+  function magnify(pointerX) {
+    items.forEach(function (item) {
+      var rect = item.getBoundingClientRect();
+      var centre = rect.left + rect.width / 2;
+      var distance = Math.abs(pointerX - centre);
+      var scale = distance >= RANGE ? 1 : 1 + (PEAK - 1) * (1 - distance / RANGE);
+      item.style.setProperty("--scale", scale.toFixed(3));
+    });
+  }
+  function reset() {
+    items.forEach(function (item) { item.style.setProperty("--scale", "1"); });
+  }
+
+  dock.addEventListener("pointermove", function (event) { magnify(event.clientX); });
+  dock.addEventListener("pointerleave", reset);
+  items.forEach(function (item) {
+    item.addEventListener("focus", function () {
+      var rect = item.getBoundingClientRect();
+      magnify(rect.left + rect.width / 2);
+    });
+    item.addEventListener("blur", reset);
+    item.addEventListener("click", function (event) {
+      event.preventDefault();
+      document.getElementById("dockStatus").textContent =
+        item.dataset.name + " — in the full site the dock scrolls to this section and keeps it reachable at the bottom of every page.";
+    });
+  });
+</script>
+</body>
+</html>

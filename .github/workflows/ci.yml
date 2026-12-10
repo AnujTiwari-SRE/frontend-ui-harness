@@ -19,7 +19,9 @@ jobs:
             echo "== stacks/$s"
             bash scripts/lint-ui.sh "stacks/$s"
           done
+      - name: Lint the v17 component library (core)
+        run: bash scripts/lint-ui.sh core
       - name: Blueprint mirror check
         run: diff -r core/blueprints skills/ui-builder/blueprints
       - name: References present
-        run: test "$(ls core/references/*.md | wc -l)" -eq 10
+        run: test "$(ls core/references/*.md | wc -l)" -eq 12

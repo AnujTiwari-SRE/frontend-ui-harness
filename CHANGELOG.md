@@ -4,6 +4,38 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [17.0.0] — 2026-12-10
+### Added
+- Universal thin rounded OKLCH scrollbar layer in `core/tokens.css` and
+  every starter/theme stylesheet: `--scrollbar-*` tokens (6px, pill,
+  color-mix of the active palette), webkit + Firefox rules, hidden arrow
+  buttons, `overscroll-behavior: contain` on overlay surfaces.
+- Complete shadcn/ui catalog in the React starter (59 primitives): gap
+  fills button-group, combobox, data-table, date-picker, empty, field,
+  input-group, item, kbd, spinner, toast + toaster + use-toast
+  (hand-scaffolded in upstream style — the live registry now targets a
+  Base UI architecture incompatible with the kit's Radix conventions).
+- Additive `variant`/`density`/`radius` props on Button, Badge, Card,
+  Input, Select, Tabs, Dialog, Sheet, Table, driven by `--radius-control`,
+  `--radius-card`, `--surface-blur` tokens; defaults unchanged.
+- `core/components-library/` — original token-driven re-implementations:
+  v0 suite (8 files), Bolt suite (9), Aceternity suite (50, the complete
+  signature remainder beyond shadcn), Magic UI suite (41, complete),
+  6 page templates composed from the suites, 5 vanilla equivalents.
+  Synced into the React starter at `src/components/library/`.
+- References 11–12: `shadcn-v0-bolt-component-kit.md`,
+  `aceternity-magicui-kit.md`; scrollbar section in
+  `layout-and-craft-heuristics.md`.
+### Changed
+- Lint: `scrollbar-rules` target gate (root stylesheet must carry the
+  layer) + the library/templates directories are scanned; CI lints
+  `core` as a fifth target and asserts 12 references.
+- Verify: advisory `scrollbar` report section measuring the rendered
+  scrollbar (probe + inner scroller) in both themes.
+- core/AGENTS.md Stages 2/4 register the scrollbar + unified library;
+  ui-hydrate/ui-builder/ui-architect/ui-verify/ui-harness-init and the
+  four editor adapters synced.
+
 ## [16.0.0] — 2026-12-10
 ### Added
 - `scripts/roll-brief.mjs` — the roll law: the DesignBrief tuple is

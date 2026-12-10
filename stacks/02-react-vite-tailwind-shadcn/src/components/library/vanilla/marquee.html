@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marquee — Vanilla</title>
+<!--
+  marquee.html — vanilla equivalent of the React Marquee (Magic UI suite).
+  A CSS-keyframes logo wall: the track holds two copies of the list and
+  translates by -50% so the loop point is invisible. Hover pauses it;
+  prefers-reduced-motion stops it entirely and wraps the list statically.
+  The duplicated copy is aria-hidden so screen readers hear the list once.
+  Production use: delete the local :root block below and import the harness
+  tokens.css instead — token names are identical.
+-->
+<style>
+  /* Local token block (light scheme only). Production use imports tokens.css. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --border:oklch(0.90 0.006 250); --border-strong:oklch(0.82 0.008 250);
+    --radius:0.5rem; --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --marquee-duration:36s;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; padding:2.5rem 1rem; background:var(--background); color:var(--foreground); font-family:var(--font-sans); }
+  .wrap{ max-width:60rem; margin:0 auto; }
+  h1{ font-size:1.25rem; letter-spacing:-0.02em; margin:0 0 0.5rem; }
+  .lede{ color:var(--muted-foreground); margin:0 0 1.5rem; line-height:1.55; max-width:38rem; }
+
+  .marquee{ border-top:1px solid var(--border); border-bottom:1px solid var(--border); background:var(--card); padding:1.75rem 0; overflow:hidden;
+    -webkit-mask-image:linear-gradient(to right, transparent, var(--foreground) 8%, var(--foreground) 92%, transparent);
+            mask-image:linear-gradient(to right, transparent, var(--foreground) 8%, var(--foreground) 92%, transparent); }
+  .marquee-track{ display:flex; width:max-content; animation:marquee-scroll var(--marquee-duration) linear infinite; }
+  .marquee:hover .marquee-track{ animation-play-state:paused; }
+  .marquee-set{ display:flex; align-items:center; gap:4rem; padding-right:4rem; margin:0; list-style:none; }
+  .marquee-set li{ font-size:1.125rem; font-weight:600; letter-spacing:-0.01em; color:var(--muted-foreground); white-space:nowrap; }
+  @keyframes marquee-scroll{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+  @media (prefers-reduced-motion: reduce){
+    .marquee{ overflow:visible; -webkit-mask-image:none; mask-image:none; }
+    .marquee-track{ animation:none; flex-wrap:wrap; width:auto; }
+    .marquee-set{ flex-wrap:wrap; gap:1.5rem 2.5rem; padding-right:0; }
+    .marquee-set[aria-hidden="true"]{ display:none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Teams running Forgepipe</h1>
+    <p class="lede">Hover the strip to pause it. If your system asks for reduced motion, the
+      strip stops and the names sit still in a wrapped list instead.</p>
+  </div>
+
+  <div class="marquee" aria-label="Companies using Forgepipe">
+    <div class="marquee-track">
+      <ul class="marquee-set">
+        <li>Hartley Pumps</li>
+        <li>Copperline Rail</li>
+        <li>Bramble Foods</li>
+        <li>Tern Marine</li>
+        <li>Lowther Textiles</li>
+        <li>Granary Inns</li>
+        <li>Vale Surveyors</li>
+        <li>Sable Print</li>
+      </ul>
+      <ul class="marquee-set" aria-hidden="true">
+        <li>Hartley Pumps</li>
+        <li>Copperline Rail</li>
+        <li>Bramble Foods</li>
+        <li>Tern Marine</li>
+        <li>Lowther Textiles</li>
+        <li>Granary Inns</li>
+        <li>Vale Surveyors</li>
+        <li>Sable Print</li>
+      </ul>
+    </div>
+  </div>
+
+<script>
+  // Keep the loop honest: if the set is narrower than the viewport, the -50%
+  // loop would show a gap, so slow the track down is wrong — instead we log
+  // a console note for the integrator. (In the React suite this is handled by
+  // repeating children until the track overflows.)
+  (function () {
+    var track = document.querySelector(".marquee-track");
+    var set = document.querySelector(".marquee-set");
+    if (track && set && set.scrollWidth < track.parentElement.clientWidth) {
+      console.info("marquee: content narrower than viewport — duplicate the set more times for a continuous loop.");
+    }
+  })();
+</script>
+</body>
+</html>

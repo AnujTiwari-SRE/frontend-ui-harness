@@ -11,7 +11,7 @@ Cheap and fast models degrade when the whole repo is in context. Hydration is th
 1. List file names (tree/glob). Do NOT read file bodies yet.
 2. Grep for the task's nouns: component names, route paths, copy strings.
 3. Inventory what already exists before proposing anything new:
-   - `components/ui/*` — **47 primitives**: the 46 components (including `sidebar`, `command`, `drawer`, `sheet`, `dialog`, `alert-dialog`, `select`, `dropdown-menu`, `form`, `tabs`, `table`, `calendar`, `carousel`, `resizable`, `sonner`, `chart`) plus `hooks/use-mobile.tsx`.
+   - `components/ui/*` — **60 primitives**: the 59 components (the full shadcn/ui catalog including `sidebar`, `command`, `drawer`, `sheet`, `dialog`, `alert-dialog`, `select`, `dropdown-menu`, `form`, `tabs`, `table`, `calendar`, `carousel`, `resizable`, `sonner`, `chart`, plus the v17 gap fills `button-group`, `combobox`, `data-table`, `date-picker`, `empty`, `field`, `input-group`, `item`, `kbd`, `spinner`, `toast`) plus `hooks/use-mobile.tsx`. Beyond the primitives, the **unified library** (`components/library/` in React projects, canonical source `core/components-library/`) carries the v0, Bolt, Aceternity and Magic UI suites + page templates — name library components in the Context Packet whenever a suite item fits, before planning anything new.
    - `components/golden/*` — **17 Golden components & page archetypes** (see step 4).
    - Read only: `core/tokens.css` (token names), `core/components-manifest.md`, the ONE nearest Golden component, and the candidate target files.
 4. Map the request to an existing archetype before scoping new work:

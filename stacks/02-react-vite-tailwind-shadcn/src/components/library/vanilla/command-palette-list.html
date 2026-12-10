@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Palette List — Vanilla</title>
+<!--
+  command-palette-list.html — vanilla equivalent of the React CommandPalette (v0 suite)
+  list surface: a filterable, grouped command list with full keyboard navigation.
+  Type to filter, ArrowUp/ArrowDown to move, Enter to run, Esc to clear.
+  Production use: delete the local :root block below and import the harness
+  tokens.css instead — token names are identical.
+-->
+<style>
+  /* Local token block (light scheme only). Production use imports tokens.css. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --border:oklch(0.90 0.006 250); --border-strong:oklch(0.82 0.008 250);
+    --radius:0.5rem; --radius-sm:calc(var(--radius) - 4px); --radius-md:calc(var(--radius) - 2px);
+    --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px);
+    --shadow-lg:0 12px 32px oklch(0 0 0 / 0.12);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; padding:2.5rem 1rem; background:var(--background); color:var(--foreground); font-family:var(--font-sans); }
+  .wrap{ max-width:36rem; margin:0 auto; }
+  h1{ font-size:1.25rem; letter-spacing:-0.02em; margin:0 0 0.5rem; }
+  .lede{ color:var(--muted-foreground); margin:0 0 1.5rem; line-height:1.55; }
+  kbd{ font-family:var(--font-mono); font-size:0.75rem; background:var(--muted); border:1px solid var(--border); border-bottom-width:2px; border-radius:var(--radius-sm); padding:0.0625rem 0.375rem; }
+
+  .palette{ background:var(--card); border:1px solid var(--border); border-radius:var(--radius-xl); box-shadow:var(--shadow-lg); overflow:hidden; }
+  .search-row{ display:flex; align-items:center; gap:0.625rem; padding:0.875rem 1rem; border-bottom:1px solid var(--border); }
+  .search-row label{ color:var(--muted-foreground); font-size:0.875rem; white-space:nowrap; }
+  .search-row input{ flex:1; min-width:0; border:0; background:transparent; color:var(--foreground); font:inherit; font-size:0.9375rem; outline:none; }
+  .search-row input::placeholder{ color:var(--muted-foreground); }
+
+  .list{ max-height:22rem; overflow-y:auto; padding:0.5rem; margin:0; list-style:none; }
+  .group-label{ padding:0.625rem 0.5rem 0.25rem; font-size:0.6875rem; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted-foreground); }
+  .item{ display:flex; align-items:center; gap:0.625rem; width:100%; text-align:left; appearance:none; border:0; background:transparent; color:var(--foreground); font:inherit; font-size:0.875rem; padding:0.5rem; border-radius:var(--radius-md); cursor:pointer; }
+  .item .hint{ margin-left:auto; color:var(--muted-foreground); font-size:0.75rem; white-space:nowrap; }
+  .item[data-active="true"]{ background:var(--primary-subtle); }
+  .item:focus-visible{ outline:2px solid var(--primary); outline-offset:-2px; }
+
+  .empty{ padding:2rem 1rem; text-align:center; color:var(--muted-foreground); font-size:0.875rem; }
+  .status{ padding:0.75rem 1rem; border-top:1px solid var(--border); font-size:0.8125rem; color:var(--muted-foreground); min-height:2.5rem; }
+  .status strong{ color:var(--foreground); font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Jump to anything</h1>
+    <p class="lede">Press <kbd>⌘</kbd> <kbd>K</kbd> in the full app to open this palette. Here it is
+      inline: type to filter, move with <kbd>↑</kbd> <kbd>↓</kbd>, run a command with <kbd>Enter</kbd>.</p>
+
+    <div class="palette" role="dialog" aria-label="Command palette demo">
+      <div class="search-row">
+        <label for="paletteInput">Search</label>
+        <input id="paletteInput" type="text" placeholder="Type a command or a page name…" autocomplete="off"
+               role="combobox" aria-expanded="true" aria-controls="paletteList" aria-activedescendant="">
+      </div>
+      <ul class="list" id="paletteList" role="listbox" aria-label="Commands"></ul>
+      <p class="empty" id="paletteEmpty" hidden>No commands match. Try “run”, “report” or “settings”.</p>
+      <p class="status" id="paletteStatus" aria-live="polite">Pick a command to see what it would do.</p>
+    </div>
+  </div>
+
+<script>
+  var GROUPS = [
+    { label: "Pipelines", items: [
+      { name: "Run pipeline on current branch", hint: "Ctrl R" },
+      { name: "Re-run failed jobs only", hint: "" },
+      { name: "Cancel the running pipeline", hint: "" },
+      { name: "Open run 4812 report", hint: "" }
+    ]},
+    { label: "Navigate", items: [
+      { name: "Go to Pipelines board", hint: "G P" },
+      { name: "Go to Review findings", hint: "G R" },
+      { name: "Go to Insights", hint: "G I" },
+      { name: "Go to Runner settings", hint: "G S" }
+    ]},
+    { label: "Reports", items: [
+      { name: "Download the Q4 run report (JSON)", hint: "" },
+      { name: "Email the weekly summary to the team", hint: "" },
+      { name: "Export flaky-test list as CSV", hint: "" }
+    ]}
+  ];
+
+  var listEl = document.getElementById("paletteList");
+  var emptyEl = document.getElementById("paletteEmpty");
+  var input = document.getElementById("paletteInput");
+  var status = document.getElementById("paletteStatus");
+  var visibleItems = [];
+  var activeIndex = 0;
+
+  function render(filter) {
+    listEl.textContent = "";
+    visibleItems = [];
+    var query = filter.trim().toLowerCase();
+    GROUPS.forEach(function (group) {
+      var matches = group.items.filter(function (item) {
+        return item.name.toLowerCase().indexOf(query) !== -1;
+      });
+      if (!matches.length) return;
+      var heading = document.createElement("li");
+      heading.className = "group-label";
+      heading.textContent = group.label;
+      heading.setAttribute("role", "presentation");
+      listEl.appendChild(heading);
+      matches.forEach(function (item) {
+        var li = document.createElement("li");
+        li.setAttribute("role", "presentation");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item";
+        btn.setAttribute("role", "option");
+        btn.id = "cmd-" + visibleItems.length;
+        btn.setAttribute("aria-selected", "false");
+        var name = document.createElement("span");
+        name.textContent = item.name;
+        btn.appendChild(name);
+        if (item.hint) {
+          var hint = document.createElement("span");
+          hint.className = "hint";
+          hint.textContent = item.hint;
+          btn.appendChild(hint);
+        }
+        btn.addEventListener("click", function () { run(item); });
+        btn.addEventListener("mousemove", function () { setActive(visibleItems.indexOf(btn)); });
+        li.appendChild(btn);
+        listEl.appendChild(li);
+        visibleItems.push(btn);
+      });
+    });
+    emptyEl.hidden = visibleItems.length > 0;
+    activeIndex = 0;
+    paintActive();
+  }
+
+  function paintActive() {
+    visibleItems.forEach(function (btn, i) {
+      btn.dataset.active = String(i === activeIndex);
+      btn.setAttribute("aria-selected", String(i === activeIndex));
+    });
+    var active = visibleItems[activeIndex];
+    input.setAttribute("aria-activedescendant", active ? active.id : "");
+    if (active) active.scrollIntoView({ block: "nearest" });
+  }
+
+  function setActive(i) {
+    if (i < 0 || i >= visibleItems.length) return;
+    activeIndex = i;
+    paintActive();
+  }
+
+  function run(item) {
+    status.innerHTML = "";
+    var strong = document.createElement("strong");
+    strong.textContent = item.name;
+    status.appendChild(strong);
+    status.appendChild(document.createTextNode(" — in the full app this runs immediately and the palette closes."));
+  }
+
+  input.addEventListener("input", function () { render(input.value); });
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "ArrowDown") { event.preventDefault(); setActive(Math.min(activeIndex + 1, visibleItems.length - 1)); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); setActive(Math.max(activeIndex - 1, 0)); }
+    else if (event.key === "Enter") {
+      var active = visibleItems[activeIndex];
+      if (active) run(GROUPS.flatMap(function (g) { return g.items; }).find(function (it) { return it.name === active.textContent.trim(); }) || { name: active.textContent.trim() });
+    } else if (event.key === "Escape") { input.value = ""; render(""); }
+  });
+
+  render("");
+  input.focus();
+</script>
+</body>
+</html>

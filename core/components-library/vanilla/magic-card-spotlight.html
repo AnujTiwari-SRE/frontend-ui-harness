@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Card Spotlight — Vanilla</title>
+<!--
+  magic-card-spotlight.html — vanilla equivalent of the React MagicCard (Magic UI suite).
+  A radial spotlight follows the pointer across the card, driven by two CSS
+  custom properties (--mx / --my) updated from a pointermove listener.
+  Touch devices and reduced-motion users simply get the plain card.
+  Production use: delete the local :root block below and import the harness
+  tokens.css instead — token names are identical.
+-->
+<style>
+  /* Local token block (light scheme only). Production use imports tokens.css. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --spotlight:color-mix(in oklch, var(--primary) 14%, transparent);
+    --border:oklch(0.90 0.006 250); --border-strong:oklch(0.82 0.008 250);
+    --radius:0.5rem; --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px);
+    --shadow-md:0 4px 12px oklch(0 0 0 / 0.08);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; padding:2.5rem 1rem; background:var(--background); color:var(--foreground); font-family:var(--font-sans); }
+  .wrap{ max-width:60rem; margin:0 auto; }
+  h1{ font-size:1.25rem; letter-spacing:-0.02em; margin:0 0 0.5rem; }
+  .lede{ color:var(--muted-foreground); margin:0 0 1.5rem; line-height:1.55; max-width:38rem; }
+
+  .grid{ display:grid; gap:1rem; grid-template-columns:1fr; }
+  @media (min-width:640px){ .grid{ grid-template-columns:repeat(3, 1fr); } }
+
+  .magic-card{ --mx:50%; --my:50%; position:relative; overflow:hidden; background:var(--card); border:1px solid var(--border); border-radius:var(--radius-xl); padding:1.5rem; }
+  .magic-card::before{ content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:radial-gradient(320px circle at var(--mx) var(--my), var(--spotlight), transparent 65%);
+    opacity:0; transition:opacity 200ms ease; }
+  .magic-card:hover::before, .magic-card:focus-within::before{ opacity:1; }
+  .magic-card h2{ position:relative; font-size:1rem; letter-spacing:-0.01em; margin:0 0 0.5rem; }
+  .magic-card p{ position:relative; margin:0; color:var(--muted-foreground); font-size:0.875rem; line-height:1.6; }
+  .magic-card .figure{ position:relative; display:block; font-size:1.75rem; font-weight:600; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; margin-bottom:0.75rem; }
+
+  @media (prefers-reduced-motion: reduce){
+    .magic-card::before{ transition:none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Why teams stay with Forgepipe</h1>
+    <p class="lede">Move your pointer across the cards. The light follows the cursor and fades at
+      the edges of each card — nothing moves, nothing resizes, the text never shifts.</p>
+
+    <div class="grid">
+      <article class="magic-card">
+        <span class="figure">6 min 12 s</span>
+        <h2>Median pipeline, start to report</h2>
+        <p>Across every self-hosted install that shares anonymous timings. The same pipeline took
+          19 minutes on the hosted service these teams left.</p>
+      </article>
+      <article class="magic-card">
+        <span class="figure">0 minutes</span>
+        <h2>Bought, queued or throttled</h2>
+        <p>The runner uses your machines. There is no quota page in the settings because there is
+          nothing to run out of.</p>
+      </article>
+      <article class="magic-card">
+        <span class="figure">14 findings</span>
+        <h2>On the last run, each with evidence</h2>
+        <p>Every review finding names the file and the line. Findings without evidence are shown
+          as suggestions, never as failures.</p>
+      </article>
+    </div>
+  </div>
+
+<script>
+  // Pointer tracking: write the cursor position into --mx / --my per card.
+  // Coordinates are relative to the card, so the gradient stays glued to it
+  // while scrolling. rAF-throttled so fast movement stays cheap.
+  document.querySelectorAll(".magic-card").forEach(function (card) {
+    var queued = false;
+    card.addEventListener("pointermove", function (event) {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () {
+        var rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", (event.clientX - rect.left) + "px");
+        card.style.setProperty("--my", (event.clientY - rect.top) + "px");
+        queued = false;
+      });
+    });
+    card.addEventListener("pointerleave", function () {
+      card.style.setProperty("--mx", "50%");
+      card.style.setProperty("--my", "50%");
+    });
+  });
+</script>
+</body>
+</html>

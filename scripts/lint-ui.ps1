@@ -136,8 +136,21 @@ if ($HookStdin) {
     Scan-File $Target
     if ($Target -match '\.(ts|tsx)$' -and (Test-Path "./tsconfig.json")) { Invoke-Typecheck "." }
   } else {
+    # v17: target-level scrollbar gate (mirror of lint-ui.sh) — the root
+    # stylesheet (tokens.css) must carry the universal scrollbar layer.
+    $tokCss = $null
+    foreach ($cand in @("tokens.css", "src/tokens.css", "app/tokens.css")) {
+      $p = Join-Path $Target $cand
+      if (Test-Path $p) { $tokCss = $p; break }
+    }
+    if ($tokCss) {
+      $tokText = Get-Content -LiteralPath $tokCss -Raw
+      if ($tokText -notmatch '--scrollbar-size') { Note "${tokCss}:1: scrollbar-rules: root stylesheet is missing the v17 scrollbar tokens (--scrollbar-size/--scrollbar-thumb) - add the universal scrollbar layer from core/tokens.css" }
+      if ($tokText -notmatch '::-webkit-scrollbar') { Note "${tokCss}:1: scrollbar-rules: root stylesheet is missing ::-webkit-scrollbar rules - the thin rounded scrollbar must cover root + every scroll container" }
+      if ($tokText -notmatch '--scrollbar-thumb') { Note "${tokCss}:1: scrollbar-rules: root stylesheet is missing --scrollbar-thumb (OKLCH token, never a raw value)" }
+    }
     $files = @()
-    foreach ($sub in @("src", "app", "components")) {
+    foreach ($sub in @("src", "app", "components", "components-library", "templates")) {
       $d = Join-Path $Target $sub
       if (Test-Path $d) { $files += Get-ChildItem -LiteralPath $d -Recurse -File | Where-Object { $_.Name -match $ExtPattern } | ForEach-Object { $_.FullName } }
     }

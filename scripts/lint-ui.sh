@@ -127,8 +127,18 @@ else
   TARGET="${TARGET:-.}"
   if [ -f "$TARGET" ]; then scan_file "$TARGET"; case "$TARGET" in *.ts|*.tsx) [ -f "./tsconfig.json" ] && typecheck ".";; esac
   else
+    # v17: the target-level scrollbar gate — a project root stylesheet
+    # (tokens.css) must carry the universal thin rounded OKLCH scrollbar
+    # layer (Part 1): size token + webkit rules + thumb token.
+    TOKCSS=""
+    for cand in "$TARGET/tokens.css" "$TARGET/src/tokens.css" "$TARGET/app/tokens.css"; do [ -f "$cand" ] && { TOKCSS="$cand"; break; }; done
+    if [ -n "$TOKCSS" ]; then
+      grep -q -- '--scrollbar-size' "$TOKCSS" || note "$TOKCSS:1: scrollbar-rules: root stylesheet is missing the v17 scrollbar tokens (--scrollbar-size/--scrollbar-thumb) - add the universal scrollbar layer from core/tokens.css"
+      grep -q '::-webkit-scrollbar' "$TOKCSS" || note "$TOKCSS:1: scrollbar-rules: root stylesheet is missing ::-webkit-scrollbar rules - the thin rounded scrollbar must cover root + every scroll container"
+      grep -q -- '--scrollbar-thumb' "$TOKCSS" || note "$TOKCSS:1: scrollbar-rules: root stylesheet is missing --scrollbar-thumb (OKLCH token, never a raw value)"
+    fi
     FILES=""
-    for d in "$TARGET/src" "$TARGET/app" "$TARGET/components"; do [ -d "$d" ] && FILES="$FILES $(find "$d" -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.jsx' -o -name '*.js' -o -name '*.vue' -o -name '*.svelte' -o -name '*.html' -o -name '*.css' \) 2>/dev/null)"; done
+    for d in "$TARGET/src" "$TARGET/app" "$TARGET/components" "$TARGET/components-library" "$TARGET/templates"; do [ -d "$d" ] && FILES="$FILES $(find "$d" -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.jsx' -o -name '*.js' -o -name '*.vue' -o -name '*.svelte' -o -name '*.html' -o -name '*.css' \) 2>/dev/null)"; done
     if [ -z "$FILES" ]; then FILES=$(find "$TARGET" -maxdepth 1 -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' \) 2>/dev/null); fi
     if [ -f "$TARGET/index.html" ]; then case " $FILES " in *" $TARGET/index.html "*) : ;; *) FILES="$FILES $TARGET/index.html";; esac; fi
     for f in $FILES; do scan_file "$f"; done

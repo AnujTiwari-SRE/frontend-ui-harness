@@ -150,3 +150,37 @@ The original 7 (AppShell, MetricCard, DataTable, FormDialog, ChartCard, StateVie
 - **SettingsPage** — Tabs for Profile (form + Select), Appearance (theme Switch wired to the document class), Notifications (Switch list), Danger zone (destructive Dialog confirm).
 - **OnboardingWizard** — 3 steps (Workspace, Plan radio cards, Invite) with Progress, per-step validation and error text, back/next, and a completion state.
 - Routes wired in every main stack: `/dashboard`, `/settings`, `/landing`, `/auth`, `/customers`, `/onboarding` (React: path switch in App.tsx; Next.js: app router pages; TanStack Start: file routes).
+
+## Unified library (v17 — suites + templates, React stacks)
+
+Canonical source `core/components-library/`; React starters carry it at
+`src/components/library/`. All items are original token-driven
+re-implementations (contracts: `core/references/shadcn-v0-bolt-component-kit.md`
+and `core/references/aceternity-magicui-kit.md`).
+
+- **Primitives are now 59** in `src/components/ui/` — the full shadcn/ui
+  catalog. v17 gap fills: `button-group`, `combobox`, `data-table`,
+  `date-picker`, `empty`, `field`, `input-group`, `item`, `kbd`, `spinner`,
+  `toast` (+ `toaster`, `use-toast`). `Button`, `Badge`, `Card`, `Input`,
+  `Select`, `Tabs`, `Dialog`, `Sheet`, `Table` accept additive
+  `variant`/`density`/`radius` props driven by `--radius-control`,
+  `--radius-card`, `--surface-blur` (defaults unchanged).
+- **v0 suite** (`library/v0/`, 8 files): CodePreviewCard, MultiFileCodeViewer,
+  CommandPalette, CrosshairGrid (+ MetricSparkTile), InteractiveArtifactStage,
+  PromptComposerBar, ExecutionTraceAccordion, SplitDiffViewer.
+- **Bolt suite** (`library/bolt/`, 9 files): SplitWorkbenchShell,
+  SpotlightBentoCard, SpecularGlassPanel, SegmentedPillTabs, FloatingDockNav,
+  PricingTierMatrix, StepProgressCard, StackedToastViewport, SmoothMarqueeStrip.
+- **Aceternity suite** (`library/aceternity/`, 50 files) and **Magic UI suite**
+  (`library/magicui/`, 41 files): full checklists in the aceternity-magicui
+  reference — every signature item shadcn lacks, Tier 1-2 surfaces only.
+- **Templates** (`library/templates/{aceternity,magicui}/`, 6 files):
+  agency landing, product launch, studio portfolio, dev-tools landing,
+  mobile app, open-source showcase — compositions of the suites, no
+  duplicated component code.
+- **Vanilla** (`library/vanilla/`, 5 files): code-preview-card,
+  command-palette-list, marquee, magic-card-spotlight, floating-dock as
+  standalone HTML/CSS/JS; the universal scrollbar is pure CSS (tokens.css).
+- **Universal scrollbar (v17):** `--scrollbar-*` tokens + global rules in
+  tokens.css cover root + every scroll container in every stack; lint
+  `scrollbar-rules` and verify's `scrollbar` section enforce it.

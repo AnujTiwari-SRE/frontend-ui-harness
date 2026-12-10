@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Preview Card — Vanilla</title>
+<!--
+  code-preview-card.html — vanilla equivalent of the React CodePreviewCard (v0 suite).
+  Tabbed Preview/Code card with tabular line numbers and a Copy button that
+  confirms via Copy -> Copied (aria-live polite). No framework, no build step.
+  Production use: delete the local :root block below and import the harness
+  tokens.css instead — token names are identical.
+-->
+<style>
+  /* Local token block (light scheme only). Production use imports tokens.css. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --border:oklch(0.90 0.006 250); --border-strong:oklch(0.82 0.008 250);
+    --radius:0.5rem; --radius-sm:calc(var(--radius) - 4px); --radius-md:calc(var(--radius) - 2px);
+    --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px);
+    --shadow-md:0 4px 12px oklch(0 0 0 / 0.08);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; padding:2.5rem 1rem; background:var(--background); color:var(--foreground); font-family:var(--font-sans); }
+  .wrap{ max-width:44rem; margin:0 auto; }
+  h1{ font-size:1.25rem; letter-spacing:-0.02em; margin:0 0 0.5rem; }
+  .lede{ color:var(--muted-foreground); margin:0 0 1.5rem; line-height:1.55; }
+
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:var(--radius-xl); box-shadow:var(--shadow-md); overflow:hidden; }
+  .card-head{ display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.625rem 0.75rem 0.625rem 1rem; border-bottom:1px solid var(--border); }
+  .file-name{ font-family:var(--font-mono); font-size:0.8125rem; color:var(--muted-foreground); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .tabs{ display:inline-flex; gap:0.25rem; background:var(--muted); border-radius:var(--radius-md); padding:0.25rem; }
+  .tab{ appearance:none; border:0; background:transparent; color:var(--muted-foreground); font:inherit; font-size:0.8125rem; font-weight:500; padding:0.3125rem 0.75rem; border-radius:var(--radius-sm); cursor:pointer; transition:background-color 150ms ease, color 150ms ease; }
+  .tab:hover{ color:var(--foreground); }
+  .tab:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; }
+  .tab[aria-selected="true"]{ background:var(--card); color:var(--foreground); box-shadow:var(--shadow-md); }
+
+  .copy-btn{ appearance:none; display:inline-flex; align-items:center; gap:0.375rem; border:1px solid var(--border); background:var(--card); color:var(--foreground); font:inherit; font-size:0.8125rem; font-weight:500; padding:0.375rem 0.75rem; border-radius:var(--radius-md); cursor:pointer; transition:background-color 150ms ease, border-color 150ms ease; }
+  .copy-btn:hover{ background:var(--muted); border-color:var(--border-strong); }
+  .copy-btn:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; }
+
+  .pane-code{ background:var(--surface); overflow-x:auto; }
+  .pane-code pre{ margin:0; padding:1rem 0; font-family:var(--font-mono); font-size:0.8125rem; line-height:1.7; }
+  .line{ display:flex; }
+  .line:hover{ background:var(--muted); }
+  .line-no{ flex:0 0 3rem; padding-right:1rem; text-align:right; color:var(--muted-foreground); user-select:none; font-variant-numeric:tabular-nums; }
+  .line-code{ padding-right:1.5rem; white-space:pre; }
+
+  .pane-preview{ padding:1.5rem; }
+  .preview-stat{ display:flex; align-items:baseline; justify-content:space-between; gap:1rem; padding:0.75rem 0; border-bottom:1px solid var(--border); }
+  .preview-stat:last-child{ border-bottom:0; }
+  .preview-stat dt{ color:var(--muted-foreground); font-size:0.875rem; }
+  .preview-stat dd{ margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Quarterly run report</h1>
+    <p class="lede">The card below renders the same report two ways: a readable preview for the
+      meeting, and the JSON the reporting job actually produced.</p>
+
+    <section class="card" aria-label="Run report card">
+      <div class="card-head">
+        <span class="file-name">run-report-q4.json</span>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <div class="tabs" role="tablist" aria-label="Card view">
+            <button class="tab" role="tab" id="tab-preview" aria-selected="true" aria-controls="pane-preview" data-tab="preview">Preview</button>
+            <button class="tab" role="tab" id="tab-code" aria-selected="false" aria-controls="pane-code" data-tab="code" tabindex="-1">Code</button>
+          </div>
+          <button class="copy-btn" id="copyBtn" type="button">
+            <span id="copyLabel">Copy</span>
+          </button>
+          <span class="sr-only" aria-live="polite" id="copyStatus" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);"></span>
+        </div>
+      </div>
+
+      <div class="pane-preview" role="tabpanel" id="pane-preview" aria-labelledby="tab-preview">
+        <dl style="margin:0;">
+          <div class="preview-stat"><dt>Pipelines run</dt><dd>1,204</dd></div>
+          <div class="preview-stat"><dt>Passed first time</dt><dd>1,091 (90.6%)</dd></div>
+          <div class="preview-stat"><dt>Median duration</dt><dd>6 min 12 s</dd></div>
+          <div class="preview-stat"><dt>Flaky tests quarantined</dt><dd>7</dd></div>
+        </dl>
+      </div>
+
+      <div class="pane-code" role="tabpanel" id="pane-code" aria-labelledby="tab-code" hidden>
+        <pre id="codeBlock" aria-label="Run report JSON"></pre>
+      </div>
+    </section>
+  </div>
+
+<script>
+  // The code sample lives in JS so the Copy button copies exactly what is shown.
+  var CODE = [
+    '{',
+    '  "report": "run-report-q4",',
+    '  "pipelinesRun": 1204,',
+    '  "passedFirstTime": 1091,',
+    '  "passRate": 0.906,',
+    '  "medianDurationSeconds": 372,',
+    '  "flakyQuarantined": [',
+    '    "checkout/address-validation",',
+    '    "billing/invoice-pdf-render",',
+    '    "search/facet-counts"',
+    '  ]',
+    '}'
+  ].join("\n");
+
+  // Render with line numbers (numbers are decorative; the text stays selectable as one block).
+  var pre = document.getElementById("codeBlock");
+  CODE.split("\n").forEach(function (text, i) {
+    var line = document.createElement("span");
+    line.className = "line";
+    var no = document.createElement("span");
+    no.className = "line-no";
+    no.setAttribute("aria-hidden", "true");
+    no.textContent = String(i + 1);
+    var code = document.createElement("span");
+    code.className = "line-code";
+    code.textContent = text;
+    line.appendChild(no);
+    line.appendChild(code);
+    pre.appendChild(line);
+  });
+
+  // Tabs: click + Left/Right arrow keys, following the ARIA tabs pattern.
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  function selectTab(tab) {
+    tabs.forEach(function (t) {
+      var active = t === tab;
+      t.setAttribute("aria-selected", String(active));
+      t.tabIndex = active ? 0 : -1;
+      document.getElementById("pane-" + t.dataset.tab).hidden = !active;
+    });
+    tab.focus();
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener("click", function () { selectTab(tab); });
+    tab.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      var delta = event.key === "ArrowRight" ? 1 : -1;
+      selectTab(tabs[(i + delta + tabs.length) % tabs.length]);
+    });
+  });
+
+  // Copy with feedback: Copy -> Copied for 1.5s, announced via aria-live.
+  var copyBtn = document.getElementById("copyBtn");
+  var copyLabel = document.getElementById("copyLabel");
+  var copyStatus = document.getElementById("copyStatus");
+  var resetTimer = null;
+  copyBtn.addEventListener("click", function () {
+    function done() {
+      copyLabel.textContent = "Copied";
+      copyStatus.textContent = "Code copied to clipboard";
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(function () {
+        copyLabel.textContent = "Copy";
+        copyStatus.textContent = "";
+      }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(CODE).then(done, function () {
+        copyStatus.textContent = "Copy failed — select the code and copy it manually";
+      });
+    } else {
+      copyStatus.textContent = "Copy is not available in this browser";
+    }
+  });
+</script>
+</body>
+</html>

@@ -30,3 +30,32 @@ Templates are judged on their worst listing, not their best demo. Apply exactly:
 - Mobile inputs (`< 768px`): `font-size: 16px` minimum (stops iOS focus zoom) and `min-height: 44px` targets.
 - **Mobile headers never wrap:** brand containers take `min-w-0` + ellipsis truncation; compact header CTAs take `white-space: nowrap` and `min-height: 40px`. At 375px no header button exceeds 48px in height (verify.mjs gate) and the business name never gets pushed off-screen by its own phone button.
 - Exactly **one** obvious primary action per viewport. If two elements compete for the eye as "the" action, one of them is demoted to secondary/ghost.
+
+## Universal thin rounded scrollbar (v17)
+
+Every scroll surface in a harness project — the root scroller and every
+inner container (tables, code blocks, drawers, modals, sidebars, listboxes,
+split panes) — wears the same thin, pill-rounded, token-coloured scrollbar.
+It is defined once in `tokens.css` and never re-implemented per component:
+
+- Tokens: `--scrollbar-size: 6px`, `--scrollbar-radius: 999px`,
+  `--scrollbar-track: transparent`, and `--scrollbar-thumb` /
+  `--scrollbar-thumb-hover` / `--scrollbar-thumb-active` as `color-mix`
+  derivations of `--foreground` / `--primary` in `:root` and `.dark`. Any
+  palette — curated, seed-hue, Geist, or a Homepage-Preservation extract —
+  recolours the scrollbar automatically. Raw values are banned here as
+  everywhere else.
+- Engines: `::-webkit-scrollbar*` (6px width/height, transparent track,
+  pill thumb with a 1px transparent border + `background-clip: padding-box`
+  for the inset look, hidden arrow buttons, transparent corner) for
+  Chromium/Safari, and `scrollbar-width: thin; scrollbar-color:` on `html`
+  and `*` for Firefox.
+- Containment: dialogs, sheets, drawers, popovers, selects and command
+  lists carry `overscroll-behavior: contain` from the same stylesheet
+  block, so an inner scroll never chains into the page behind an overlay.
+- Radix `ScrollArea` stays the choice for designed scroll regions (custom
+  thumb, cross-browser); the global layer is the guarantee for everything
+  else, including plain `overflow-auto` wrappers.
+- Enforcement: lint fails a project whose root stylesheet lacks the layer
+  (`scrollbar-rules`); verify measures the rendered scrollbar (probe
+  element, both themes) and warns above 10px (`scrollbar` report section).

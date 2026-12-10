@@ -43,11 +43,10 @@
 ## Workflow — the 7 stages (in order, every UI task)
 0. HYDRATE + MEMORY: ui-hydrate Context Packet
    first; read the GLOBAL memory (~/.ui-harness/
-   memory; project memory/ is the fallback)
-   before designing. Syncing an existing site's inner
-   pages? Homepage-Preservation Mode: / stays
-   read-only; extract its exact tokens, glows,
-   watermarks, borders.
+   memory; project memory/ is the fallback) before
+   designing. Homepage-Preservation Mode (syncing
+   an existing site): / stays read-only; extract
+   its exact tokens, glows, watermarks, borders.
 1. DESIGNBRIEF (<=22 lines, before any code):
    ROLL, DON'T REACH (v16): the (archetype,
    palette, voice) tuple is DRAWN by scripts/
@@ -55,21 +54,26 @@
    seed-hue — the matrix is a generator, not a
    ceiling), never hand-picked; the roll excludes
    the last diversityWindow (default 3) global
-   tuples mechanically. Override only with a
-   written reason in design-brief.json (source:
-   "override"); Preservation Mode bypasses the
-   roll. On request, or after 2 sameness
-   strikes, present 3 rolled variants first
-   (--variants 3) and let the user pick. Commit
-   the other axes: Surface & persona; colour
-   architecture from the rolled palette (NO
-   unrequested purple/violet); Motion tier 0/1/2
-   + hover + assets. Save design-brief.json.
-   Refactors also run the forensic audit.
+   tuples. Override only with a written reason
+   in design-brief.json (source: "override");
+   Preservation Mode bypasses the roll. On
+   request, or after 2 sameness strikes, present
+   3 rolled variants first (--variants 3) and
+   let the user pick. Commit the other axes:
+   Surface & persona; colour architecture from
+   the rolled palette (NO unrequested purple/
+   violet); Motion tier 0/1/2 + hover + assets.
+   Save design-brief.json. Refactors also run
+   the forensic audit.
 2. DESIGN SYSTEM FIRST: all semantic tokens
    and component variants land in the stylesheet
    / primitives before any page code. No
    bg-white, text-black, raw hex, inline styles.
+   The universal scrollbar layer (tokens.css)
+   and the unified library (59 shadcn primitives
+   + v0 / Bolt / Aceternity / Magic UI suites +
+   templates, core/components-library) are part
+   of the system: reuse, never re-roll.
 3. ASSETS: art-directed generation via
    references/visual-asset-and-imagery-pipeline
    + scripts/generate-visuals.mjs. Zero
@@ -77,30 +81,33 @@
    business truthfulness rules are non-negotiable.
 4. BUILD in dependency order: layout -> hover
    craft -> parallax/motion (GPU-only) ->
-   sparse-data + 5-state resilience. Golden
-   first; self-critique at 1440 + 375 first.
+   sparse-data + 5-state resilience. Assemble
+   from the library (primitives -> suite
+   components -> page templates) before writing
+   anything new. Golden first; self-critique
+   at 1440 + 375 first.
 5. VERIFY + HUMAN-CRAFT GATE: lint + verify.mjs
    at 1440x900 + 375x812 — geometric gates,
    diversity check, reduced-motion pass, and
    the v16 sameness gate (rendered identity vs
    global history; WARN — re-roll the struck
-   axis only). Then
+   axis only) + the v17 scrollbar probe (thin
+   token scrollbar, both themes; WARN). Then
    the mandatory rendered review (references/
    human-craft-and-unslop-gate.md): screenshot
    both viewports, run the unslop pass (copy +
    structural clichés) and the hallmark pass
    (anchor, pacing, restraint, optical type,
-   tactile hover, zero leftovers). Slop
-   warnings are fixed or recorded with a
-   reason. No task is complete before this gate.
+   tactile hover, zero leftovers). Slop warnings
+   are fixed or recorded with a reason. No task
+   is complete before this gate.
 6. LOG + LEARN: verify AUTO-RECORDS every build
    to the global history (v16); --record-build
    remains for manual entries. Sameness strikes
-   feed --analyze-sameness (window grows at
-   >=2 strikes per axis). On user feedback,
-   hand edits, rejections or QA failures, run
-   the matching learn mode — external signals
-   only, never self-praise.
+   feed --analyze-sameness (window grows at >=2
+   strikes per axis). On user feedback, hand
+   edits, rejections or QA failures, run the
+   matching learn mode — external signals only.
 
 ## Exact commands (Mac/Linux, then Windows)
 - Lint one project:  bash scripts/lint-ui.sh
@@ -110,8 +117,7 @@
 - Typecheck:         bunx tsc --noEmit   (Windows: bun x tsc --noEmit)
 - Dev (react/next):  bun run dev
 - Build:             bun run build
-- Browser verify:    node verification/verify.mjs
-  --url http://localhost:5173 --routes /
+- Browser verify:    node verification/verify.mjs --url http://localhost:5173
 
 ## Pointers (read on demand, not by default)
 - DESIGN.md — type, spacing, layout, anti-slop.
@@ -120,17 +126,14 @@
 - prompts/stack-rules.md — this stack's rules.
 - skills/ui-architect|ui-builder|ui-verify|
   ui-hydrate — deep guidance, on demand only.
-- core/references/ — design-thinking-protocol.md,
-  layout-and-craft-heuristics.md, prompt-
-  architecture-guide.md, layout-and-diversity-
-  matrix.md (L1-L8, palettes, seed-hue, voices),
-  motion-hover-and-parallax.md, visual-asset-
-  and-imagery-pipeline.md, self-improvement-
-  protocol.md, v0-vercel-components-and-craft.md
-  (Geist toolkit), human-craft-and-unslop-gate.md
-  (Stage 5), diversity-enforcement-and-
-  sameness-gate.md (Stages 1 + 5: roll law +
-  sameness gate). Installers copy to references/.
+- core/references/ (12) — design-thinking,
+  layout/craft heuristics, prompt architecture,
+  diversity matrix (L1-L8, palettes, voices),
+  motion/hover/parallax, visual assets, self-
+  improvement, v0/Geist toolkit, human-craft
+  gate (Stage 5), sameness gate (Stages 1 + 5),
+  shadcn-v0-bolt + aceternity-magicui kits
+  (v17 library). Installers copy to references/.
 - ~/.ui-harness/memory/ — GLOBAL self-improve-
   ment state (taste, history, lessons, diversity
   state) shared by all projects (Stages 0 + 6);

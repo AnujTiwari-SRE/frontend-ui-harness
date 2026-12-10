@@ -11,7 +11,8 @@ Read `core/tokens.css`, `core/DESIGN.md`, `core/components-manifest.md`. Produce
 Match the task to the closest existing pattern before inventing structure:
 - Pages: `LandingPage`, `AuthFlow`, `DashboardPage`, `ListDetailPage`, `SettingsPage`, `OnboardingWizard` (the 6 Golden Page Archetypes).
 - Shells: `AppShell` for nav-led apps; `PageHeader` + `SplitWorkspace` for operational workspaces with an inspector rail and pinned composer.
-- Compose from the 17 Goldens and 47 `ui/*` primitives; a blueprint that names a hand-rolled dialog, table, form or chart is wrong.
+- Compose from the 17 Goldens and 60 `ui/*` primitives; a blueprint that names a hand-rolled dialog, table, form or chart is wrong.
+- **Template routing (v17):** when a brief matches a library page template (agency landing, product launch, studio portfolio, dev-tools landing, mobile app, open-source showcase in `core/components-library/templates/`), the plan names the template and the suite components it composes; the architect then plans only the deltas (copy, data, palette) instead of a from-scratch layout. Kinetic/atmospheric items (Aceternity/Magic UI) are Tier 1-2 marketing-surface tools — never plan them into Tier 0 workspaces.
 
 ## 2. Default mode (intentional, not accidental)
 - **Light mode default:** SaaS, productivity, commerce, healthcare, editorial.
