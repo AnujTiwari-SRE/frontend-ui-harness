@@ -4,6 +4,26 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [14.0.0] — 2026-12-10
+### Added
+- v0/Vercel + Geist toolkit, strictly additive: palettes `geist-void`
+  and `geist-porcelain` (diversity-matrix palettes 19–20 and full
+  `core/themes/` presets, apply-theme ready), the Geist Precision
+  typographic voice (voice 7), and
+  `core/references/v0-vercel-components-and-craft.md` — hairline
+  crosshair grids, specular edge, border spotlights, translucent
+  chrome, and specs for CodePreviewCard (with `--syntax-*` tokens),
+  CommandPalette, SegmentedPill, `.lc-select`, CrosshairGrid /
+  MetricSparkTile, and InteractivePreviewStage.
+- Exemplar E (v0 + Vercel Technical Showcase) in
+  `core/prompts/PROMPTS.md`.
+### Changed
+- Registries updated everywhere: diversity matrix (20 palettes, 7
+  voices), `core/AGENTS.md` pointers and Stage-1 counts, ui-architect
+  registration note, cross-agent entry files, apply-theme preset lists.
+- CI references assertion 7 → 8. No existing preset, voice, rule, or
+  gate changed; Homepage-Preservation Mode untouched.
+
 ## [13.0.0] — 2026-12-09
 ### Added
 - 7-stage pipeline in `core/AGENTS.md`: memory hydration + Homepage-

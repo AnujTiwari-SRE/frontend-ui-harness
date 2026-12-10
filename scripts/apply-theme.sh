@@ -21,7 +21,7 @@ case "$THEME" in
   violet) L="oklch(0.53 0.20 295)"; D="oklch(0.66 0.18 295)";;
   rose)   L="oklch(0.55 0.19 15)";  D="oklch(0.67 0.17 12)";;
   amber)  L="oklch(0.60 0.15 70)";  D="oklch(0.70 0.14 75)";;
-  *) echo "apply-theme: unknown theme '$THEME' (indigo|teal|violet|rose|amber|vercel-mono|linear-indigo)" >&2; exit 2;;
+  *) echo "apply-theme: unknown theme '$THEME' (indigo|teal|violet|rose|amber|vercel-mono|linear-indigo|geist-void|geist-porcelain)" >&2; exit 2;;
 esac
 [ -n "$CSS" ] || { echo "apply-theme: no tokens.css under $DIR" >&2; exit 1; }
 python3 - "$CSS" "$L" "$D" << 'PY'

@@ -796,3 +796,31 @@ states on every panel. Bans: decorative motion, hero anything, a
 second primary CTA per viewport. Gates: lint PASS; verify PASS;
 j/k// keyboard flow works; table renders 500 rows without overflow.
 ```
+
+### Exemplar E — v0 + Vercel Technical Showcase (v14)
+```
+Using the frontend-ui-harness 7-stage pipeline, build the marketing
++ docs landing page for a self-hosted CI platform aimed at developers.
+DesignBrief: Surface = Marketing Showcase. Archetype = L1 Editorial
+Masthead + Full-Width Interactive Stage. Palette = geist-void with
+geist-porcelain as the light scope (the pair toggles as one system;
+apply-theme geist-porcelain). Voice = Geist Precision (Geist Sans +
+Geist Mono). Motion Tier 1. Assets: no generated photography — the
+hero stage is a live InteractivePreviewStage running the real
+pipeline demo; the one diagram is a token-coloured blueprint
+schematic.
+Build: hairline CrosshairGrid hero with + registration marks at the
+structural joints (max 6); translucent sticky chrome (blur 12px,
+0.82 background alpha, 1px bottom hairline); a CodePreviewCard with
+the real workflow YAML (syntax tokens only, Copy -> Copied with
+aria-live); MetricSparkTiles for build telemetry (mono micro-labels,
+tabular-nums figures, <= 28px tinted delta badges); CommandPalette
+on Cmd+K; the region picker is a .lc-select (never a raw <select>).
+Spotlight cards use the border-glow treatment, hover/fine-pointer
+only. Bans: purple/violet anything, drop-shadow depth (specular
+inset + hairlines instead), bold (700) inside UI controls, a second
+primary CTA. Gates: lint PASS; verify PASS incl. dark-canvas
+lightness (void background L = 0.11), geometric gates, CLS < 0.05;
+theme toggle flips the whole page void <-> porcelain with zero
+component changes.
+```

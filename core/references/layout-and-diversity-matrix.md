@@ -85,7 +85,7 @@ This is the ONLY archetype for authenticated workspaces.
 ```
 Cadence: header → toolbar → table/list + inspector → status bar.
 
-## 2. The 18 curated OKLCH palettes
+## 2. The 20 curated OKLCH palettes
 
 Discipline: 1 primary + 2–3 undertone-matched neutrals + 1–2 accents
 (3–5 colours total). **Purple/violet is banned unless the user explicitly
@@ -237,6 +237,29 @@ oklch(0.19 0.012 110)`).
 --glow:oklch(0.58 0.14 38 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 
+### Geist / Developer Precision (v14, additive)
+
+**geist-void** (dark) — full token file: `core/themes/geist-void.css`
+```css
+--background:oklch(0.11 0.004 260); --surface:oklch(0.135 0.005 260); --card:oklch(0.155 0.006 260); --elevated:oklch(0.185 0.007 260);
+--foreground:oklch(0.96 0.003 260); --muted-foreground:oklch(0.66 0.008 260); --border:oklch(0.24 0.007 260);
+--primary:oklch(0.96 0.003 260); --primary-subtle:oklch(0.23 0.008 260); --accent:oklch(0.21 0.007 260);
+--glow:oklch(0.96 0.003 260 / 0.22); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**geist-porcelain** (light) — full token file: `core/themes/geist-porcelain.css` (its dark scope is geist-void; the pair toggles as one system)
+```css
+--background:oklch(0.985 0.002 250); --surface:oklch(0.965 0.003 250); --card:oklch(1 0 0); --elevated:oklch(0.945 0.004 250);
+--foreground:oklch(0.14 0.005 260); --muted-foreground:oklch(0.46 0.008 260); --border:oklch(0.90 0.004 250);
+--primary:oklch(0.16 0.006 260); --primary-subtle:oklch(0.94 0.004 250); --accent:oklch(0.95 0.004 250);
+--glow:oklch(0.16 0.006 260 / 0.18); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+Monochrome primaries by design (foreground-inverted); a calibrated
+domain accent (emerald `oklch(0.74 0.16 158)` / cyan `oklch(0.76 0.14
+205)`) may replace `--primary` when the DesignBrief states it. Pick
+the Geist pair for developer tools, AI/infrastructure products, and
+technical SaaS — never as a silent default. Craft system:
+`v0-vercel-components-and-craft.md`.
+
 ### Bespoke seed-hue derivation (any brand hue H)
 
 Deterministic, no guessing:
@@ -255,7 +278,7 @@ Deterministic, no guessing:
    background ≥ 4.5:1 for the CTA (raise chroma or shift L by ±0.04
    until it passes); status colours keep the kit's subtle-tint pairs.
 
-## 3. The 6 typographic voices
+## 3. The 7 typographic voices
 
 Max 2 families + 1 mono accent. Display tracking −0.02…−0.03em, body
 1.55 line-height, per the design-thinking protocol.
@@ -268,6 +291,7 @@ Max 2 families + 1 mono accent. Display tracking −0.02…−0.03em, body
 | Expressive Modern | Bricolage Grotesque / Syne | DM Sans | Space Mono | loud, cultural |
 | Approachable Consumer | Outfit | DM Sans | JetBrains Mono | friendly, clear |
 | Industrial Technical | Archivo | IBM Plex Sans | IBM Plex Mono | spec-sheet, dense |
+| Geist Precision | Geist Sans | Geist Sans | Geist Mono | v0/Vercel register, telemetry-crisp (v14; spec in `v0-vercel-components-and-craft.md`) |
 
 Pairing rule: a serif display never pairs with a serif body; a grotesque
 display pairs with a neutral sans body; the mono is for data, labels,

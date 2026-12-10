@@ -10,7 +10,7 @@ $themes = @{
   rose   = @("oklch(0.55 0.19 15)",  "oklch(0.67 0.17 12)")
   amber  = @("oklch(0.60 0.15 70)",  "oklch(0.70 0.14 75)")
 }
-if (-not $themes.ContainsKey($Theme) -and -not (Test-Path (Join-Path $Dir "themes/$Theme.css")) -and -not (Test-Path (Join-Path $PSScriptRoot "../core/themes/$Theme.css"))) { Write-Error "apply-theme: unknown theme '$Theme' (indigo|teal|violet|rose|amber|vercel-mono|linear-indigo)"; exit 2 }
+if (-not $themes.ContainsKey($Theme) -and -not (Test-Path (Join-Path $Dir "themes/$Theme.css")) -and -not (Test-Path (Join-Path $PSScriptRoot "../core/themes/$Theme.css"))) { Write-Error "apply-theme: unknown theme '$Theme' (indigo|teal|violet|rose|amber|vercel-mono|linear-indigo|geist-void|geist-porcelain)"; exit 2 }
 # Prefer the tokens.css the app actually imports (src/ or app/) over the root reference copy.
 $css = $null
 foreach ($candPath in @((Join-Path $Dir "src/tokens.css"), (Join-Path $Dir "app/tokens.css"))) { if (Test-Path $candPath) { $css = Get-Item $candPath; break } }

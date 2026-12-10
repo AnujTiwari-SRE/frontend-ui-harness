@@ -55,9 +55,9 @@
 1. DESIGNBRIEF (<=22 lines, before any code):
    commit 5 axes — Surface & persona; Layout
    archetype (L1-L8, diversity matrix); Rich
-   colour architecture (18 curated palettes or
+   colour architecture (20 curated palettes or
    bespoke seed-hue derivation; NO unrequested
-   purple/violet); Typographic voice (6 voices);
+   purple/violet); Typographic voice (7 voices);
    Motion tier 0/1/2 + hover signature + visual
    asset strategy. The (archetype, hueFamily,
    voice) tuple must differ from the last 3
@@ -120,16 +120,16 @@
   fallbacks, form/mobile ergonomics),
   prompt-architecture-guide.md (5-block prompt
   contract), layout-and-diversity-matrix.md
-  (L1-L8, 18 palettes, seed-hue, 6 voices),
+  (L1-L8, 20 palettes, seed-hue, 7 voices),
   motion-hover-and-parallax.md, visual-asset-
   and-imagery-pipeline.md, self-improvement-
-  protocol.md. Read for new surfaces and
-  refactors. (Installers copy these to
-  references/ at the project root.)
-- memory/ — taste-profile.json,
-  generation-history.json, lessons.md: the
-  self-improvement state (Stage 0 + Stage 6).
-  Seeded by installers only when absent.
+  protocol.md, v0-vercel-components-and-
+  craft.md (Geist toolkit, additive only).
+  (Installers copy these to references/ at
+  the project root.)
+- memory/ — taste-profile.json, generation-
+  history.json, lessons.md: self-improvement
+  state (Stages 0 + 6); seeded only when absent.
 
 ## Blueprints (auto-routing, default-unless-overridden)
 Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`). State the selection (`Active Blueprints: 00 + …`) in the plan; an explicit user override replaces only the detail it names.
