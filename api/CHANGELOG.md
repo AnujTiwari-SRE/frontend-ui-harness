@@ -1,0 +1,61 @@
+# Changelog
+
+All notable changes to harness-api. Format loosely follows
+[Keep a Changelog](https://keepachangelog.com/); versions are semver.
+
+## [0.1.1] - 2026-12-13
+
+### Changed (breaking, pre-deploy compliance fix)
+
+- **Auth contract:** `X-API-Key` replaced by exactly
+  `Authorization: Bearer <key>` on every endpoint except `GET /v1/health`
+  (unauthenticated, private network/loopback only). `X-API-Key` alone now
+  returns `401`. Matches the LocalCraft client (Prompt 1) shared contract.
+- **Container networking:** compose no longer publishes a host port.
+  harness-api joins the shared external Docker network `harness-net` and is
+  reached by service DNS (`http://harness-api:8791`) from LocalCraft, which
+  joins via `deploy/localcraft-network.override.yml` (ports/volumes/data
+  untouched). Container binds `0.0.0.0:8791` inside its netns only.
+  Acceptance script `deploy/acceptance-from-container.sh` proves health +
+  verify from inside a container (runs on the Oracle VM; Docker required).
+- **Timeouts:** per-route server deadlines — 10 s default
+  (`REQUEST_TIMEOUT_MS`), 65 s for `/v1/verify` (`VERIFY_TIMEOUT_MS`) so the
+  60 s client verify timeout is never pre-empted. Client timeouts: 5 s
+  blueprint/component/token/roll, 60 s verify; any error = embedded
+  fallback; client records `manifest.api_used` + `kit_version`.
+- **Generic fixtures:** verify/routing fixtures renamed to generic
+  failing-fixture names; salon + tea-stall route/verify fixtures added.
+  Routing/verify stay business-type generic.
+- Honest limits unchanged: screenshot `501 phase2`, axe `incomplete`
+  (subscore `null`, verdict never pass when requested), raster logo `422`.
+
+## [0.1.0] - 2026-12-13
+
+### Added
+
+- Initial release. Node-stdlib-only HTTP API over the Frontend UI Harness kit;
+  zero dependencies, binds `127.0.0.1:8791` by default.
+- Endpoints: `GET /v1/health` (no auth), `GET /v1/version`,
+  `POST /v1/blueprints/route`, `GET /v1/blueprints/{id}`,
+  `GET /v1/components`, `GET /v1/components/{id}`, `GET /v1/tokens`,
+  `POST /v1/brief/roll`, `POST /v1/brand/extract`, `POST /v1/verify`,
+  `POST /v1/screenshot` (501 `phase2` stub).
+- Auth via `X-API-Key` against SHA-256 hashes in `HARNESS_API_KEY_HASHES`
+  (`sha256hex:name`, comma-separated); raw keys are never stored.
+- Uniform error shape `{error:{code,message,request_id}}`; every response
+  carries `request_id` and `kit_version`.
+- Guardrails: per-key rate limit (120/min), 1 MiB payload cap, 10 s request
+  timeout, verify concurrency cap (2, 2 s queue wait).
+- Deploy pack: `Dockerfile` (node:24-alpine, non-root, healthcheck),
+  `docker-compose.yml` (loopback port, read-only root fs, 0.5 CPU / 512 MB /
+  64 MB tmpfs caps), systemd unit (`deploy/harness-api.service`),
+  `.env.example`, `RUNBOOK.md`, `API.md`, `examples/client.mjs`
+  (LocalCraft-style embedded fallback).
+
+### Known divergences
+
+- `axe` verify check always returns `incomplete:["axe"]` — the vendored axe
+  needs a browser DOM. Incomplete never counts as pass.
+- `POST /v1/screenshot` returns `501 {code:"phase2"}` — not built yet.
+- `POST /v1/brand/extract` supports SVG logos; raster logos return a plain
+  error (needs Chromium, phase 2).

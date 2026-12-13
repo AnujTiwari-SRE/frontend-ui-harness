@@ -1,0 +1,56 @@
+# harness-api — private Docker network only. NO published host port by
+# default: LocalCraft reaches it by service DNS name (http://harness-api:8791)
+# over the shared external network `harness-net`. Public exposure (Nginx)
+# requires owner approval; see RUNBOOK.md.
+#
+# Before first `docker compose up -d`, create the shared network once:
+#   docker network inspect harness-net >/dev/null 2>&1 || docker network create harness-net
+# LocalCraft joins the same network via deploy/localcraft-network.override.yml.
+services:
+  harness-api:
+    build: .
+    # Tag images per release so rollback is a tag swap, e.g. harness-api:0.1.1.
+    image: harness-api:latest
+    container_name: harness-api
+    restart: unless-stopped
+    # NO ports: mapping. The container binds 0.0.0.0:8791 inside its own
+    # network namespace only; with no published port that is reachable
+    # solely from containers on harness-net — it is NOT reachable from the
+    # VM host loopback, the LAN, or the internet.
+    # Debug only (temporary, remove after): uncomment to also publish on
+    # VM loopback. Never bind 0.0.0.0 on the host.
+    # ports:
+    #   - "127.0.0.1:8791:8791"
+    env_file:
+      - .env
+    environment:
+      HOST: "0.0.0.0" # inside the container netns only; see note above
+      PORT: "8791"
+      KIT_DIR: "/kit"
+      TMP_DIR: "/tmp/harness-api"
+    volumes:
+      # Read-only Frontend UI Harness kit. Host path is a placeholder —
+      # point it at the pinned kit checkout on the VM (see RUNBOOK.md).
+      - /opt/frontend-ui-harness-kit:/kit:ro
+    tmpfs:
+      - /tmp/harness-api:size=64m,mode=1777
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: 0.5
+    mem_limit: 512m
+    networks:
+      - harness-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8791/v1/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+networks:
+  harness-net:
+    external: true
+    name: harness-net

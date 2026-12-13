@@ -1,0 +1,34 @@
+# LocalCraft side of the harness-net topology — Bandar applies this as an
+# override on top of LocalCraft's existing compose file, e.g.:
+#   docker compose -f docker-compose.yml -f localcraft-network.override.yml up -d
+# (or copy the service block into LocalCraft's compose file).
+#
+# It ONLY adds: membership of the shared external network `harness-net`
+# and two env vars. It does not touch LocalCraft's ports, volumes, data,
+# image, or command. Rollback = drop this override and recreate.
+#
+# BEFORE APPLYING, verify on the VM:
+#   1. Service name: `docker compose config --services` in LocalCraft's
+#      directory. The container is localcraft-app-1; if the service key is
+#      not `localcraft-app` (commonly just `app`), rename the key below to
+#      match — an unmatched key would create a bogus new service.
+#   2. Existing networks: `docker inspect localcraft-app-1` ->
+#      NetworkSettings.Networks. `default` below preserves LocalCraft's
+#      project network; if it uses custom networks, list those too —
+#      omitting one would disconnect LocalCraft from its neighbours/DB.
+#   3. HARNESS_API_KEY is set in LocalCraft's VM env file (.env next to its
+#      compose file). Raw key lives only there + the owner's password
+#      manager; harness-api stores only its SHA-256 hash.
+services:
+  localcraft-app:
+    environment:
+      HARNESS_API_URL: "http://harness-api:8791"
+      HARNESS_API_KEY: "${HARNESS_API_KEY:?set HARNESS_API_KEY in LocalCraft VM env file}"
+    networks:
+      - default
+      - harness-net
+
+networks:
+  harness-net:
+    external: true
+    name: harness-net

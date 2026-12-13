@@ -1,0 +1,42 @@
+# harness-api — systemd unit for the bare-VM (no Docker) deploy path.
+# Install: see RUNBOOK.md. Binds loopback only; public exposure needs owner approval.
+# NOTE: a Dockerised client (LocalCraft container) CANNOT reach host loopback.
+# Prefer the Docker harness-net topology; use systemd only for host clients
+# or the documented host-gateway fallback (RUNBOOK.md).
+[Unit]
+Description=harness-api (Frontend UI Harness API, Node stdlib only)
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=harness-api
+Group=harness-api
+WorkingDirectory=/opt/harness-api
+EnvironmentFile=/etc/harness-api/env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node src/server.mjs
+Restart=on-failure
+RestartSec=2s
+
+# Resource caps — shared VM, be a good neighbour (see RUNBOOK.md).
+MemoryMax=512M
+CPUQuota=50%
+
+# Hardening. ProtectSystem=strict makes the whole fs read-only except the
+# paths listed in ReadWritePaths; the service only writes under TMP_DIR.
+ProtectSystem=strict
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# PrivateTmp gives a private /tmp; TMP_DIR=/tmp/harness-api lives inside it.
+# ReadWritePaths is listed explicitly so the writable path is auditable.
+ReadWritePaths=/tmp/harness-api
+
+[Install]
+WantedBy=multi-user.target

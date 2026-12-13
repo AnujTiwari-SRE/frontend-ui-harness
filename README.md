@@ -24,6 +24,8 @@ An accessible deployment-region select: proper listbox semantics, latency figure
 3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 46 primitives and 17 Golden components (AppShell, LandingPage, DataTable, FormDialog, StateViews, CommandPalette, …), plus a 34-file auto-routing **blueprint library** (`core/blueprints/` — a ROUTER, the visual-craft Baseline 00, and page/component blueprints 01–32) that the architect, builder and verify skills execute by default.
 4. **Verification Layer** — `scripts/lint-ui.sh` (raw palette/hex/inline-svg/placeholder/empty-catch, raw-`<select>` ban, SEO head rules + typecheck), Claude Code `PostToolUse` hook (`configs/claude-settings.json`), Playwright MCP (`configs/mcp.json`), and `verification/verify.mjs` (console/page errors, HTTP >= 400, overflow, a11y, contrast, CLS, tap targets, dark-ladder + heading-hierarchy craft gates, rendered SEO head gates, screenshots at 1440x900 + 390x844, light + dark).
 
+**HTTP API:** `api/` wraps the kit (blueprint routing, components, tokens, brief rolls, brand extraction, verify) as a zero-dependency Node `/v1` service for private-network hosting — see [`api/README.md`](api/README.md) and [`api/RUNBOOK.md`](api/RUNBOOK.md).
+
 ## Stacks
 - **Complete runnable starters:** `01-html-css-js` (zero build), `02-react-vite-tailwind-shadcn` (the reference baseline), `03-nextjs` (App Router, Server/Client boundaries, hydration-safe theme), `11-tanstack-start` (file-based routing, SSR-ready)
 - **Lightweight adapters (same token contract):** 04 Vue/Nuxt, 05 Svelte/SvelteKit, 06 Angular, 07 Astro, 08 Remix/Solid/Qwik, 09 React Native/Expo, 10 Bootstrap/MUI/AntD/Chakra
