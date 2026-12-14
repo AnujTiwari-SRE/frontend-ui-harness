@@ -24,6 +24,14 @@ jobs:
       - name: Blueprint mirror check
         run: diff -r core/blueprints skills/ui-builder/blueprints
       - name: References present
-        run: test "$(ls core/references/*.md | wc -l)" -eq 15
+        run: test "$(ls core/references/*.md | wc -l)" -eq 18
       - name: Palette contrast gate (v18, dependency-free)
         run: node scripts/check-palettes.mjs
+      - name: Catalogue index current + gate (v20)
+        run: |
+          node scripts/build-catalogue.mjs --check
+          node scripts/check-catalogue.mjs
+      - name: Enhance-brief validator tests (v20)
+        run: node --test scripts/enhance-brief.test.mjs
+      - name: API tests (v20 catalogue/themes/brief-validate)
+        run: cd api && node --test test/*.test.mjs

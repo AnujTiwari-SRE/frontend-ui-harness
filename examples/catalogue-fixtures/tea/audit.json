@@ -1,0 +1,86 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 6,
+      "assumed_used": [
+        {
+          "token": "₹80",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "₹180",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "₹90",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "8",
+          "field": "sections[4].copy"
+        },
+        {
+          "token": "9",
+          "field": "sections[4].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "tea-cafe",
+    "typography_pairing": "fraunces-dm-sans",
+    "palette_family": "chartreuse",
+    "palette_character": {
+      "class": null,
+      "fit": "pass",
+      "accent_budget_pct": 8,
+      "loud": false
+    },
+    "palette_rationale": null,
+    "typography_rationale": null,
+    "diversity_distance": {
+      "measured": true,
+      "score": 1,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0,
+      "pass": true
+    },
+    "archetype": "L1",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 7,
+        "previous": 7,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 7,
+      "valid": 7,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/tea//brief.json"
+}

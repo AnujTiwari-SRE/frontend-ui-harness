@@ -1,0 +1,82 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 5,
+      "assumed_used": [
+        {
+          "token": "₹399",
+          "field": "sections[1].copy"
+        },
+        {
+          "token": "₹329",
+          "field": "sections[1].copy"
+        },
+        {
+          "token": "₹149",
+          "field": "sections[1].copy"
+        },
+        {
+          "token": "11",
+          "field": "sections[5].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "restaurant",
+    "typography_pairing": "fraunces-jakarta",
+    "palette_family": "emerald",
+    "palette_character": {
+      "class": null,
+      "fit": "pass",
+      "accent_budget_pct": 8,
+      "loud": false
+    },
+    "palette_rationale": null,
+    "typography_rationale": null,
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.964,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.143,
+      "pass": true
+    },
+    "archetype": "L3",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 7,
+        "previous": 8,
+        "ratio": 0.143,
+        "jaccard": 0.071
+      }
+    },
+    "catalogue": {
+      "planned": 7,
+      "valid": 7,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/restaurant//brief.json"
+}

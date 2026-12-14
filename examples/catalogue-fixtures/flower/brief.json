@@ -1,0 +1,267 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "online shop for my flower store, bouquets and delivery",
+    "surface": "commerce",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "florist with delivery",
+      "primary_action": "order a bouquet"
+    },
+    "inferred": {
+      "audience": "gift buyers ordering same-day",
+      "primary_action": "order a bouquet"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "business_name",
+        "value": "Petal Post",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "content",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a2",
+        "field": "rose_bunch_price_inr",
+        "value": 649,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a3",
+        "field": "marigold_price_inr",
+        "value": 349,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a4",
+        "field": "lily_price_inr",
+        "value": 899,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a5",
+        "field": "delivery_window",
+        "value": "same evening",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "delivery",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "florist",
+  "archetype_seed": "L5",
+  "palette_family": "rose",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "dm-serif-karla",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-nav-html",
+      "family": "nav",
+      "section": "nav"
+    },
+    {
+      "catalogue_id": "vanilla-announcement-html",
+      "family": "announcement",
+      "section": "announcement"
+    },
+    {
+      "catalogue_id": "sections-product-grid",
+      "family": "product",
+      "section": "shop"
+    },
+    {
+      "catalogue_id": "vanilla-gallery-html",
+      "family": "gallery",
+      "section": "gallery"
+    },
+    {
+      "catalogue_id": "sections-offer-banner",
+      "family": "offer",
+      "section": "offer"
+    },
+    {
+      "catalogue_id": "sections-sticky-cta-bar",
+      "family": "sticky",
+      "section": "sticky-order"
+    },
+    {
+      "catalogue_id": "sections-legal-grid-footer",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "nav",
+    "announcement",
+    "shop",
+    "gallery",
+    "offer",
+    "sticky-order",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "nav",
+      "headline": "Petal Post",
+      "copy": "Bouquets, bunches and same-evening delivery.",
+      "assumed": true
+    },
+    {
+      "id": "announcement",
+      "headline": "Cut this morning",
+      "copy": "Today's stems are in. Order before the evening run.",
+      "assumed": true
+    },
+    {
+      "id": "shop",
+      "headline": "Today's bunches",
+      "copy": "Rose bunch \u20b9649. Marigold string \u20b9349. Lily stems \u20b9899. Sample prices.",
+      "assumed": true
+    },
+    {
+      "id": "gallery",
+      "headline": "From the bench",
+      "copy": "Arrangements photographed on the work bench, not a studio set.",
+      "assumed": true
+    },
+    {
+      "id": "offer",
+      "headline": "Note card included",
+      "copy": "Every bunch carries a hand-written note card at no extra charge.",
+      "assumed": true
+    },
+    {
+      "id": "sticky-order",
+      "headline": "Order for this evening",
+      "copy": "Pick a bunch and we cut, wrap and ride it over.",
+      "assumed": true
+    },
+    {
+      "id": "footer",
+      "headline": "Petal Post",
+      "copy": "Sample shop content for this acceptance fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal",
+    "hover-lift"
+  ],
+  "imagery_direction": "Stems on a work bench, kraft wrap, morning light. Colour from the flowers, not filters.",
+  "copy_voice": {
+    "tone": "plain, concrete, priced where it matters",
+    "examples": [
+      "Cut this morning, at their door by evening",
+      "Bunches priced by the stem count"
+    ],
+    "do": [
+      "name the thing and the price"
+    ],
+    "avoid": [
+      "hype adjectives without a mechanism"
+    ]
+  },
+  "constraints": [
+    "Prices and delivery window are assumed and badged",
+    "No invented review counts"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L1",
+      "palette_family": "chartreuse",
+      "font_pairing": "fraunces-dm-sans",
+      "component_ids": [
+        "sections-announcement-bar",
+        "sections-hero-centered-statement",
+        "vanilla-menu-html",
+        "vanilla-timeline-html",
+        "sections-map-hours-panel",
+        "vanilla-offer-html",
+        "sections-legal-grid-footer"
+      ]
+    }
+  },
+  "fallback_reason": null,
+  "roll": {
+    "seed": 1000,
+    "palette": "bespoke-339",
+    "hue": 339,
+    "polarity": "light",
+    "voice": "Warm Craft Serif"
+  },
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 5,
+      "assumed_used": [
+        {
+          "token": "\u20b9649",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "\u20b9349",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "\u20b9899",
+          "field": "sections[2].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "florist",
+    "typography_pairing": "dm-serif-karla",
+    "palette_family": "rose",
+    "archetype": "L5",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 7,
+        "previous": 7,
+        "ratio": 0.143,
+        "jaccard": 0.077
+      }
+    },
+    "catalogue": {
+      "planned": 7,
+      "valid": 7,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

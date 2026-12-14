@@ -1,0 +1,33 @@
+---
+// Adapter: sections/FaqAccordionSection.tsx -> Astro. Answers are plain strings here (React original accepts nodes);
+// toggle via a small inline script so no island framework is required.
+interface FaqItem { question: string; answer: string }
+interface Props { heading: string; subcopy?: string; items: FaqItem[]; assumed?: boolean }
+const { heading, subcopy, items, assumed = false } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 9);
+---
+<section aria-labelledby={`faq-${uid}`} data-assumed={assumed ? "faq-content" : undefined} class="bg-background text-foreground">
+  <div class="mx-auto w-full max-w-[var(--container-reading)] px-[var(--container-gutter)] py-[var(--space-section-lg)]">
+    <h2 id={`faq-${uid}`} class="font-[family-name:var(--font-display)] text-[length:var(--text-h1)] font-bold tracking-tight">{heading}</h2>
+    {subcopy && <p class="pt-3 leading-7 text-muted-foreground">{subcopy}</p>}
+    {assumed && <div class="pt-4"><span data-assumed-badge class="inline-block rounded-full border border-warning-border bg-warning-subtle px-3 py-1 text-xs font-medium text-foreground">Sample content — replace before launch</span></div>}
+    <div class="mt-8 divide-y divide-border border-y border-border" data-faq>
+      {items.map((item, i) => (
+        <div>
+          <h3><button id={`faq-${uid}-button-${i}`} type="button" aria-expanded="false" aria-controls={`faq-${uid}-panel-${i}`} data-faq-button class="flex w-full items-center justify-between gap-4 py-5 text-left font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.question}<span aria-hidden="true" class="shrink-0 text-muted-foreground">+</span></button></h3>
+          <div id={`faq-${uid}-panel-${i}`} role="region" aria-labelledby={`faq-${uid}-button-${i}`} hidden class="pb-6 pr-10 leading-7 text-muted-foreground">{item.answer}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+<script>
+  document.querySelectorAll("[data-faq]").forEach((root) => {
+    root.querySelectorAll("[data-faq-button]").forEach((btn) => btn.addEventListener("click", () => {
+      const panel = document.getElementById(btn.getAttribute("aria-controls") || "");
+      const isOpen = btn.getAttribute("aria-expanded") === "true";
+      root.querySelectorAll("[data-faq-button]").forEach((b) => { b.setAttribute("aria-expanded", "false"); const p = document.getElementById(b.getAttribute("aria-controls") || ""); if (p) p.hidden = true; });
+      if (!isOpen && panel) { btn.setAttribute("aria-expanded", "true"); panel.hidden = false; }
+    }));
+  });
+</script>

@@ -41,11 +41,15 @@ mkdir -p "$DIR/references"; cp "$KIT/core/references/"*.md "$DIR/references/" 2>
 # v18: feature scripts + vendored axe + content packs ship into installs
 # the same way references do (learned memory below is never overwritten).
 mkdir -p "$DIR/scripts/lib" "$DIR/verification/vendor" "$DIR/content-packs"
-cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$KIT/scripts/roll-brief.mjs" "$KIT/scripts/learn-from-feedback.mjs" "$KIT/scripts/apply-brief.mjs" "$KIT/scripts/check-palettes.mjs" "$KIT/scripts/coherence.mjs" "$KIT/scripts/compare-variants.mjs" "$KIT/scripts/extract-brand.mjs" "$KIT/scripts/reroll.mjs" "$KIT/scripts/generate-visuals.mjs" "$DIR/scripts/" 2>/dev/null || true
+cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$KIT/scripts/roll-brief.mjs" "$KIT/scripts/learn-from-feedback.mjs" "$KIT/scripts/apply-brief.mjs" "$KIT/scripts/check-palettes.mjs" "$KIT/scripts/coherence.mjs" "$KIT/scripts/compare-variants.mjs" "$KIT/scripts/extract-brand.mjs" "$KIT/scripts/reroll.mjs" "$KIT/scripts/generate-visuals.mjs" "$KIT/scripts/enhance-brief.mjs" "$KIT/scripts/build-catalogue.mjs" "$KIT/scripts/check-catalogue.mjs" "$DIR/scripts/" 2>/dev/null || true
 cp "$KIT/scripts/lib/color.mjs" "$DIR/scripts/lib/" 2>/dev/null || true
 cp "$KIT/verification/verify.mjs" "$KIT/verification/playwright.config.ts" "$KIT/verification/visual-checklist.md" "$DIR/verification/" 2>/dev/null || true
 cp "$KIT/verification/vendor/axe.min.js" "$KIT/verification/vendor/README.md" "$DIR/verification/vendor/" 2>/dev/null || true
 cp "$KIT/core/content-packs/"*.md "$DIR/content-packs/" 2>/dev/null || true
+# v20 registries at validator/roll default paths (scripts/../core/...)
+mkdir -p "$DIR/core/components-library"
+cp "$KIT/core/business-themes.json" "$KIT/core/font-pairings.json" "$KIT/core/palette-characters.json" "$DIR/core/" 2>/dev/null || true
+cp "$KIT/core/components-library/catalogue.json" "$DIR/core/components-library/" 2>/dev/null || true
 # v13: self-improvement memory seeds land only when absent (learned state belongs to the user)
 if [ ! -d "$DIR/memory" ]; then mkdir -p "$DIR/memory"; cp "$KIT/memory/"*.json "$KIT/memory/"*.md "$DIR/memory/" 2>/dev/null || true; fi
 # v16: the GLOBAL memory (~/.ui-harness/memory) is the anti-repetition ledger

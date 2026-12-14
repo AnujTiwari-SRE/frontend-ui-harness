@@ -1,0 +1,17 @@
+---
+// Adapter: sections/AnnouncementBar.tsx -> Astro. Static by default; dismiss uses a tiny inline script (no island needed).
+// Icons: inline text glyph avoided per kit rules — use @lucide/astro in a real project; here the arrow/close are labelled text-free slots via CSS content is NOT used, so install @lucide/astro and swap the spans.
+interface Props { message: string; action?: { label: string; href: string }; tone?: "primary" | "subtle" | "warning"; dismissible?: boolean; assumed?: boolean }
+const { message, action, tone = "primary", dismissible = true, assumed = false } = Astro.props;
+const tones = { primary: "bg-primary text-primary-foreground", subtle: "border-b border-border bg-surface text-foreground", warning: "border-b border-warning-border bg-warning-subtle text-foreground" } as const;
+---
+<div role="region" aria-label="Announcement" data-assumed={assumed ? "announcement" : undefined} data-announcement class:list={["px-4 py-2", tones[tone]]}>
+  <div class="mx-auto flex max-w-[var(--container-content)] items-center justify-center gap-3 text-center text-sm">
+    <p class="min-w-0">{message}</p>
+    {action && <a href={action.href} class="shrink-0 rounded-sm font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{action.label}</a>}
+    {dismissible && <button type="button" aria-label="Dismiss announcement" data-announcement-close class="shrink-0 rounded-md px-2 py-1 text-xs font-semibold transition-opacity duration-[var(--duration-fast)] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">Dismiss</button>}
+  </div>
+</div>
+<script>
+  document.querySelectorAll("[data-announcement-close]").forEach((btn) => btn.addEventListener("click", () => btn.closest("[data-announcement]")?.remove()));
+</script>

@@ -1,0 +1,65 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "devtools-saas",
+    "typography_pairing": "archivo-inter",
+    "palette_family": "amber",
+    "palette_character": {
+      "class": "calm-professional",
+      "fit": "pass",
+      "accent_budget_pct": 4,
+      "loud": false
+    },
+    "palette_rationale": "Deep ink neutrals with a brass primary (hue 82, chroma capped for calm-professional) and a cobalt counter-accent from the ink-brass combination: rich and warm like a control room at night, never pink-loud. Accent stays on the active nav item, one CTA and status dots, inside the 4 percent budget.",
+    "typography_rationale": "Archivo display with Inter body and JetBrains Mono for run ids: an instrument-panel register. Table labels truncate with ellipsis; long pipeline names wrap in the detail header at 390px.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.75,
+      "archetype_differs": true,
+      "palette_family_differs": false,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0,
+      "pass": true
+    },
+    "archetype": "L8",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": false,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 4,
+        "previous": 5,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 4,
+      "valid": 4,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/character-dashboard//brief.json"
+}

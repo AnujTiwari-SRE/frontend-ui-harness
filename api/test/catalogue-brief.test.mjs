@@ -1,0 +1,231 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+process.env.KIT_DIR = process.env.KIT_DIR || join(dirname(fileURLToPath(import.meta.url)), '..', '..'); // kit root (parent of api/)
+process.env.TMP_DIR = mkdtempSync(join(tmpdir(), 'harness-api-cat-'));
+process.env.RATE_LIMIT_PER_MIN = '1000';
+const KEY = 'test-key-not-a-secret';
+process.env.HARNESS_API_KEY_HASHES = createHash('sha256').update(KEY).digest('hex') + ':test';
+const { createApp } = await import('../src/server.mjs');
+
+let server, base;
+before(async () => { server = createApp(); await new Promise(r => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`; });
+after(() => server.close());
+const call = async (path, { method = 'GET', body, key = KEY } = {}) => {
+  const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  return { status: res.status, headers: res.headers, json: await res.json().catch(() => null) };
+};
+
+test('catalogue summary: totals, families, sources, routes', async () => {
+  const r = await call('/v1/catalogue');
+  assert.equal(r.status, 200);
+  assert.ok(r.json.kit_version && r.json.request_id);
+  assert.ok(r.json.total >= 400, 'total ' + r.json.total);
+  const famSum = Object.values(r.json.families).reduce((a, b) => a + b, 0);
+  assert.equal(famSum, r.json.total);
+  assert.ok(Object.keys(r.json.families).length >= 20);
+  assert.ok(Object.keys(r.json.sources).length >= 5);
+  assert.ok(Object.keys(r.json.routes).length >= 3);
+  assert.ok(r.headers.get('etag'));
+});
+
+test('catalogue filters + pagination caps', async () => {
+  const summary = (await call('/v1/catalogue')).json;
+  const family = Object.keys(summary.families)[0];
+  const r = await call(`/v1/catalogue?family=${encodeURIComponent(family)}&limit=5&offset=0`);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.matched, summary.families[family]);
+  assert.ok(r.json.components.length <= 5);
+  for (const c of r.json.components) {
+    assert.equal(c.family, family);
+    for (const k of ['id', 'family', 'source', 'licence', 'route', 'path', 'frameworks']) assert.ok(k in c, k);
+  }
+  const capped = await call('/v1/catalogue?list=1&limit=100000');
+  assert.equal(capped.json.pagination.limit, 200);
+  assert.ok(capped.json.components.length <= 200);
+  const source = Object.keys(summary.sources)[0];
+  const bySource = await call(`/v1/catalogue?source=${encodeURIComponent(source)}&limit=3`);
+  assert.equal(bySource.json.matched, summary.sources[source]);
+  assert.ok(bySource.json.components.every(c => c.source === source));
+  const route = Object.keys(summary.routes)[0];
+  const byRoute = await call(`/v1/catalogue?route=${encodeURIComponent(route)}&limit=3`);
+  assert.equal(byRoute.json.matched, summary.routes[route]);
+  assert.equal((await call('/v1/catalogue?limit=-1')).status, 400);
+  assert.equal((await call('/v1/catalogue?offset=abc')).status, 400);
+});
+
+test('catalogue get by id + 404 structured', async () => {
+  const list = await call('/v1/catalogue?list=1&limit=1');
+  const id = list.json.components[0].id;
+  const one = await call('/v1/catalogue/' + encodeURIComponent(id));
+  assert.equal(one.status, 200);
+  assert.equal(one.json.component.id, id);
+  assert.ok(one.json.component.attribution !== undefined);
+  const missing = await call('/v1/catalogue/no-such-component-xyz');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.json.error.code, 'not_found');
+  assert.ok(missing.json.kit_version && missing.json.error.request_id);
+});
+
+test('themes summary + full registries', async () => {
+  const r = await call('/v1/themes');
+  assert.equal(r.status, 200);
+  assert.ok(r.json.kit_version);
+  assert.ok(r.json.business_themes.length >= 10);
+  assert.ok(r.json.font_pairings.length >= 15);
+  assert.ok(r.json.business_themes.every(t => t.id && t.label));
+  assert.ok(r.json.font_pairings.every(p => p.id && p.display && p.body));
+  const full = await call('/v1/themes?full=1');
+  assert.equal(full.status, 200);
+  assert.ok(full.json.registries.business_themes.themes.length >= 10);
+  assert.ok(full.json.registries.font_pairings.pairings.length >= 15);
+});
+
+test('version carries catalogue counts + api 0.2.0', async () => {
+  const v = await call('/v1/version');
+  assert.equal(v.status, 200);
+  assert.equal(v.json.api_version, '0.2.0');
+  assert.ok(v.json.catalogue_total >= 400);
+  assert.ok(v.json.catalogue_families >= 20);
+});
+
+const goodBrief = async () => {
+  const list = await call('/v1/catalogue?list=1&limit=1');
+  return {
+    business_type: 'salon', business_name: 'Glow Studio', surface: 'local-business',
+    headline: 'Haircuts and colour in Indiranagar, booked in two taps',
+    copy: 'Twelve chairs, walk-ins welcome. Stylists with 12 years behind the chair.',
+    theme: 'salon', font_pairing: 'fraunces-jakarta',
+    catalogue_ids: [list.json.components[0].id],
+    facts_ledger: [{ fact: 'Lead stylist has 12 years of experience', source: 'owner', status: 'user-provided' }],
+    diversity_baton: { previous: { layout_archetype: 'L3', hue_family: 'rose', typography_voice: 'Warm Craft Serif' } },
+    layout_archetype: 'L1', hue_family: 'amber', typography_voice: 'Editorial Magazine',
+    fallback_reason: 'none',
+  };
+};
+
+test('brief validate pass (200, audit shape)', async () => {
+  const r = await call('/v1/brief/validate', { method: 'POST', body: { brief: await goodBrief(), strict: true } });
+  assert.equal(r.status, 200, JSON.stringify(r.json.errors));
+  assert.equal(r.json.verdict, 'pass');
+  assert.ok(r.json.kit_version && r.json.request_id);
+  assert.deepEqual(r.json.errors, []);
+  assert.equal(r.json.brief_audit.facts.ledger_entries, 1);
+  assert.deepEqual(r.json.brief_audit.slop_hits, []);
+  assert.equal(r.json.brief_audit.theme.exists, true);
+  assert.equal(r.json.brief_audit.catalogue.missing_ids.length, 0);
+  assert.match(r.json.canonical_validator, /enhance-brief/);
+});
+
+test('brief validate invented number fails 422', async () => {
+  const brief = await goodBrief();
+  brief.copy = 'Join 500+ happy customers who trust us every week.';
+  const r = await call('/v1/brief/validate', { method: 'POST', body: { brief } });
+  assert.equal(r.status, 422);
+  assert.equal(r.json.verdict, 'fail');
+  assert.ok(r.json.errors.some(e => e.code === 'invented_number'), JSON.stringify(r.json.errors));
+  assert.ok(r.json.brief_audit.facts.unledgered_numbers.some(n => n.value === 500));
+});
+
+test('brief validate banned slop phrase fails 422', async () => {
+  const brief = await goodBrief();
+  brief.headline = 'A clean minimal look with seamless solutions for everyone';
+  const r = await call('/v1/brief/validate', { method: 'POST', body: { brief } });
+  assert.equal(r.status, 422);
+  assert.ok(r.json.errors.some(e => e.code === 'slop_phrase'));
+  assert.ok(r.json.brief_audit.slop_hits.some(h => h.phrase === 'clean minimal'));
+  assert.ok(r.json.brief_audit.slop_hits.some(h => h.phrase === 'seamless solutions'));
+});
+
+test('brief validate unknown ids/theme/pairing, bad enums, diversity repeat', async () => {
+  const brief = await goodBrief();
+  brief.catalogue_ids = ['no-such-component-xyz'];
+  brief.theme = 'no-such-theme';
+  brief.font_pairing = 'no-such-pairing';
+  brief.fallback_reason = 'because';
+  brief.diversity_baton.previous = { layout_archetype: 'L1', hue_family: 'amber', typography_voice: 'Editorial Magazine' };
+  const r = await call('/v1/brief/validate', { method: 'POST', body: { brief } });
+  assert.equal(r.status, 422);
+  const codes = new Set(r.json.errors.map(e => e.code));
+  for (const c of ['unknown_component', 'unknown_theme', 'unknown_pairing', 'invalid_enum', 'diversity_repeat']) {
+    assert.ok(codes.has(c), c + ' missing: ' + JSON.stringify(r.json.errors));
+  }
+});
+
+test('brief validate malformed body 400', async () => {
+  for (const body of [{}, { brief: 'nope' }, { brief: [], strict: true }, { brief: {}, strict: 'yes' }]) {
+    const r = await call('/v1/brief/validate', { method: 'POST', body });
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(r.json.error.code, 'validation');
+  }
+});
+
+test('new endpoints require Bearer auth (401 without)', async () => {
+  for (const [path, opts] of [
+    ['/v1/catalogue', {}], ['/v1/catalogue/whatever', {}], ['/v1/themes', {}],
+    ['/v1/brief/validate', { method: 'POST', body: { brief: {} } }],
+  ]) {
+    const r = await call(path, { ...opts, key: null });
+    assert.equal(r.status, 401, path);
+    assert.equal(r.json.error.code, 'unauthorized');
+    assert.ok(r.json.kit_version);
+  }
+});
+
+test('themes carries palette-character summary (8 classes, caps/budgets) + full registry', async () => {
+  const r = await call('/v1/themes');
+  assert.equal(r.status, 200);
+  assert.equal(r.json.palette_characters_available, true);
+  assert.equal(r.json.counts.palette_characters, 8);
+  assert.equal(r.json.palette_characters.length, 8);
+  const calm = r.json.palette_characters.find(c => c.id === 'calm-professional');
+  assert.ok(calm, 'calm-professional present');
+  assert.equal(calm.serious, true);
+  assert.equal(calm.accent_area_budget_pct, 4);
+  assert.ok(calm.chroma_cap.primary > 0 && calm.richness_floor > 0);
+  assert.ok(Array.isArray(calm.hue_bands.avoid));
+  const full = await call('/v1/themes?full=1');
+  assert.equal(full.json.registries.palette_characters.characters.length, 8);
+  const v = await call('/v1/version');
+  assert.equal(v.json.palette_characters, 8);
+});
+
+test('brief validate palette character: loud serious rejected, calm + allow_loud pass, rationale required strict', async () => {
+  const base = await goodBrief();
+  const loud = { ...base, character: { class: 'calm-professional' }, hue: 330, primary_chroma: 0.2,
+    palette_rationale: 'Magenta lead for the ops console.', typography_rationale: 'Archivo display, Inter body; long names wrap.' };
+  const rLoud = await call('/v1/brief/validate', { method: 'POST', body: { brief: loud, strict: true } });
+  assert.equal(rLoud.status, 422, JSON.stringify(rLoud.json.errors));
+  assert.ok(rLoud.json.errors.some(e => e.code === 'palette_character_fit'));
+  assert.equal(rLoud.json.brief_audit.palette_character.fit, 'fail');
+
+  const calm = { ...base, character: { class: 'calm-professional' }, hue: 82, primary_chroma: 0.11,
+    palette_rationale: 'Deep ink neutrals, brass primary inside the calm cap, cobalt counter-accent.',
+    typography_rationale: 'Archivo display, Inter body; long pipeline names wrap at 390px.' };
+  const rCalm = await call('/v1/brief/validate', { method: 'POST', body: { brief: calm, strict: true } });
+  assert.equal(rCalm.status, 200, JSON.stringify(rCalm.json.errors));
+  assert.equal(rCalm.json.brief_audit.palette_character.class, 'calm-professional');
+  assert.equal(rCalm.json.brief_audit.palette_character.accent_budget_pct, 4);
+  assert.match(rCalm.json.brief_audit.palette_rationale, /brass/);
+
+  const override = { ...loud, allow_loud: true };
+  const rOver = await call('/v1/brief/validate', { method: 'POST', body: { brief: override, strict: true } });
+  assert.equal(rOver.status, 200, JSON.stringify(rOver.json.errors));
+  assert.equal(rOver.json.brief_audit.palette_character.allow_loud, true);
+
+  const noRationale = { ...calm };
+  delete noRationale.palette_rationale; delete noRationale.typography_rationale;
+  const rStrict = await call('/v1/brief/validate', { method: 'POST', body: { brief: noRationale, strict: true } });
+  assert.equal(rStrict.status, 422);
+  assert.ok(rStrict.json.errors.some(e => e.code === 'palette_rationale_missing'));
+
+  const unknown = { ...calm, character: 'no-such-character' };
+  const rUnknown = await call('/v1/brief/validate', { method: 'POST', body: { brief: unknown } });
+  assert.equal(rUnknown.status, 422);
+  assert.ok(rUnknown.json.errors.some(e => e.code === 'unknown_palette_character'));
+});

@@ -50,7 +50,7 @@ Copy-Item (Join-Path $Kit "core/references/*.md") $RefDest -Force
 # v18: feature scripts + vendored axe + content packs ship into installs
 # the same way references do (learned memory below is never overwritten).
 New-Item -ItemType Directory -Force -Path (Join-Path $Dir "scripts/lib"), (Join-Path $Dir "verification/vendor"), (Join-Path $Dir "content-packs") | Out-Null
-foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs")) {
+foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs", "enhance-brief.mjs", "build-catalogue.mjs", "check-catalogue.mjs")) {
   Copy-Item (Join-Path $Kit "scripts/$s") (Join-Path $Dir "scripts/$s") -Force
 }
 Copy-Item (Join-Path $Kit "scripts/lib/color.mjs") (Join-Path $Dir "scripts/lib/color.mjs") -Force
@@ -60,6 +60,12 @@ foreach ($v in @("verify.mjs", "playwright.config.ts", "visual-checklist.md")) {
 Copy-Item (Join-Path $Kit "verification/vendor/axe.min.js") (Join-Path $Dir "verification/vendor/axe.min.js") -Force
 Copy-Item (Join-Path $Kit "verification/vendor/README.md") (Join-Path $Dir "verification/vendor/README.md") -Force
 Copy-Item (Join-Path $Kit "core/content-packs/*.md") (Join-Path $Dir "content-packs") -Force
+# v20 registries at validator/roll default paths (scripts/../core/...)
+New-Item -ItemType Directory -Force -Path (Join-Path $Dir "core/components-library") | Out-Null
+Copy-Item (Join-Path $Kit "core/business-themes.json") (Join-Path $Dir "core/business-themes.json") -Force
+Copy-Item (Join-Path $Kit "core/font-pairings.json") (Join-Path $Dir "core/font-pairings.json") -Force
+Copy-Item (Join-Path $Kit "core/palette-characters.json") (Join-Path $Dir "core/palette-characters.json") -Force
+Copy-Item (Join-Path $Kit "core/components-library/catalogue.json") (Join-Path $Dir "core/components-library/catalogue.json") -Force
 # v13: seed memory only when absent (learned state belongs to the user)
 $MemDest = Join-Path $Dir "memory"
 if (-not (Test-Path $MemDest)) { New-Item -ItemType Directory -Force -Path $MemDest | Out-Null; Copy-Item (Join-Path $Kit "memory/*") $MemDest -Force }

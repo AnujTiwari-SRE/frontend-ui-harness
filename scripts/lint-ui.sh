@@ -155,6 +155,33 @@ else
     if [ -z "$FILES" ]; then FILES=$(find "$TARGET" -maxdepth 1 -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' \) 2>/dev/null); fi
     if [ -f "$TARGET/index.html" ]; then case " $FILES " in *" $TARGET/index.html "*) : ;; *) FILES="$FILES $TARGET/index.html";; esac; fi
     for f in $FILES; do scan_file "$f"; done
+    # v20 catalogue gate: when a components-library catalogue is present in
+    # the target (kit root, core/, or an installed project), run the
+    # deterministic check-catalogue gate. Absent catalogue = unchanged
+    # behaviour. Node or the gate script missing = warn-skip, never silent.
+    CATALOGUE=""; CAT_ROOT=""
+    for cand in "$TARGET/core/components-library/catalogue.json" "$TARGET/components-library/catalogue.json"; do
+      if [ -f "$cand" ]; then CATALOGUE="$cand"; CAT_ROOT=$(dirname "$(dirname "$cand")"); [ "$(basename "$CAT_ROOT")" = "core" ] && CAT_ROOT=$(dirname "$CAT_ROOT"); break; fi
+    done
+    # Scaffolded/installed projects ship catalogue.json as a registry only
+    # (validator/roll lookup) without the library source tree: gate only
+    # when component sources sit beside the index, warn-skip otherwise.
+    if [ -n "$CATALOGUE" ] && [ -z "$(find "$(dirname "$CATALOGUE")" -mindepth 2 -type f \( -name '*.tsx' -o -name '*.html' -o -name '*.vue' \) -print -quit 2>/dev/null)" ]; then
+      warn "catalogue: $CATALOGUE is a registry-only copy (no library sources beside it) - catalogue gate skipped; run it in the kit"
+      CATALOGUE=""
+    fi
+    if [ -n "$CATALOGUE" ]; then
+      SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+      CHECK=""
+      for cand in "$SCRIPT_DIR/check-catalogue.mjs" "$CAT_ROOT/scripts/check-catalogue.mjs" "$TARGET/scripts/check-catalogue.mjs"; do [ -f "$cand" ] && { CHECK="$cand"; break; }; done
+      if [ -z "$CHECK" ]; then warn "catalogue: $CATALOGUE present but scripts/check-catalogue.mjs not found - catalogue gate skipped"
+      elif ! command -v node >/dev/null 2>&1; then warn "catalogue: node not found - catalogue gate skipped (install Node or run node scripts/check-catalogue.mjs elsewhere)"
+      else
+        CAT_OUT=$(node "$CHECK" --root "$CAT_ROOT" --catalogue "$CATALOGUE" --summary 2>&1); CAT_RC=$?
+        printf '%s\n' "$CAT_OUT"
+        [ "$CAT_RC" -ne 0 ] && note "catalogue: check-catalogue gate failed (see FAIL lines above)"
+      fi
+    fi
     typecheck "$TARGET"
   fi
 fi

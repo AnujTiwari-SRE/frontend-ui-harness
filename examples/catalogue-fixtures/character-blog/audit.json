@@ -1,0 +1,65 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "law-firm",
+    "typography_pairing": "newsreader-inter",
+    "palette_family": "orange",
+    "palette_character": {
+      "class": "editorial",
+      "fit": "pass",
+      "accent_budget_pct": 5,
+      "loud": false
+    },
+    "palette_rationale": "Terracotta primary with olive accent on warm paper (terracotta-olive): editorial richness, ink-led, no magenta shout. Accent marks links and rules inside the 5 percent budget.",
+    "typography_rationale": "Newsreader serif display and body accents with Inter for UI labels: print register, generous line-height, long essay titles wrap without orphans at 390px.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 1,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0,
+      "pass": true
+    },
+    "archetype": "L4",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 4,
+        "previous": 4,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 4,
+      "valid": 4,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/character-blog//brief.json"
+}

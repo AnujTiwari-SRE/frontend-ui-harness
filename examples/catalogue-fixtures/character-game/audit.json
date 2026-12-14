@@ -1,0 +1,65 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "gym",
+    "typography_pairing": "sora-manrope",
+    "palette_family": "red",
+    "palette_character": {
+      "class": "bold-game",
+      "fit": "pass",
+      "accent_budget_pct": 20,
+      "loud": false
+    },
+    "palette_rationale": "Black and grey field with a neon-red primary and cyan counterpoint (black-neon-red): bold-game character, vivid is the point. Large accent fields stay inside the 20 percent budget and text contrast is solved.",
+    "typography_rationale": "Sora display in heavy weights with Manrope body: arcade-poster headlines, short lines, no long-name risk; HUD labels stay legible at 390px.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.938,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.25,
+      "pass": true
+    },
+    "archetype": "L2",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 4,
+        "previous": 5,
+        "ratio": 0.25,
+        "jaccard": 0.125
+      }
+    },
+    "catalogue": {
+      "planned": 4,
+      "valid": 4,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/character-game//brief.json"
+}

@@ -1,0 +1,283 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "website for our tea place pls, menu and timings",
+    "surface": "local-business",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "tea cafe",
+      "primary_action": "see the menu and visit"
+    },
+    "inferred": {
+      "audience": "neighbourhood regulars and slow-afternoon visitors",
+      "primary_action": "see the menu and visit"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "business_name",
+        "value": "Kettle and Leaf",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "content",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a2",
+        "field": "masala_chai_price_inr",
+        "value": 80,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a3",
+        "field": "assam_pot_price_inr",
+        "value": 180,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a4",
+        "field": "filter_coffee_price_inr",
+        "value": 90,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a5",
+        "field": "opening_time",
+        "value": "8 in the morning",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "hours",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a6",
+        "field": "closing_time",
+        "value": "9 at night",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "hours",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "tea-cafe",
+  "archetype_seed": "L1",
+  "palette_family": "chartreuse",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "fraunces-dm-sans",
+  "component_plan": [
+    {
+      "catalogue_id": "sections-announcement-bar",
+      "family": "announcement",
+      "section": "announcement"
+    },
+    {
+      "catalogue_id": "sections-hero-centered-statement",
+      "family": "hero",
+      "section": "hero"
+    },
+    {
+      "catalogue_id": "vanilla-menu-html",
+      "family": "menu",
+      "section": "menu"
+    },
+    {
+      "catalogue_id": "vanilla-timeline-html",
+      "family": "timeline",
+      "section": "story"
+    },
+    {
+      "catalogue_id": "sections-map-hours-panel",
+      "family": "map-hours",
+      "section": "visit"
+    },
+    {
+      "catalogue_id": "vanilla-offer-html",
+      "family": "offer",
+      "section": "offer"
+    },
+    {
+      "catalogue_id": "sections-legal-grid-footer",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "announcement",
+    "hero",
+    "menu",
+    "story",
+    "visit",
+    "offer",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "announcement",
+      "headline": "Now pouring",
+      "copy": "This week's small-batch Assam is on the board.",
+      "assumed": true
+    },
+    {
+      "id": "hero",
+      "headline": "Tea, poured slowly on purpose",
+      "copy": "Leaf, water and time. We steep to order and say how long each pot needs.",
+      "assumed": true
+    },
+    {
+      "id": "menu",
+      "headline": "On the board",
+      "copy": "Masala chai \u20b980. Assam pot for two \u20b9180. Filter coffee \u20b990. Sample prices.",
+      "assumed": true
+    },
+    {
+      "id": "story",
+      "headline": "From leaf to cup",
+      "copy": "How a morning at the cafe runs, from first boil to last pour.",
+      "assumed": true
+    },
+    {
+      "id": "visit",
+      "headline": "Hours and corner",
+      "copy": "Open 8 in the morning to 9 at night, sample timings until confirmed.",
+      "assumed": true
+    },
+    {
+      "id": "offer",
+      "headline": "Weekday refill",
+      "copy": "Ask at the counter about the weekday refill on pots.",
+      "assumed": true
+    },
+    {
+      "id": "footer",
+      "headline": "Kettle and Leaf",
+      "copy": "A neighbourhood tea room. Sample content throughout this fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Steam, ceramic, leaf and wood in window light. Hands pouring, no posed lifestyle shots.",
+  "copy_voice": {
+    "tone": "plain, concrete, priced where it matters",
+    "examples": [
+      "Steeped to order, timed on the board",
+      "Pots for two, priced plainly"
+    ],
+    "do": [
+      "name the thing and the price"
+    ],
+    "avoid": [
+      "hype adjectives without a mechanism"
+    ]
+  },
+  "constraints": [
+    "Menu prices are assumed and badged as sample content",
+    "No invented ratings or press quotes"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L4",
+      "palette_family": "rose",
+      "font_pairing": "lora-karla",
+      "component_ids": [
+        "vanilla-nav-html",
+        "vanilla-hero-html",
+        "sections-services-list",
+        "sections-before-after-slider",
+        "sections-team-grid-section",
+        "vanilla-booking-html",
+        "vanilla-footer-html"
+      ]
+    }
+  },
+  "fallback_reason": null,
+  "roll": {
+    "seed": 1001,
+    "palette": "olive-travertine",
+    "hue": 115,
+    "polarity": "light",
+    "voice": "Warm Craft Serif"
+  },
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 6,
+      "assumed_used": [
+        {
+          "token": "\u20b980",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "\u20b9180",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "\u20b990",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "8",
+          "field": "sections[4].copy"
+        },
+        {
+          "token": "9",
+          "field": "sections[4].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "tea-cafe",
+    "typography_pairing": "fraunces-dm-sans",
+    "palette_family": "chartreuse",
+    "archetype": "L1",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 7,
+        "previous": 7,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 7,
+      "valid": 7,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

@@ -8,6 +8,10 @@
 // Modes:
 //   --record-build --project N --layout L4 --palette P --hue-family F
 //                  --typography T --motion-tier 1 --asset-mode M [--outcome O]
+//                  [--business <theme-id>] [--font-pairing <pairing-id>]
+//                  (catalogue fields, optional: old entries without them
+//                  stay valid; roll-brief excludes recorded
+//                  palette+fontPairing combos inside the diversity window)
 //   --feedback "text" --type liked|corrected|rejected
 //                  --category layout|color|motion|hover|assets|copy
 //   --analyze-diff [git-ref]     (default HEAD; proposals only, never auto-applies)
@@ -125,6 +129,10 @@ if (has('record-build')) {
     layoutArchetype: opt('layout'), palette: opt('palette'), hueFamily: opt('hue-family'),
     typographyVoice: opt('typography'), motionTier: Number(opt('motion-tier', '1')),
     assetMode: opt('asset-mode'), outcome: opt('outcome', 'shipped'),
+    // Catalogue fields: recorded only when supplied, so pre-catalogue
+    // history entries keep their exact shape.
+    ...(opt('business') || opt('business-theme') ? { businessTheme: opt('business') || opt('business-theme') } : {}),
+    ...(opt('font-pairing') ? { fontPairing: opt('font-pairing') } : {}),
   };
   if (!entry.project || !entry.layoutArchetype || !entry.palette) { console.error('record-build needs --project, --layout, --palette at minimum'); process.exit(1); }
   const appendBuild = (dir) => {
@@ -136,7 +144,7 @@ if (has('record-build')) {
     return hist.builds.length;
   };
   const n = appendBuild(MEM);
-  console.log(`build recorded: ${entry.project} = ${entry.layoutArchetype} / ${entry.palette} / ${entry.typographyVoice} / tier ${entry.motionTier} / ${entry.assetMode} (history: ${n}/${25} in ${MEM})`);
+  console.log(`build recorded: ${entry.project} = ${entry.layoutArchetype} / ${entry.palette} / ${entry.typographyVoice}${entry.businessTheme ? ' / ' + entry.businessTheme : ''}${entry.fontPairing ? ' / ' + entry.fontPairing : ''} / tier ${entry.motionTier} / ${entry.assetMode} (history: ${n}/${25} in ${MEM})`);
   // v16: mirror into the project-local memory when recording globally from inside a project.
   if (MEM !== 'memory' && existsSync('memory')) { appendBuild('memory'); console.log('build mirrored to project memory/'); }
 } else if (has('feedback')) {

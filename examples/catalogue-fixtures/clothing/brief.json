@@ -1,0 +1,283 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "clothing store website, new collection, sell online",
+    "surface": "commerce",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "clothing retail store",
+      "primary_action": "shop the collection"
+    },
+    "inferred": {
+      "audience": "shoppers looking for everyday cotton clothing",
+      "primary_action": "shop the collection"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "business_name",
+        "value": "Saffron Thread",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "content",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a2",
+        "field": "kurta_price_inr",
+        "value": 1299,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a3",
+        "field": "shirt_price_inr",
+        "value": 999,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a4",
+        "field": "dress_price_inr",
+        "value": 1799,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a5",
+        "field": "return_days",
+        "value": 14,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "policy",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "clothing-retail",
+  "archetype_seed": "L1",
+  "palette_family": "amber",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "instrument-manrope",
+  "component_plan": [
+    {
+      "catalogue_id": "sections-announcement-bar",
+      "family": "announcement",
+      "section": "announcement"
+    },
+    {
+      "catalogue_id": "vanilla-marquee-html",
+      "family": "marquee",
+      "section": "marquee"
+    },
+    {
+      "catalogue_id": "sections-product-card",
+      "family": "product",
+      "section": "collection"
+    },
+    {
+      "catalogue_id": "vanilla-gallery-html",
+      "family": "gallery",
+      "section": "lookbook"
+    },
+    {
+      "catalogue_id": "sections-offer-banner",
+      "family": "offer",
+      "section": "offer"
+    },
+    {
+      "catalogue_id": "vanilla-sticky-html",
+      "family": "sticky",
+      "section": "sticky-shop"
+    },
+    {
+      "catalogue_id": "vanilla-cta-html",
+      "family": "cta",
+      "section": "newsletter"
+    },
+    {
+      "catalogue_id": "vanilla-footer-html",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "announcement",
+    "marquee",
+    "collection",
+    "lookbook",
+    "offer",
+    "sticky-shop",
+    "newsletter",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "announcement",
+      "headline": "New cotton drop",
+      "copy": "Block prints and plain weaves are on the rack.",
+      "assumed": true
+    },
+    {
+      "id": "marquee",
+      "headline": "Cotton first",
+      "copy": "Natural fibres, honest stitching, sizes that fit real bodies.",
+      "assumed": true
+    },
+    {
+      "id": "collection",
+      "headline": "The collection",
+      "copy": "Kurta \u20b91299. Shirt \u20b9999. Dress \u20b91799. Sample prices.",
+      "assumed": true
+    },
+    {
+      "id": "lookbook",
+      "headline": "Worn, not just hung",
+      "copy": "Pieces photographed on people in daylight.",
+      "assumed": true
+    },
+    {
+      "id": "offer",
+      "headline": "Easy exchange",
+      "copy": "Sample policy: exchanges within 14 days with the tag on.",
+      "assumed": true
+    },
+    {
+      "id": "sticky-shop",
+      "headline": "Shop the drop",
+      "copy": "Sizes sell out in the popular prints first.",
+      "assumed": true
+    },
+    {
+      "id": "newsletter",
+      "headline": "First word on new prints",
+      "copy": "One letter when a new batch lands. No noise between.",
+      "assumed": true
+    },
+    {
+      "id": "footer",
+      "headline": "Saffron Thread",
+      "copy": "Sample store content for this acceptance fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal",
+    "marquee-scroll"
+  ],
+  "imagery_direction": "Garments on bodies in daylight, fabric texture close up, rack shots with real folds.",
+  "copy_voice": {
+    "tone": "plain, concrete, priced where it matters",
+    "examples": [
+      "Cotton you can wear all day",
+      "Priced on the card, no surprises at checkout"
+    ],
+    "do": [
+      "name the thing and the price"
+    ],
+    "avoid": [
+      "hype adjectives without a mechanism"
+    ]
+  },
+  "constraints": [
+    "Prices and return window assumed and badged",
+    "No invented sales figures"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L3",
+      "palette_family": "emerald",
+      "font_pairing": "fraunces-jakarta",
+      "component_ids": [
+        "vanilla-nav-html",
+        "sections-menu-section",
+        "sections-gallery-grid",
+        "vanilla-team-html",
+        "vanilla-booking-html",
+        "vanilla-map-hours-html",
+        "sections-legal-grid-footer"
+      ]
+    }
+  },
+  "fallback_reason": null,
+  "roll": {
+    "seed": 1001,
+    "palette": "saffron-parchment",
+    "hue": 78,
+    "polarity": "light",
+    "voice": "Editorial Magazine"
+  },
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 5,
+      "assumed_used": [
+        {
+          "token": "\u20b91299",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "\u20b9999",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "\u20b91799",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "14",
+          "field": "sections[4].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "clothing-retail",
+    "typography_pairing": "instrument-manrope",
+    "palette_family": "amber",
+    "archetype": "L1",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 8,
+        "previous": 7,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 8,
+      "valid": 8,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

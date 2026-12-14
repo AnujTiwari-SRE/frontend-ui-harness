@@ -80,8 +80,69 @@ export function loadKit(kitDir) {
     }
   }
 
+  // v20 catalogue + registries. Each degrades independently: a missing or
+  // malformed file yields available:false + error, never a startup crash;
+  // endpoints serving it return a structured 503 (see API.md).
+  const loadRegistry = (rel, pick) => {
+    try {
+      const raw = JSON.parse(readFileSync(join(kitDir, rel), 'utf8'));
+      const entries = pick(raw);
+      if (!Array.isArray(entries)) throw new Error(`${rel}: expected an entries array`);
+      return { available: true, error: null, raw, entries };
+    } catch (err) {
+      return { available: false, error: `${rel} unavailable: ${String(err.message || err).slice(0, 200)}`, raw: null, entries: [] };
+    }
+  };
+  const countBy = (entries, key) => {
+    const out = {};
+    for (const e of entries) { const k = e?.[key]; if (typeof k === 'string' && k) out[k] = (out[k] || 0) + 1; }
+    return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
+  };
+
+  const catReg = loadRegistry('core/components-library/catalogue.json', r => r.components);
+  const catalogueEntries = catReg.entries.filter(e => e && typeof e.id === 'string');
+  const catalogue = {
+    available: catReg.available && catalogueEntries.length > 0,
+    error: catReg.error || (catalogueEntries.length ? null : 'core/components-library/catalogue.json: no components with ids'),
+    kitVersion: catReg.raw?.kit_version ?? null,
+    total: catalogueEntries.length,
+    families: countBy(catalogueEntries, 'family'),
+    sources: countBy(catalogueEntries, 'source'),
+    routes: countBy(catalogueEntries, 'route'),
+    entries: catalogueEntries,
+    byId: new Map(catalogueEntries.map(e => [e.id, e])),
+  };
+
+  const themeReg = loadRegistry('core/business-themes.json', r => r.themes);
+  const businessThemes = {
+    available: themeReg.available, error: themeReg.error, raw: themeReg.raw,
+    entries: themeReg.entries.filter(e => e && typeof e.id === 'string'),
+  };
+  businessThemes.byId = new Map();
+  for (const t of businessThemes.entries) {
+    businessThemes.byId.set(t.id, t);
+    for (const a of Array.isArray(t.aliases) ? t.aliases : []) if (!businessThemes.byId.has(a)) businessThemes.byId.set(a, t);
+  }
+
+  const pairingReg = loadRegistry('core/font-pairings.json', r => r.pairings);
+  const fontPairings = {
+    available: pairingReg.available, error: pairingReg.error, raw: pairingReg.raw,
+    entries: pairingReg.entries.filter(e => e && typeof e.id === 'string'),
+  };
+  fontPairings.byId = new Map(fontPairings.entries.map(e => [e.id, e]));
+
+  // v20 palette characters (8 classes): same degrade-independently rule.
+  const characterReg = loadRegistry('core/palette-characters.json', r => r.characters);
+  const paletteCharacters = {
+    available: characterReg.available, error: characterReg.error, raw: characterReg.raw,
+    entries: characterReg.entries.filter(e => e && typeof e.id === 'string'),
+    curatedPalettes: (characterReg.raw && typeof characterReg.raw.curatedPalettes === 'object' && characterReg.raw.curatedPalettes) || {},
+  };
+  paletteCharacters.byId = new Map(paletteCharacters.entries.map(e => [e.id, e]));
+
   const catalogueHash = sha256(Buffer.from(
     [...blueprints.keys()].join(',') + '|' + [...components.keys()].sort().join(',') + '|' + themes.map(t => t.name).join(',')
+    + '|' + catalogueEntries.map(e => e.id).join(',')
   ));
 
   // Verify tooling status: kit ships verification/verify.mjs + vendored axe,
@@ -93,6 +154,7 @@ export function loadKit(kitDir) {
   return {
     dir: kitDir, kitVersion, kitSha, fileCount, catalogueHash,
     blueprints, components, manifest, tokens, tokensCss, themes,
+    catalogue, businessThemes, fontPairings, paletteCharacters,
     tooling: { verify_script_present: verifyScript, axe_vendored: axeVendored, axe_runnable: false, axe_reason: 'vendored axe needs a browser DOM (Playwright/Chromium); stdlib-only service reports axe as incomplete, never pass' },
     componentSource(id) {
       const c = components.get(id);

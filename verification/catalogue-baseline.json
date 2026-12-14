@@ -1,0 +1,5 @@
+{
+  "note": "Ratchet baseline for scripts/check-catalogue.mjs (v20 Checkpoint 4). Each entry is a pre-existing gap in core/components-library that warns instead of failing. Any NEW reduced-motion or layout-transition gap hard-fails. When a listed file is fixed, check-catalogue warns baseline-stale and the entry must be deleted. Never add entries to make a new violation pass without recording why in the changelog. Checkpoint 4b (2026-12-14): all 47 baselined gaps fixed (27 reduced-motion guards, 20 layout-transition -> transform/opacity/clip-path/instant), both lists emptied; gate must now PASS with 0 baselined warnings.",
+  "reducedMotion": [],
+  "layoutTransition": []
+}

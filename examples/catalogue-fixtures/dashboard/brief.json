@@ -1,0 +1,259 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "dashboard for the deploy tool, runs and failures at a glance",
+    "surface": "dashboard",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "developer tool dashboard",
+      "primary_action": "inspect a failed run"
+    },
+    "inferred": {
+      "audience": "engineers on call",
+      "primary_action": "inspect a failed run"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "product_name",
+        "value": "Gatecheck Console",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "content",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a2",
+        "field": "sample_runs_today",
+        "value": 128,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "metric",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a3",
+        "field": "sample_failures",
+        "value": 6,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "metric",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a4",
+        "field": "sample_median_minutes",
+        "value": 4,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "metric",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "devtools-saas",
+  "archetype_seed": "L8",
+  "palette_family": "azure",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "archivo-plex",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-floating-dock-html",
+      "family": "nav",
+      "section": "sidebar"
+    },
+    {
+      "catalogue_id": "vanilla-command-palette-list-html",
+      "family": "nav",
+      "section": "command"
+    },
+    {
+      "catalogue_id": "vanilla-stats-html",
+      "family": "stats",
+      "section": "stats"
+    },
+    {
+      "catalogue_id": "vanilla-magic-card-spotlight-html",
+      "family": "bento",
+      "section": "run-cards"
+    },
+    {
+      "catalogue_id": "sections-comparison-table",
+      "family": "comparison",
+      "section": "runs-table"
+    },
+    {
+      "catalogue_id": "vanilla-timeline-html",
+      "family": "timeline",
+      "section": "activity"
+    },
+    {
+      "catalogue_id": "vanilla-animation-transition-html",
+      "family": "animation-transition",
+      "section": "detail-panel"
+    }
+  ],
+  "section_order": [
+    "sidebar",
+    "command",
+    "stats",
+    "run-cards",
+    "runs-table",
+    "activity",
+    "detail-panel"
+  ],
+  "sections": [
+    {
+      "id": "sidebar",
+      "headline": "Gatecheck Console",
+      "copy": "Runs, checks, settings.",
+      "assumed": true
+    },
+    {
+      "id": "command",
+      "headline": "Jump to a run",
+      "copy": "Search by service, branch or verdict.",
+      "assumed": true
+    },
+    {
+      "id": "stats",
+      "headline": "Today at a glance",
+      "copy": "Sample data: 128 runs, 6 failures, median check 4 minutes.",
+      "assumed": true
+    },
+    {
+      "id": "run-cards",
+      "headline": "Needs attention",
+      "copy": "Failed checks first, each with the rule that fired.",
+      "assumed": true
+    },
+    {
+      "id": "runs-table",
+      "headline": "Recent runs",
+      "copy": "Service, branch, verdict and duration for the latest runs.",
+      "assumed": true
+    },
+    {
+      "id": "activity",
+      "headline": "Activity",
+      "copy": "Deploys and check verdicts in time order.",
+      "assumed": true
+    },
+    {
+      "id": "detail-panel",
+      "headline": "Run detail",
+      "copy": "The failing line, the rule and the suggested fix.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Dense tables, mono metadata, verdict colours used sparingly. No decorative charts.",
+  "copy_voice": {
+    "tone": "plain, concrete, priced where it matters",
+    "examples": [
+      "Failures first, receipts attached",
+      "Every verdict links to its evidence"
+    ],
+    "do": [
+      "name the thing and the price"
+    ],
+    "avoid": [
+      "hype adjectives without a mechanism"
+    ]
+  },
+  "constraints": [
+    "All metrics are sample data and badged as such",
+    "No real customer data in this fixture"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L5",
+      "palette_family": "emerald",
+      "font_pairing": "geist-geist",
+      "component_ids": [
+        "vanilla-nav-html",
+        "vanilla-bento-html",
+        "sections-feature-alternating-rows",
+        "vanilla-code-preview-card-html",
+        "sections-comparison-table",
+        "sections-pricing-toggle-section",
+        "sections-faq-accordion-section",
+        "sections-cta-band",
+        "sections-legal-grid-footer"
+      ]
+    }
+  },
+  "fallback_reason": null,
+  "roll": {
+    "seed": 1023,
+    "palette": "bespoke-234",
+    "hue": 234,
+    "polarity": "light",
+    "voice": "Industrial Technical"
+  },
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 4,
+      "assumed_used": [
+        {
+          "token": "128",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "6",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "4",
+          "field": "sections[2].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "devtools-saas",
+    "typography_pairing": "archivo-plex",
+    "palette_family": "azure",
+    "archetype": "L8",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 7,
+        "previous": 9,
+        "ratio": 0.143,
+        "jaccard": 0.067
+      }
+    },
+    "catalogue": {
+      "planned": 7,
+      "valid": 7,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

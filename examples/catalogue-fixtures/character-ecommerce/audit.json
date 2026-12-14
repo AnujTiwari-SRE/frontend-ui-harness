@@ -1,0 +1,65 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "clothing-retail",
+    "typography_pairing": "outfit-manrope",
+    "palette_family": "emerald",
+    "palette_character": {
+      "class": "commerce-trust",
+      "fit": "pass",
+      "accent_budget_pct": 6,
+      "loud": false
+    },
+    "palette_rationale": "Deep green primary with brass accent (deep-green-brass): commerce-trust richness that reads established, not discount-loud. Accent is reserved for price, bag and checkout actions inside the 6 percent budget.",
+    "typography_rationale": "Outfit display with Manrope body: friendly geometric headings, prices in tabular figures, long product names wrap to two lines in cards at 390px.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 1,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0,
+      "pass": true
+    },
+    "archetype": "L3",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 5,
+        "previous": 4,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 5,
+      "valid": 5,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/character-ecommerce//brief.json"
+}

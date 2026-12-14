@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "portfolio site for a fashion photographer, bold",
+    "surface": "portfolio",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "subject": "fashion photography portfolio",
+      "primary_action": "view series"
+    },
+    "inferred": {
+      "primary_action": "view series"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "photographer name",
+        "value": "Mira Sethi",
+        "source": "agent-assumed for palette-character fixture",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "clothing-retail",
+  "archetype_seed": "L2",
+  "palette_family": "magenta",
+  "palette": "bespoke-330",
+  "hue": 330,
+  "seedHue": 330,
+  "primary_chroma": 0.18,
+  "combination": {
+    "id": "plum-cream",
+    "label": "Plum + cream + gold"
+  },
+  "character": {
+    "class": "expressive-portfolio",
+    "source": "inferred",
+    "accentAreaBudgetPct": 14,
+    "chromaCap": {
+      "primary": 0.2,
+      "accent": 0.18
+    },
+    "richnessFloor": 0.14
+  },
+  "palette_rationale": "Plum primary on cream with a gold accent (plum-cream combination): expressive-portfolio allows vivid magenta-family colour because identity is the product here. Contrast is still solved; accent fields are deliberate, inside the 14 percent budget.",
+  "typography_rationale": "Bricolage Grotesque display at large sizes with DM Sans body: poster-like headlines that wrap to two lines on mobile without clipping long series titles.",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "bricolage-dm-sans",
+  "component_plan": [
+    {
+      "catalogue_id": "sections-hero-centered-statement",
+      "family": "hero",
+      "section": "hero"
+    },
+    {
+      "catalogue_id": "sections-gallery-grid",
+      "family": "gallery",
+      "section": "series"
+    },
+    {
+      "catalogue_id": "sections-testimonial-wall",
+      "family": "testimonials",
+      "section": "notes"
+    },
+    {
+      "catalogue_id": "sections-cta-band",
+      "family": "cta",
+      "section": "contact"
+    }
+  ],
+  "section_order": [
+    "hero",
+    "series",
+    "notes",
+    "contact"
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "headline": "Fashion photographer portfolio",
+      "copy": "Sample content for the portfolio palette character fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Token-colour panels and typography carry the fixture; no photography, no hotlinked imagery.",
+  "copy_voice": {
+    "tone": "Concrete and plain.",
+    "examples": [
+      "Book a visit.",
+      "See the rooms."
+    ]
+  },
+  "constraints": [
+    "Tokens only, no raw hex in components",
+    "Accent area inside the character budget",
+    "Long names wrap at 390px without clipping"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L8",
+      "palette_family": "amber",
+      "font_pairing": "archivo-inter",
+      "component_ids": [
+        "sections-stats-band",
+        "sections-comparison-table",
+        "sections-feature-alternating-rows",
+        "sections-cta-band"
+      ]
+    },
+    "difference": {
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.25
+    }
+  },
+  "fallback_reason": null,
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "clothing-retail",
+    "typography_pairing": "bricolage-dm-sans",
+    "palette_family": "magenta",
+    "palette_character": {
+      "class": "expressive-portfolio",
+      "fit": "pass",
+      "accent_budget_pct": 14,
+      "loud": false
+    },
+    "palette_rationale": "Plum primary on cream with a gold accent (plum-cream combination): expressive-portfolio allows vivid magenta-family colour because identity is the product here. Contrast is still solved; accent fields are deliberate, inside the 14 percent budget.",
+    "typography_rationale": "Bricolage Grotesque display at large sizes with DM Sans body: poster-like headlines that wrap to two lines on mobile without clipping long series titles.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.938,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.25,
+      "pass": true
+    },
+    "archetype": "L2",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 4,
+        "previous": 4,
+        "ratio": 0.25,
+        "jaccard": 0.143
+      }
+    },
+    "catalogue": {
+      "planned": 4,
+      "valid": 4,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "fail",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

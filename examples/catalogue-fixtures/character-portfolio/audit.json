@@ -1,0 +1,65 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "clothing-retail",
+    "typography_pairing": "bricolage-dm-sans",
+    "palette_family": "magenta",
+    "palette_character": {
+      "class": "expressive-portfolio",
+      "fit": "pass",
+      "accent_budget_pct": 14,
+      "loud": false
+    },
+    "palette_rationale": "Plum primary on cream with a gold accent (plum-cream combination): expressive-portfolio allows vivid magenta-family colour because identity is the product here. Contrast is still solved; accent fields are deliberate, inside the 14 percent budget.",
+    "typography_rationale": "Bricolage Grotesque display at large sizes with DM Sans body: poster-like headlines that wrap to two lines on mobile without clipping long series titles.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.938,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.25,
+      "pass": true
+    },
+    "archetype": "L2",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 4,
+        "previous": 4,
+        "ratio": 0.25,
+        "jaccard": 0.143
+      }
+    },
+    "catalogue": {
+      "planned": 4,
+      "valid": 4,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/character-portfolio//brief.json"
+}

@@ -1,0 +1,977 @@
+{
+  "version": "1.0",
+  "note": "Palette character classes (v20). Palette and typography are AI-DECIDED in a rich colour space: this registry and the 20 curated palettes are SEEDS/EXAMPLES, bespoke seed-hue generation is first-class. Character is classified before colour is rolled: surface/business infer it, --character states it, --allow-loud or an explicit user colour override lifts it. Within character, richness is REQUIRED: a dull all-grey safe default is a defect (richness floor per character), balanced against loud caps for serious tools. Guardrails only: AA contrast on all role pairs, accent caps + area budget, semantic status distinction, dark/light, anti-repetition, user override. Curated loudness/fits are COMPUTED from the matrix primary/accent OKLCH values (loudness = min(100, round((0.7*Cprimary+0.3*Caccent)/0.22*100))); scripts/check-palettes.mjs recomputes and fails on drift. Fit rule: primary chroma <= cap.primary AND accent chroma <= cap.accent AND richness floor met (max(primary,accent) chroma >= richness.chromaFloor, neutral monochrome primaries exempt \u2014 a calibrated domain accent replaces --primary there) AND (neutral primary OR hue in preferred and not in avoid).",
+  "loudDefinition": "A palette/roll is LOUD for a character when primary chroma exceeds chromaCap.primary, or accent chroma exceeds chromaCap.accent, or a chromatic primary hue sits in hueBands.avoid (or outside preferred for bespoke draws).",
+  "characters": [
+    {
+      "id": "calm-professional",
+      "label": "Calm professional",
+      "serious": true,
+      "description": "Dashboards, ops consoles, devtools and admin surfaces. Colour is an instrument, not a shout: muted azure/cyan/emerald or restrained warm copper, tiny accent area. The LocalCI dashboard lesson: layout loved, pink/magenta palette too loud for the character.",
+      "surfaces": [
+        "workspace",
+        "dashboard",
+        "devtools"
+      ],
+      "businessThemes": [
+        "devtools-saas",
+        "repair-service"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            35,
+            95
+          ],
+          [
+            110,
+            255
+          ]
+        ],
+        "avoid": [
+          [
+            255,
+            360
+          ]
+        ]
+      },
+      "chromaCap": {
+        "primary": 0.14,
+        "accent": 0.12
+      },
+      "lightnessRange": {
+        "primary": [
+          0.42,
+          0.72
+        ]
+      },
+      "accentAreaBudgetPct": 4,
+      "saturationCharacter": "muted",
+      "chartPalette": {
+        "strategy": "categorical offsets [0,95,240,275,145] from primary hue, chroma <= 0.13, lightness steps carry category identity under colourblind simulation",
+        "notes": "Never a rainbow: five distinguishable-but-quiet series, grid/labels neutral."
+      },
+      "richness": {
+        "chromaFloor": 0.09,
+        "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      }
+    },
+    {
+      "id": "clean-clinical",
+      "label": "Clean clinical",
+      "serious": true,
+      "description": "Clinics and care admin. Clean emerald-to-azure bands only; red/orange alarm hues and pink/magenta are reserved for genuine alerts, never brand.",
+      "surfaces": [
+        "local-business",
+        "landing"
+      ],
+      "businessThemes": [
+        "clinic"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            110,
+            255
+          ]
+        ],
+        "avoid": [
+          [
+            0,
+            45
+          ],
+          [
+            295,
+            360
+          ]
+        ]
+      },
+      "chromaCap": {
+        "primary": 0.13,
+        "accent": 0.13
+      },
+      "lightnessRange": {
+        "primary": [
+          0.42,
+          0.7
+        ]
+      },
+      "accentAreaBudgetPct": 3,
+      "saturationCharacter": "muted",
+      "chartPalette": {
+        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.12, lightness steps for simulation safety",
+        "notes": "Status colours stay semantic (success/warning/danger), never chart series 1 by accident."
+      },
+      "richness": {
+        "chromaFloor": 0.09,
+        "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      }
+    },
+    {
+      "id": "warm-local",
+      "label": "Warm local",
+      "serious": false,
+      "description": "Salons, cafes, bakeries, florists, restaurants. Warm earth and leaf hues, human saturation, generous but not neon accent.",
+      "surfaces": [
+        "local-business",
+        "commerce"
+      ],
+      "businessThemes": [
+        "salon",
+        "tea-cafe",
+        "florist",
+        "restaurant",
+        "bakery"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            10,
+            95
+          ],
+          [
+            100,
+            165
+          ]
+        ],
+        "avoid": [
+          [
+            255,
+            320
+          ]
+        ]
+      },
+      "chromaCap": {
+        "primary": 0.16,
+        "accent": 0.13
+      },
+      "lightnessRange": {
+        "primary": [
+          0.38,
+          0.74
+        ]
+      },
+      "accentAreaBudgetPct": 8,
+      "saturationCharacter": "balanced",
+      "chartPalette": {
+        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.14",
+        "notes": "Warm series first; cool series only as contrast, never the lead."
+      },
+      "richness": {
+        "chromaFloor": 0.11,
+        "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      }
+    },
+    {
+      "id": "expressive-portfolio",
+      "label": "Expressive portfolio",
+      "serious": false,
+      "description": "Portfolio and identity-led sites. Vivid is the point; any hue family may lead, accent may cover real area, contrast law still applies.",
+      "surfaces": [
+        "portfolio"
+      ],
+      "businessThemes": [],
+      "hueBands": {
+        "preferred": [
+          [
+            0,
+            360
+          ]
+        ],
+        "avoid": []
+      },
+      "chromaCap": {
+        "primary": 0.2,
+        "accent": 0.18
+      },
+      "lightnessRange": {
+        "primary": [
+          0.35,
+          0.8
+        ]
+      },
+      "accentAreaBudgetPct": 14,
+      "saturationCharacter": "vivid",
+      "chartPalette": {
+        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.17, lightness steps retained",
+        "notes": "Expressive does not mean indistinguishable: simulation check still gates."
+      },
+      "richness": {
+        "chromaFloor": 0.14,
+        "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      }
+    },
+    {
+      "id": "bold-game",
+      "label": "Bold game",
+      "serious": false,
+      "description": "Games and esports. Bold, saturated, dark-leaning; large accent fields are character, not a budget violation.",
+      "surfaces": [
+        "game",
+        "landing"
+      ],
+      "businessThemes": [
+        "gym"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            0,
+            360
+          ]
+        ],
+        "avoid": []
+      },
+      "chromaCap": {
+        "primary": 0.24,
+        "accent": 0.22
+      },
+      "lightnessRange": {
+        "primary": [
+          0.35,
+          0.85
+        ]
+      },
+      "accentAreaBudgetPct": 20,
+      "saturationCharacter": "vivid",
+      "chartPalette": {
+        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.20, wide lightness steps",
+        "notes": "HUD legibility first: series must survive deuteranopia/protanopia simulation."
+      },
+      "richness": {
+        "chromaFloor": 0.15,
+        "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      }
+    },
+    {
+      "id": "editorial",
+      "label": "Editorial",
+      "serious": true,
+      "description": "Blogs, magazines, docs, law. Ink-led, restrained accent, magenta/pink loud hues excluded unless the user explicitly overrides.",
+      "surfaces": [
+        "editorial"
+      ],
+      "businessThemes": [
+        "law-firm"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            15,
+            95
+          ],
+          [
+            150,
+            265
+          ]
+        ],
+        "avoid": [
+          [
+            295,
+            355
+          ]
+        ]
+      },
+      "chromaCap": {
+        "primary": 0.15,
+        "accent": 0.12
+      },
+      "lightnessRange": {
+        "primary": [
+          0.35,
+          0.72
+        ]
+      },
+      "accentAreaBudgetPct": 5,
+      "saturationCharacter": "muted",
+      "chartPalette": {
+        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.13",
+        "notes": "Charts read as figures in print: direct labels preferred over legend colour alone."
+      },
+      "richness": {
+        "chromaFloor": 0.09,
+        "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      }
+    },
+    {
+      "id": "commerce-trust",
+      "label": "Commerce trust",
+      "serious": true,
+      "description": "Shops and marketplaces where trust converts. Balanced saturation, no magenta/pink shout, accent reserved for price/CTA/action.",
+      "surfaces": [
+        "commerce"
+      ],
+      "businessThemes": [
+        "clothing-retail",
+        "real-estate"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            20,
+            95
+          ],
+          [
+            130,
+            265
+          ]
+        ],
+        "avoid": [
+          [
+            295,
+            355
+          ]
+        ]
+      },
+      "chromaCap": {
+        "primary": 0.15,
+        "accent": 0.13
+      },
+      "lightnessRange": {
+        "primary": [
+          0.4,
+          0.72
+        ]
+      },
+      "accentAreaBudgetPct": 6,
+      "saturationCharacter": "balanced",
+      "chartPalette": {
+        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.14",
+        "notes": "Sale/danger red stays semantic; do not spend it as a chart category."
+      },
+      "richness": {
+        "chromaFloor": 0.1,
+        "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      }
+    },
+    {
+      "id": "playful-consumer",
+      "label": "Playful consumer",
+      "serious": false,
+      "description": "Consumer apps and playful landing pages. Vivid-leaning, friendly accent area, still contrast-solved.",
+      "surfaces": [
+        "landing",
+        "commerce"
+      ],
+      "businessThemes": [],
+      "hueBands": {
+        "preferred": [
+          [
+            0,
+            360
+          ]
+        ],
+        "avoid": []
+      },
+      "chromaCap": {
+        "primary": 0.19,
+        "accent": 0.17
+      },
+      "lightnessRange": {
+        "primary": [
+          0.38,
+          0.8
+        ]
+      },
+      "accentAreaBudgetPct": 12,
+      "saturationCharacter": "vivid",
+      "chartPalette": {
+        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.16",
+        "notes": "Playful series, serious labels: never colour-only meaning."
+      },
+      "richness": {
+        "chromaFloor": 0.13,
+        "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      }
+    }
+  ],
+  "curatedPalettes": {
+    "terracotta-linen": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.55,
+        "c": 0.14,
+        "h": 38
+      },
+      "accent": {
+        "l": 0.5,
+        "c": 0.08,
+        "h": 55
+      },
+      "loudness": 55,
+      "characterFits": [
+        "calm-professional",
+        "warm-local",
+        "expressive-portfolio",
+        "editorial",
+        "commerce-trust",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.14
+    },
+    "saffron-parchment": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.7,
+        "c": 0.15,
+        "h": 78
+      },
+      "accent": {
+        "l": 0.48,
+        "c": 0.09,
+        "h": 45
+      },
+      "loudness": 60,
+      "characterFits": [
+        "warm-local",
+        "expressive-portfolio",
+        "bold-game",
+        "editorial",
+        "commerce-trust",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.15
+    },
+    "espresso-cream": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.38,
+        "c": 0.055,
+        "h": 55
+      },
+      "accent": {
+        "l": 0.65,
+        "c": 0.11,
+        "h": 62
+      },
+      "loudness": 33,
+      "characterFits": [
+        "calm-professional",
+        "warm-local",
+        "editorial",
+        "commerce-trust"
+      ],
+      "richnessChroma": 0.11
+    },
+    "olive-travertine": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.55,
+        "c": 0.09,
+        "h": 115
+      },
+      "accent": {
+        "l": 0.58,
+        "c": 0.1,
+        "h": 55
+      },
+      "loudness": 42,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical"
+      ],
+      "richnessChroma": 0.1
+    },
+    "swiss-vermilion": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.58,
+        "c": 0.19,
+        "h": 28
+      },
+      "accent": {
+        "l": 0.18,
+        "c": 0.006,
+        "h": 250
+      },
+      "loudness": 61,
+      "characterFits": [
+        "expressive-portfolio",
+        "bold-game",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.19
+    },
+    "cobalt-gallery": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.52,
+        "c": 0.16,
+        "h": 262
+      },
+      "accent": {
+        "l": 0.62,
+        "c": 0.12,
+        "h": 200
+      },
+      "loudness": 67,
+      "characterFits": [
+        "expressive-portfolio",
+        "bold-game",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.16
+    },
+    "alabaster-river": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.54,
+        "c": 0.1,
+        "h": 215
+      },
+      "accent": {
+        "l": 0.55,
+        "c": 0.09,
+        "h": 160
+      },
+      "loudness": 44,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical",
+        "editorial",
+        "commerce-trust"
+      ],
+      "richnessChroma": 0.1
+    },
+    "ink-citron": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.78,
+        "c": 0.15,
+        "h": 105
+      },
+      "accent": {
+        "l": 0.22,
+        "c": 0.012,
+        "h": 110
+      },
+      "loudness": 49,
+      "characterFits": [
+        "warm-local",
+        "expressive-portfolio",
+        "bold-game",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.15
+    },
+    "obsidian-champagne": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.78,
+        "c": 0.09,
+        "h": 85
+      },
+      "accent": {
+        "l": 0.62,
+        "c": 0.07,
+        "h": 60
+      },
+      "loudness": 38,
+      "characterFits": [
+        "calm-professional",
+        "editorial"
+      ],
+      "richnessChroma": 0.09
+    },
+    "midnight-copper": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.68,
+        "c": 0.12,
+        "h": 55
+      },
+      "accent": {
+        "l": 0.75,
+        "c": 0.08,
+        "h": 80
+      },
+      "loudness": 49,
+      "characterFits": [
+        "calm-professional",
+        "warm-local",
+        "editorial",
+        "commerce-trust"
+      ],
+      "richnessChroma": 0.12
+    },
+    "deep-forest-jade": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.65,
+        "c": 0.11,
+        "h": 165
+      },
+      "accent": {
+        "l": 0.78,
+        "c": 0.09,
+        "h": 85
+      },
+      "loudness": 47,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical",
+        "warm-local",
+        "editorial",
+        "commerce-trust"
+      ],
+      "richnessChroma": 0.11
+    },
+    "nocturne-amber": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.75,
+        "c": 0.13,
+        "h": 70
+      },
+      "accent": {
+        "l": 0.6,
+        "c": 0.1,
+        "h": 35
+      },
+      "loudness": 55,
+      "characterFits": [
+        "calm-professional",
+        "warm-local",
+        "editorial",
+        "commerce-trust",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.13
+    },
+    "slate-vermilion": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.62,
+        "c": 0.17,
+        "h": 30
+      },
+      "accent": {
+        "l": 0.78,
+        "c": 0.09,
+        "h": 85
+      },
+      "loudness": 66,
+      "characterFits": [
+        "expressive-portfolio",
+        "bold-game",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.17
+    },
+    "carbon-cyan": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.72,
+        "c": 0.12,
+        "h": 200
+      },
+      "accent": {
+        "l": 0.7,
+        "c": 0.13,
+        "h": 160
+      },
+      "loudness": 56,
+      "characterFits": [
+        "clean-clinical",
+        "commerce-trust",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.13
+    },
+    "abyssal-emerald": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.68,
+        "c": 0.13,
+        "h": 160
+      },
+      "accent": {
+        "l": 0.74,
+        "c": 0.11,
+        "h": 195
+      },
+      "loudness": 56,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical",
+        "warm-local",
+        "editorial",
+        "commerce-trust",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.13
+    },
+    "graphite-coral": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.68,
+        "c": 0.15,
+        "h": 25
+      },
+      "accent": {
+        "l": 0.76,
+        "c": 0.1,
+        "h": 180
+      },
+      "loudness": 61,
+      "characterFits": [
+        "warm-local",
+        "expressive-portfolio",
+        "bold-game",
+        "editorial",
+        "commerce-trust",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.15
+    },
+    "pistachio-espresso": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.34,
+        "c": 0.045,
+        "h": 60
+      },
+      "accent": {
+        "l": 0.6,
+        "c": 0.09,
+        "h": 135
+      },
+      "loudness": 27,
+      "characterFits": [
+        "calm-professional",
+        "editorial"
+      ],
+      "richnessChroma": 0.09
+    },
+    "terracotta-cobalt": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.55,
+        "c": 0.14,
+        "h": 38
+      },
+      "accent": {
+        "l": 0.52,
+        "c": 0.15,
+        "h": 262
+      },
+      "loudness": 65,
+      "characterFits": [
+        "expressive-portfolio",
+        "bold-game",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.15
+    },
+    "geist-void": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.96,
+        "c": 0.003,
+        "h": 260
+      },
+      "accent": {
+        "l": 0.21,
+        "c": 0.007,
+        "h": 260
+      },
+      "loudness": 2,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical",
+        "warm-local",
+        "expressive-portfolio",
+        "bold-game",
+        "editorial",
+        "commerce-trust",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.007
+    },
+    "geist-porcelain": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.16,
+        "c": 0.006,
+        "h": 260
+      },
+      "accent": {
+        "l": 0.95,
+        "c": 0.004,
+        "h": 250
+      },
+      "loudness": 2,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical",
+        "warm-local",
+        "expressive-portfolio",
+        "bold-game",
+        "editorial",
+        "commerce-trust",
+        "playful-consumer"
+      ],
+      "richnessChroma": 0.006
+    }
+  },
+  "richnessDefinition": "A palette is DULL for a character when max(primary chroma, accent chroma) is below richness.chromaFloor (neutral monochrome exempt). Serious characters live between floor and cap: rich, never loud, never grey.",
+  "richCombinations": [
+    {
+      "id": "ink-brass",
+      "label": "Deep ink + brass, cobalt counterpoint",
+      "characters": [
+        "calm-professional",
+        "editorial",
+        "commerce-trust",
+        "warm-local"
+      ],
+      "bgHueOffset": -10,
+      "bgChromaLight": 0.008,
+      "bgChromaDark": 0.016,
+      "accentHueOffset": 180,
+      "accentChromaScale": 0.9,
+      "notes": "Dashboard/editorial richness inside caps: brass primary, ink neutrals, one cool counter-accent."
+    },
+    {
+      "id": "deep-green-brass",
+      "label": "Deep green + brass",
+      "characters": [
+        "calm-professional",
+        "warm-local",
+        "editorial",
+        "commerce-trust",
+        "clean-clinical"
+      ],
+      "bgHueOffset": 0,
+      "bgChromaLight": 0.01,
+      "bgChromaDark": 0.02,
+      "accentHueOffset": -85,
+      "accentChromaScale": 0.95,
+      "notes": "Green primary, brass accent; calm but unmistakably coloured."
+    },
+    {
+      "id": "ivory-ink-cobalt",
+      "label": "Ivory + ink + cobalt",
+      "characters": [
+        "calm-professional",
+        "editorial",
+        "commerce-trust",
+        "clean-clinical"
+      ],
+      "bgHueOffset": -160,
+      "bgChromaLight": 0.006,
+      "bgChromaDark": 0.012,
+      "accentHueOffset": 40,
+      "accentChromaScale": 0.85,
+      "notes": "Warm ivory canvas against a cobalt/azure primary; ink text."
+    },
+    {
+      "id": "charcoal-lime",
+      "label": "Charcoal + lime signal",
+      "characters": [
+        "bold-game",
+        "playful-consumer",
+        "expressive-portfolio",
+        "calm-professional"
+      ],
+      "bgHueOffset": 120,
+      "bgChromaLight": 0.006,
+      "bgChromaDark": 0.01,
+      "accentHueOffset": -90,
+      "accentChromaScale": 1.0,
+      "notes": "Lime primary on charcoal neutrals; serious use stays under the chroma cap."
+    },
+    {
+      "id": "plum-cream",
+      "label": "Plum + cream + gold",
+      "characters": [
+        "expressive-portfolio",
+        "playful-consumer",
+        "warm-local"
+      ],
+      "bgHueOffset": 60,
+      "bgChromaLight": 0.014,
+      "bgChromaDark": 0.018,
+      "accentHueOffset": 60,
+      "accentChromaScale": 0.9,
+      "notes": "Plum primary, cream canvas, gold accent. Never for serious characters (avoid bands)."
+    },
+    {
+      "id": "black-neon-red",
+      "label": "Black/grey + neon red",
+      "characters": [
+        "bold-game",
+        "playful-consumer",
+        "expressive-portfolio"
+      ],
+      "bgHueOffset": 0,
+      "bgChromaLight": 0.004,
+      "bgChromaDark": 0.006,
+      "accentHueOffset": 160,
+      "accentChromaScale": 1.1,
+      "notes": "Near-neutral field, neon-red primary, cyan counterpoint. Bold characters only."
+    },
+    {
+      "id": "slate-cyan-signal",
+      "label": "Slate + cyan signal",
+      "characters": [
+        "calm-professional",
+        "clean-clinical",
+        "commerce-trust"
+      ],
+      "bgHueOffset": 20,
+      "bgChromaLight": 0.008,
+      "bgChromaDark": 0.014,
+      "accentHueOffset": 55,
+      "accentChromaScale": 0.9,
+      "notes": "Slate neutrals, cyan/azure primary, emerald-leaning accent."
+    },
+    {
+      "id": "forest-cream-clay",
+      "label": "Forest + cream + clay",
+      "characters": [
+        "warm-local",
+        "editorial",
+        "commerce-trust",
+        "clean-clinical"
+      ],
+      "bgHueOffset": -60,
+      "bgChromaLight": 0.014,
+      "bgChromaDark": 0.018,
+      "accentHueOffset": -120,
+      "accentChromaScale": 0.95,
+      "notes": "Forest primary, cream canvas, clay accent."
+    },
+    {
+      "id": "terracotta-olive",
+      "label": "Terracotta + olive",
+      "characters": [
+        "warm-local",
+        "commerce-trust",
+        "editorial"
+      ],
+      "bgHueOffset": 20,
+      "bgChromaLight": 0.014,
+      "bgChromaDark": 0.016,
+      "accentHueOffset": 75,
+      "accentChromaScale": 0.9,
+      "notes": "Warm earth primary, olive accent."
+    },
+    {
+      "id": "midnight-champagne",
+      "label": "Midnight + champagne",
+      "characters": [
+        "calm-professional",
+        "editorial",
+        "bold-game",
+        "expressive-portfolio"
+      ],
+      "bgHueOffset": 170,
+      "bgChromaLight": 0.008,
+      "bgChromaDark": 0.018,
+      "accentHueOffset": -20,
+      "accentChromaScale": 0.85,
+      "notes": "Champagne/gold primary over midnight-tinted neutrals."
+    }
+  ]
+}

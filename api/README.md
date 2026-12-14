@@ -2,7 +2,10 @@
 
 A tiny **Node-stdlib-only** HTTP API (zero dependencies) that serves the
 Frontend UI Harness kit — blueprint routing, components, tokens, brief
-rolls, brand extraction, and markup verification — to clients like
+rolls, brand extraction, markup verification, the v20 component catalogue
+(`GET /v1/catalogue`), business themes + font pairings + palette characters (`GET /v1/themes`),
+and deterministic brief validation (`POST /v1/brief/validate`, mirroring
+the canonical kit validator `scripts/enhance-brief.mjs validate`) — to clients like
 LocalCraft. It lives in the `api/` folder of the Frontend UI Harness kit
 repo; run from a kit checkout, `KIT_DIR` defaults to the parent directory
 (the kit root) when unset.
@@ -102,6 +105,10 @@ in [`RUNBOOK.md`](RUNBOOK.md). Endpoint reference: [`API.md`](API.md).
   axe needs a browser DOM; this service has none. Incomplete is reported
   explicitly and **never counts as pass**.
 - **`POST /v1/screenshot` returns `501 {code:"phase2"}`.** Not built yet.
+- **Missing catalogue/registries degrade, never crash.** If the mounted kit
+  lacks `core/components-library/catalogue.json` (or the theme/pairing
+  registries), the affected endpoints return structured `503`
+  (`catalogue_unavailable` / `themes_unavailable`); everything else serves.
 - **Raster logos unsupported in `POST /v1/brand/extract`.** SVG logos work;
   PNG/JPG/etc. return a plain error (raster extraction needs Chromium,
   phase 2).

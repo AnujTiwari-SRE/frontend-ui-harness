@@ -5,6 +5,18 @@
 // v18: hard a11y gate (vendored axe, WCAG A/AA fail), token-pair contrast matrix,
 // quality gates (dead anchors + example.com canonical hard-fail; voids /
 // placeholder media / unmarked proof stats warn), design-lint metrics (warn).
+// v20: 390px horizontal overflow, clipped heading/button text
+// (scrollWidth > clientWidth) and CLS (PerformanceObserver layout-shift sum,
+// fail > 0.1) were already gated above (v7 craft audits); v20 adds a warn-only
+// h1/h2 single-word-last-line (orphan) heuristic and records catalogue
+// component ids from design-brief.json component_plan into the sameness
+// signature (advisory, like the rest of sameness).
+// v20 palette character gates (core/palette-characters.json): measured
+// primary hue/chroma vs the brief character's caps (loud-for-serious
+// hard-fails), accent-area budget (visible primary/accent-brand
+// background area vs viewport, warn over budget, fail over 2x), and
+// chart --chart-1..5 pairwise OKLab distinction. All guarded: a
+// missing brief/registry degrades to accent-budget + chart only.
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join, basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,7 +40,7 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [] }
 let failures = 0
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
 // last 3 builds in memory/generation-history.json (preservation mode bypasses).
@@ -113,6 +125,41 @@ try {
 } catch (e) {
   report.a11y.push({ scope: 'token-contrast', status: 'error', detail: String(e).slice(0, 160) })
   console.log('WARN a11y token-contrast error: ' + String(e).slice(0, 160))
+}
+// v20 palette character context: brief character (string or
+// {class, accentAreaBudgetPct, chromaCap, allowLoud}) + registry caps.
+let characterCtx = null
+try {
+  const brief = existsSync('design-brief.json') ? JSON.parse(readFileSync('design-brief.json', 'utf8')) : null
+  const rawChar = brief && (brief.character ?? brief.palette_character)
+  const classId = typeof rawChar === 'string' ? rawChar : rawChar && (rawChar.class || rawChar.id)
+  const regPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'core', 'palette-characters.json')
+  const registry = existsSync(regPath) ? JSON.parse(readFileSync(regPath, 'utf8')) : null
+  const ch = classId && registry ? (registry.characters || []).find((c) => c.id === classId) : null
+  characterCtx = {
+    class: classId || null,
+    serious: ch ? ch.serious === true : false,
+    chromaCap: (rawChar && rawChar.chromaCap) || (ch && ch.chromaCap) || null,
+    avoidBands: ch ? ch.hueBands.avoid : [],
+    accentAreaBudgetPct: (rawChar && rawChar.accentAreaBudgetPct) || (ch && ch.accentAreaBudgetPct) || 8,
+    richnessFloor: (rawChar && rawChar.richnessFloor) || (ch && ch.richness && ch.richness.chromaFloor) || null,
+    allowLoud: brief?.allow_loud === true || (rawChar && rawChar.allowLoud === true),
+  }
+} catch (e) {
+  characterCtx = { class: null, serious: false, chromaCap: null, avoidBands: [], accentAreaBudgetPct: 8, allowLoud: false, error: String(e).slice(0, 120) }
+}
+// sRGB (0-255) -> OKLCH, self-contained (Ottosson matrices) so the
+// palette gates never depend on scripts/lib being present.
+const rgbToOklch = (r, g, b) => {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+  const R = lin(r), G = lin(g), B = lin(b)
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
+  const s2 = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
+  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s2
+  const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s2
+  const Bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s2
+  return { l: L, c: Math.hypot(A, Bb), h: ((Math.atan2(Bb, A) * 180) / Math.PI + 360) % 360, lab: [L, A, Bb] }
 }
 const browser = await chromium.launch()
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
@@ -217,10 +264,38 @@ for (const route of routes) {
           document.querySelectorAll('input, textarea, select').forEach((el) => { if (!vis(el)) return; const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 16) fonts.push(desc(el) + ' ' + fs + 'px') })
           if (fonts.length) issues.push('mobile input font-size < 16px (iOS focus-zoom): ' + fonts.slice(0, 5).join('; '))
         }
-        return { issues: issues.slice(0, 12), tap, fonts }
+        // v20 orphan heuristic (warn-only): greedy word-wrap simulation with
+        // canvas-measured word widths; a multi-line h1/h2 whose last line is
+        // a single word reads as an orphan. text-wrap: balance (tokens.css)
+        // usually prevents it — this catches headings that opt out / overflow.
+        const orphans = []
+        try {
+          const cv = document.createElement('canvas'); const cx = cv.getContext('2d')
+          document.querySelectorAll('h1, h2').forEach((el) => {
+            if (!vis(el)) return
+            const words = (el.innerText || '').trim().split(/\s+/).filter(Boolean)
+            if (words.length < 4) return
+            const cs = getComputedStyle(el)
+            const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25
+            if (Math.round(el.scrollHeight / lh) < 2) return
+            cx.font = cs.font
+            const spaceW = cx.measureText(' ').width
+            const maxW = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
+            if (maxW <= 0) return
+            let lines = 1, lineW = 0, lastLineWords = 0
+            for (const w of words) {
+              const ww = cx.measureText(w).width
+              if (lineW > 0 && lineW + spaceW + ww > maxW) { lines++; lineW = ww; lastLineWords = 1 }
+              else { lineW = lineW > 0 ? lineW + spaceW + ww : ww; lastLineWords++ }
+            }
+            if (lines >= 2 && lastLineWords === 1) orphans.push(desc(el) + ' last line is the single word "' + words[words.length - 1] + '"')
+          })
+        } catch {}
+        return { issues: issues.slice(0, 12), tap, fonts, orphans: orphans.slice(0, 8) }
       }, vname === 'mobile')
       if (craft.tap) report.tapTargets.push({ route, viewport: vname, theme, undersized: craft.tap })
       if (craft.fonts) report.mobileInputFontSize.push({ route, viewport: vname, theme, undersized: craft.fonts })
+      if (craft.orphans && craft.orphans.length) { report.orphans.push({ route, viewport: vname, theme, warnings: craft.orphans }); craft.orphans.forEach((w) => console.log('WARN ' + route + ' [' + vname + '/' + theme + '] orphan heading: ' + w + ' — rebalance with text-wrap: balance / a shorter heading (v20 heuristic, advisory)')) }
       checks.push(...craft.issues)
       const clsLoad = await page.evaluate(() => window.__cls || 0)
       report.cls.push({ route, viewport: vname, theme, cls: Math.round(clsLoad * 1000) / 1000 })
@@ -332,6 +407,22 @@ for (const route of routes) {
           if (sw.some((w) => w.startsWith('sameness layout'))) { dstate.samenessStrikes.layout = (Number(dstate.samenessStrikes.layout) || 0) + 1; struck = true }
           let brief = null
           try { if (existsSync('design-brief.json')) brief = JSON.parse(readFileSync('design-brief.json', 'utf8')) } catch {}
+          // v20: catalogue component ids from the brief's component_plan join
+          // the sameness signature. Entries may be id strings or objects
+          // ({id|component|catalogue_id|catalogueId, family?}); order is kept
+          // (page sequence is part of the identity). Advisory like sameness:
+          // a repeat warns, never fails, and adds no strike axis.
+          let componentPlan = []
+          try {
+            const rawPlan = brief && (brief.component_plan || brief.componentPlan || brief.components)
+            if (Array.isArray(rawPlan)) componentPlan = rawPlan.map((x) => typeof x === 'string' ? x : (x && (x.id || x.component || x.catalogue_id || x.catalogueId)) || null).filter(Boolean)
+          } catch {}
+          const componentPlanSignature = componentPlan.length ? componentPlan.join(' > ') : null
+          if (componentPlanSignature) {
+            const hit = recentBuilds.find((b) => b.componentPlanSignature === componentPlanSignature)
+            report.sameness.push({ route, componentPlan, componentPlanSignature, repeatOf: hit ? (hit.project || hit.date || 'unknown') : null })
+            if (hit) console.log('WARN ' + route + ' sameness component-plan: catalogue component sequence "' + componentPlanSignature + '" matches recent build "' + (hit.project || hit.date || 'unknown') + '" inside the diversity window (' + winN + ') — re-roll a section variant (diversity gate)')
+          }
           const entry = {
             project: (brief && brief.project) || basename(process.cwd()), date: new Date().toISOString().slice(0, 10),
             layoutArchetype: (brief && brief.layoutArchetype) || null, palette: (brief && brief.palette) || null,
@@ -339,6 +430,8 @@ for (const route of routes) {
             motionTier: brief && brief.motionTier !== undefined ? brief.motionTier : null,
             source: 'verify-measured', route,
             primaryHue: ident.primaryHue, primaryHueBucket: myBucket, hues: ident.hues, layoutSignature: ident.layoutSignature,
+            componentPlan, componentPlanSignature,
+            samenessSignature: ident.layoutSignature + (componentPlanSignature ? ' :: plan: ' + componentPlanSignature : ''),
             measuredAt: new Date().toISOString(),
           }
           ghist.builds = ghist.builds || []
@@ -612,6 +705,109 @@ for (const route of routes) {
         q.placeholderMedia.forEach((v) => console.log('WARN ' + route + ' [' + vname + '] quality placeholder media (icon-well): ' + v + ' — use real media, a product miniature, or drop the box'))
         q.proofStats.forEach((v) => console.log('WARN ' + route + ' [' + vname + '] quality unmarked proof stat: "' + v + '" — ground it in the brief facts ledger or mark data-assumed'))
         q.designWarnings.forEach((w) => console.log('WARN ' + route + ' [' + vname + '] ' + w))
+      }
+      // v20 palette character + accent-area + chart distinction gates
+      // (light theme, both viewports). Approximation, documented: accent
+      // area sums the bounding boxes of visible elements whose computed
+      // background exactly matches the resolved --primary/--accent-brand
+      // colour, clipped to the viewport, counting only the outermost
+      // matching ancestor (nested matches would double-count), divided
+      // by viewport area. It measures first-screen accent share, not
+      // painted pixels: gradients/images/translucency are not counted.
+      if (theme === 'light') {
+        try {
+          const measured = await page.evaluate(() => {
+            const cv = document.createElement('canvas'); cv.width = cv.height = 1
+            const cx = cv.getContext('2d', { willReadFrequently: true })
+            const toRgb = (color) => {
+              if (!color || color === 'transparent' || color === 'rgba(0, 0, 0, 0)') return null
+              cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = color; cx.fillRect(0, 0, 1, 1)
+              const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]
+            }
+            const probe = document.createElement('div')
+            probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:4px;height:4px'
+            document.body.appendChild(probe)
+            const resolveVar = (name) => {
+              probe.style.backgroundColor = 'var(' + name + ')'
+              return toRgb(getComputedStyle(probe).backgroundColor)
+            }
+            const primary = resolveVar('--primary')
+            const accentBrand = resolveVar('--accent-brand')
+            const chart = [1, 2, 3, 4, 5].map((i) => resolveVar('--chart-' + i))
+            probe.remove()
+            const same = (a, b) => a && b && Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2 && Math.abs(a[2] - b[2]) <= 2
+            let accentPx = 0
+            const vw = window.innerWidth, vh = window.innerHeight
+            document.querySelectorAll('body *').forEach((el) => {
+              const cs = getComputedStyle(el)
+              if (cs.display === 'none' || cs.visibility === 'hidden') return
+              const bg = toRgb(cs.backgroundColor)
+              if (!bg || (!same(bg, primary) && !same(bg, accentBrand))) return
+              // outermost match only: skip if an ancestor also matches
+              let anc = el.parentElement, nested = false
+              while (anc && anc !== document.body) {
+                const abg = toRgb(getComputedStyle(anc).backgroundColor)
+                if (same(abg, primary) || same(abg, accentBrand)) { nested = true; break }
+                anc = anc.parentElement
+              }
+              if (nested) return
+              const r = el.getBoundingClientRect()
+              const w = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0))
+              const h = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0))
+              accentPx += w * h
+            })
+            return { primary, accentBrand, chart, accentAreaPct: Math.round((accentPx / (vw * vh)) * 1000) / 10 }
+          })
+          const budget = characterCtx.accentAreaBudgetPct
+          report.accentArea.push({ route, viewport: vname, theme, accentAreaPct: measured.accentAreaPct, budgetPct: budget, character: characterCtx.class })
+          if (measured.accentAreaPct > budget * 2) checks.push('accent-area ' + measured.accentAreaPct + '% of viewport > 2x the ' + budget + '% budget' + (characterCtx.class ? ' for ' + characterCtx.class : '') + ' — primary/accent is flooding the screen (90/8/2 budget); shrink accent fields to CTA/active/focus')
+          else if (measured.accentAreaPct > budget) console.log('WARN ' + route + ' [' + vname + '] accent-area ' + measured.accentAreaPct + '% of viewport over the ' + budget + '% budget' + (characterCtx.class ? ' for ' + characterCtx.class : '') + ' (accent budget, advisory)')
+          // Long-name safety (v20 addon): headings carrying long
+          // business names must wrap, never clip, at any viewport.
+          try {
+            const longHeads = await page.evaluate(() => [...document.querySelectorAll('h1, h2')]
+              .filter((el) => (el.innerText || '').trim().length >= 40)
+              .map((el) => ({ text: (el.innerText || '').trim().slice(0, 80),
+                clipped: el.scrollWidth > el.clientWidth + 2,
+                overflow: document.documentElement.scrollWidth > window.innerWidth })))
+            if (longHeads.length) {
+              report.paletteCharacter.push({ route, viewport: vname, theme, longHeadings: longHeads })
+              longHeads.filter((h) => h.clipped).forEach((h) => checks.push('long-name heading clipped at ' + vname + ': "' + h.text + '" — display type must wrap long business names without overflow/clipping (typography character fit)'))
+            }
+          } catch {}
+          if (measured.primary) {
+            const p = rgbToOklch(...measured.primary)
+            const accentP = measured.accentBrand ? rgbToOklch(...measured.accentBrand) : null
+            const richness = Math.max(p.c, accentP ? accentP.c : 0)
+            const dull = characterCtx.richnessFloor !== null && richness < characterCtx.richnessFloor && p.c >= 0.03
+            if (dull) console.log('WARN ' + route + ' [' + vname + '] palette dull for character ' + characterCtx.class + ': measured richness chroma ' + (Math.round(richness * 1000) / 1000) + ' < floor ' + characterCtx.richnessFloor + ' — richness is required within character, a grey safe default is a defect (advisory; gamut-limited hues may legitimately sit under the floor)')
+            const inAvoid = p.c >= 0.03 && (characterCtx.avoidBands || []).some(([lo, hi]) => p.h >= lo && p.h <= hi)
+            const overCap = characterCtx.chromaCap && p.c > characterCtx.chromaCap.primary + 0.005
+            const loud = !characterCtx.allowLoud && characterCtx.serious && (inAvoid || overCap)
+            report.paletteCharacter.push({ route, viewport: vname, theme, character: characterCtx.class, serious: characterCtx.serious,
+              primary: { hue: Math.round(p.h), chroma: Math.round(p.c * 1000) / 1000, lightness: Math.round(p.l * 1000) / 1000 },
+              chromaCap: characterCtx.chromaCap, inAvoidBand: inAvoid, loud,
+              richnessChroma: Math.round(richness * 1000) / 1000, richnessFloor: characterCtx.richnessFloor, dull })
+            if (loud) checks.push('palette-character: measured primary oklch hue ' + Math.round(p.h) + ' chroma ' + (Math.round(p.c * 1000) / 1000) + ' is loud for serious character ' + characterCtx.class + ' (cap ' + (characterCtx.chromaCap && characterCtx.chromaCap.primary) + ', avoid bands ' + JSON.stringify(characterCtx.avoidBands) + ') — re-roll inside the character bands or record an explicit user colour override')
+          }
+          const chartCols = measured.chart.filter(Boolean)
+          if (chartCols.length === 5) {
+            const labs = chartCols.map((rgb) => rgbToOklch(...rgb).lab)
+            let minPair = Infinity, minAdjacent = Infinity
+            for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+              const d = Math.hypot(labs[i][0] - labs[j][0], labs[i][1] - labs[j][1], labs[i][2] - labs[j][2])
+              minPair = Math.min(minPair, d)
+              if (j === i + 1) minAdjacent = Math.min(minAdjacent, d)
+            }
+            report.chartDistinction.push({ route, viewport: vname, theme, minPairwiseOklab: Math.round(minPair * 1000) / 1000, minAdjacentOklab: Math.round(minAdjacent * 1000) / 1000 })
+            if (minPair < 0.08) checks.push('chart distinction: --chart-1..5 minimum pairwise OKLab distance ' + (Math.round(minPair * 1000) / 1000) + ' < 0.08 — categories are indistinguishable; separate by lightness steps (check-palettes gates the derivation)')
+          } else {
+            report.chartDistinction.push({ route, viewport: vname, theme, status: 'missing_chart_tokens', resolved: chartCols.length })
+          }
+        } catch (e) {
+          report.paletteCharacter.push({ route, viewport: vname, theme, status: 'error', error: String(e).slice(0, 140) })
+          console.log('WARN ' + route + ' [' + vname + '] palette-character gate error: ' + String(e).slice(0, 140))
+        }
       }
       // Final CLS read after the interactive theme-toggle test, so toggle-induced shift counts too
       const clsFinal = await page.evaluate(() => window.__cls || 0)

@@ -1,0 +1,78 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 4,
+      "assumed_used": [
+        {
+          "token": "128",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "6",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "4",
+          "field": "sections[2].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "devtools-saas",
+    "typography_pairing": "archivo-plex",
+    "palette_family": "azure",
+    "palette_character": {
+      "class": null,
+      "fit": "pass",
+      "accent_budget_pct": 8,
+      "loud": false
+    },
+    "palette_rationale": null,
+    "typography_rationale": null,
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.964,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.143,
+      "pass": true
+    },
+    "archetype": "L8",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 7,
+        "previous": 9,
+        "ratio": 0.143,
+        "jaccard": 0.067
+      }
+    },
+    "catalogue": {
+      "planned": 7,
+      "valid": 7,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/dashboard//brief.json"
+}

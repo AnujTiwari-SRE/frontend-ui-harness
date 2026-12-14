@@ -28,11 +28,11 @@ export function LampEffect({
     <div ref={ref} className={cn("relative overflow-hidden bg-background text-foreground", className)}>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center transition-opacity duration-700"
+        className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center transition-opacity duration-700 motion-reduce:transition-none"
         style={{ opacity: on ? intensity : 0 }}
       >
         <div
-          className="h-64 w-[36rem] max-w-none transition-transform duration-700"
+          className="h-64 w-[36rem] max-w-none transition-transform duration-700 motion-reduce:transition-none"
           style={{
             transform: on ? "scaleX(1)" : "scaleX(0.55)",
             background:
@@ -43,7 +43,7 @@ export function LampEffect({
         <div className="h-16 w-96 rounded-full blur-3xl" style={{ background: "color-mix(in oklch, var(--primary) 30%, transparent)" }} />
       </div>
       <div
-        className="relative pt-56 transition-transform duration-700"
+        className="relative pt-56 transition-transform duration-700 motion-reduce:transition-none"
         style={{ transform: on ? "translateY(0)" : "translateY(1rem)", opacity: on ? 1 : 0 }}
       >
         {children}

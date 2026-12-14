@@ -24,7 +24,7 @@ An accessible deployment-region select: proper listbox semantics, latency figure
 3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 46 primitives and 17 Golden components (AppShell, LandingPage, DataTable, FormDialog, StateViews, CommandPalette, …), plus a 34-file auto-routing **blueprint library** (`core/blueprints/` — a ROUTER, the visual-craft Baseline 00, and page/component blueprints 01–32) that the architect, builder and verify skills execute by default.
 4. **Verification Layer** — `scripts/lint-ui.sh` (raw palette/hex/inline-svg/placeholder/empty-catch, raw-`<select>` ban, SEO head rules + typecheck), Claude Code `PostToolUse` hook (`configs/claude-settings.json`), Playwright MCP (`configs/mcp.json`), and `verification/verify.mjs` (console/page errors, HTTP >= 400, overflow, a11y, contrast, CLS, tap targets, dark-ladder + heading-hierarchy craft gates, rendered SEO head gates, screenshots at 1440x900 + 390x844, light + dark).
 
-**HTTP API:** `api/` wraps the kit (blueprint routing, components, tokens, brief rolls, brand extraction, verify) as a zero-dependency Node `/v1` service for private-network hosting — see [`api/README.md`](api/README.md) and [`api/RUNBOOK.md`](api/RUNBOOK.md).
+**HTTP API:** `api/` wraps the kit (blueprint routing, components, catalogue, themes, tokens, brief rolls + validation, brand extraction, verify) as a zero-dependency Node `/v1` service for private-network hosting — see [`api/README.md`](api/README.md) and [`api/RUNBOOK.md`](api/RUNBOOK.md).
 
 ## Stacks
 - **Complete runnable starters:** `01-html-css-js` (zero build), `02-react-vite-tailwind-shadcn` (the reference baseline), `03-nextjs` (App Router, Server/Client boundaries, hydration-safe theme), `11-tanstack-start` (file-based routing, SSR-ready)
@@ -75,6 +75,98 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Enforced, not advised:** lint-ui gained `seo-*` rules for static `index.html` projects, and verify.mjs gained rendered `seo` gates (title, description, canonical, OG, h1 count, `<main>` landmark) on every route — framework metadata (Next, TanStack) is covered by the rendered gates.
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
+
+## v20 additions — component catalogue, enhance-brief, business themes, palette character
+The library becomes a machine-readable catalogue, the brief becomes a
+validated contract, and local-business builds get first-class themes.
+References 15 → 18; CI asserts 18 and runs the catalogue, brief,
+palette and API gates.
+
+- **Component catalogue (421 components / 26 families):**
+  `core/components-library/catalogue.json` (+ human `catalogue.md`)
+  indexes every library item — shadcn (13), v0 (8), Bolt (9),
+  Aceternity (50), Magic UI (41), Skiper (69), 21st (62), Vengeance
+  (89), sections (32), templates (6), vanilla twins (30), adapters
+  (12) — with family, path, frameworks, source, licence, attribution
+  and route per component (adapted 102 / clean-room 131 / remix 97 /
+  original 73 / distilled-archetype 18; see `THIRD-PARTY-NOTICES.md`).
+  `scripts/build-catalogue.mjs [--check]` regenerates/asserts the
+  index deterministically; `scripts/check-catalogue.mjs` quality-gates
+  it (tokens, focus, reduced-motion, layout-transition rules; PASS
+  with 0 baselined warnings). The React starter ships the React suites
+  synced at `src/components/library/` with its own `catalogue.json`
+  copy (vanilla twins, framework adapters and shadcn gap-fills stay in
+  core — documented in that folder's README); the Next.js and TanStack
+  starters never carried the library and still don't.
+- **enhance-brief (the eighth skill):** after Stage 0.5 prompt repair,
+  the agent authors a machine-readable brief (facts ledger, business
+  theme, catalogue component plan by id, palette roles, typography
+  pairing, diversity baton) and `scripts/enhance-brief.mjs validate
+  --strict` audits it deterministically — invented facts, anti-slop
+  copy, unknown catalogue ids and same-as-last-build repeats fail
+  closed; `--repair` fixes only the closed list (drop unknown ids,
+  correct family, recompute audit) and never rewrites facts or copy.
+  Pattern adapted from Google's enhance-prompt (Apache-2.0); no Stitch
+  MCP, account or external service. 17 validator tests in CI,
+  including invocation through a symlinked path.
+- **Business themes + font registry:** 12 themes in
+  `core/business-themes.json` (salon, tea-cafe, florist,
+  repair-service, restaurant, clothing-retail, clinic, gym, bakery,
+  law-firm, real-estate, devtools-saas) wired into
+  `roll-brief.mjs --business <id>`; 21 pairings in
+  `core/font-pairings.json` drawn inside the rolled voice. Without
+  `--business` the v18 roll is unchanged.
+- **Palette character + rich bespoke colour:** colour character is
+  classified before colour rolls — `core/palette-characters.json`
+  (8 classes: calm-professional, clean-clinical, warm-local,
+  expressive-portfolio, bold-game, editorial, commerce-trust,
+  playful-consumer) with hue bands, chroma caps, richness floors and
+  accent-area budgets (3–20%). Palette and typography are AI-decided
+  in a rich colour space: registries and the 20 curated palettes are
+  seeds, bespoke seed-hue generation (incl. rich combinations —
+  ink+brass, deep-green+brass, plum+cream, charcoal+lime, …) is
+  first-class; guardrails only (AA role pairs, caps + budget,
+  semantic status distinction, dark/light, anti-repetition, explicit
+  user colour / `allow_loud` override). Serious classes reject loud
+  avoid-band palettes in the brief validator (a pink dashboard brief
+  fails before code); a dull all-grey default is equally a defect
+  (richness floor). `roll-brief.mjs --character <id>` (else inferred
+  from `--business`/`--surface`); `check-palettes.mjs` gates 432
+  theme blocks (curated + bespoke + per-character sweeps + rich
+  combinations + core tokens) incl. status text-on-subtle AA and
+  chart distinction under deuteranopia/protanopia simulation
+  (adjacent categories hard-fail below 0.05 OKLab; non-adjacent
+  pairs warn — direct labels required). Core/starter status tokens
+  are derivation-solved and `--chart-1..5` are lightness-stepped
+  categorical tokens. When a character is stated the brief carries
+  the proof manifest (`palette_rationale` + `typography_rationale`,
+  audited into `brief_audit` with `palette_character` +
+  `diversity_distance`; missing rationale fails `--strict`).
+  Reference: `core/references/palette-character-and-accent-budget.md`
+  (the 18th).
+- **API 0.2.0:** `GET /v1/catalogue` (+ filters), `GET
+  /v1/catalogue/{id}`, `GET /v1/themes` (business themes + font
+  pairings + palette-character summary), `POST /v1/brief/validate`
+  (character/palette_rationale accepted; serious avoid-band
+  rejection mirrored)
+  join the existing `/v1` surface (Bearer auth, hash-only keys); the
+  API validator and the CLI validator agree on pass/reject verdicts.
+  See `api/API.md`.
+- **Acceptance fixtures:** `examples/catalogue-fixtures/` carries 16
+  brief/audit pairs — the 8 catalogue fixtures (salon, tea, flower,
+  repair, restaurant, clothing, saas, dashboard; no shared palette or
+  pairing, max 29% component overlap) plus 8 palette-character
+  fixtures (`character-dashboard`, `character-portfolio`,
+  `character-ecommerce`, `character-clinic`, `character-game`,
+  `character-blog`, `character-gym`, `character-hotel` — calm-but-rich
+  dashboard, vivid-by-character portfolio/game, long-name clinic).
+  All strict-pass. Rendered sites/screenshots stay out of the kit.
+- **Scaffolder/installers** ship the new scripts plus the registries
+  at the validator's default paths (`core/business-themes.json`,
+  `core/font-pairings.json`, `core/palette-characters.json`,
+  `core/components-library/catalogue.json` in the target project);
+  skills copy wholesale (enhance-brief included), 18 references. PowerShell twins mirrored (untested — no
+  pwsh in the build VM).
 
 ## v18 additions — bad prompts repaired, craft measured, five features
 Three workstreams, one honest summary: the kit now repairs the brief (not just the skin), measures craft instead of asserting it, and ships the feature scripts the pipeline always implied. References 12 → 15; CI asserts 15 and runs the palette gate.

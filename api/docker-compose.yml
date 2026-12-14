@@ -9,7 +9,7 @@
 services:
   harness-api:
     build: .
-    # Tag images per release so rollback is a tag swap, e.g. harness-api:0.1.1.
+    # Tag images per release so rollback is a tag swap, e.g. harness-api:0.2.0.
     image: harness-api:latest
     container_name: harness-api
     restart: unless-stopped

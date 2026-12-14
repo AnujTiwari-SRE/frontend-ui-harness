@@ -21,5 +21,9 @@ lint:
       done
     - bash scripts/lint-ui.sh core
     - diff -r core/blueprints skills/ui-builder/blueprints
-    - test "$(ls core/references/*.md | wc -l)" -eq 15
+    - test "$(ls core/references/*.md | wc -l)" -eq 18
     - node scripts/check-palettes.mjs
+    - node scripts/build-catalogue.mjs --check
+    - node scripts/check-catalogue.mjs
+    - node --test scripts/enhance-brief.test.mjs
+    - cd api && node --test test/*.test.mjs

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bento grid — Vanilla</title>
+<!--
+  bento.html — vanilla twin for the "bento" family (Frontend UI Harness v20).
+  Asymmetric bento: one wide cell, two standard, one tall on desktop; single column at 390px.
+  Self-contained fragment + style. Token names mirror core/tokens.css;
+  sample copy is marked data-assumed — replace before launch.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --success:oklch(0.52 0.14 155); --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.5rem,3vw,2.125rem);letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  a{color:var(--primary)} .btn{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9} .btn-ghost{background:var(--card);color:var(--foreground);border-color:var(--border)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm)}
+  .grid{display:grid;gap:1rem} @media(min-width:640px){.grid-2{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:repeat(3,1fr)}}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  .bento{display:grid;gap:1rem} @media(min-width:768px){.bento{grid-template-columns:repeat(3,1fr)}.wide{grid-column:span 2}.tall{grid-row:span 2}} .cell{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.5rem;box-shadow:var(--shadow-sm)} .cell p{color:var(--muted-foreground);font-size:.875rem} .big{font-size:2rem;font-weight:700;letter-spacing:-.02em}
+</style>
+</head>
+<body>
+<section class="wrap" data-assumed="bento"><h1>Everything in one place</h1><p class="lede">A bento layout for mixed-size proof. <span class="badge">Sample content</span></p><div class="bento"><article class="cell wide"><h2>Main capability</h2><p>The headline feature gets the wide cell, with room for a real screenshot or chart in production.</p></article><article class="cell"><p class="big">24h</p><p>Typical response time</p></article><article class="cell"><h2>Support</h2><p>Real people, named contacts.</p></article><article class="cell tall"><h2>Coverage</h2><p>Where we work, listed plainly so nobody wastes a call.</p></article><article class="cell"><h2>Reports</h2><p>Written summary after every job.</p></article></div></section>
+
+</body>
+</html>

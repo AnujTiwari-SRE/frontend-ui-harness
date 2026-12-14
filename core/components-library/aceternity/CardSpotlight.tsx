@@ -13,7 +13,7 @@ export function CardSpotlight({
   const ref = React.useRef<HTMLDivElement>(null)
   const [pos, setPos] = React.useState({ x: 50, y: 50, on: false })
   const onMove = (event: React.PointerEvent) => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return
+    if (!(window.matchMedia("(hover: hover) and (pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return
     const rect = ref.current?.getBoundingClientRect()
     if (!rect) return
     setPos({ x: event.clientX - rect.left, y: event.clientY - rect.top, on: true })
@@ -28,7 +28,7 @@ export function CardSpotlight({
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none"
         style={{
           opacity: pos.on ? 1 : 0,
           background: `radial-gradient(circle ${radius}px at var(--spot-x) var(--spot-y), color-mix(in oklch, var(--primary) 14%, transparent), transparent 65%)`,
@@ -36,7 +36,7 @@ export function CardSpotlight({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[var(--radius-card)] border border-primary-border transition-opacity duration-300"
+        className="pointer-events-none absolute inset-0 rounded-[var(--radius-card)] border border-primary-border transition-opacity duration-300 motion-reduce:transition-none"
         style={{
           opacity: pos.on ? 0.7 : 0,
           maskImage: `radial-gradient(circle ${radius}px at var(--spot-x) var(--spot-y), black, transparent 70%)`,

@@ -58,9 +58,23 @@
    fact in design-brief.json assumed[] (facts ledger known/inferred
    alongside). A vague prompt never stops the build and never
    licences invented proof as real. Detail: references/prompt-repair-and-content-packs.md.
+   Then commit it with skills/enhance-brief: author the brief
+   (facts ledger, business theme, catalogue component plan,
+   palette roles, typography pairing, diversity baton) and run
+   scripts/enhance-brief.mjs validate --strict — invented facts,
+   slop copy, unknown catalogue ids and same-as-last-build
+   repeats fail closed before any code (v20).
 1. DESIGNBRIEF (<=22 lines, before any code): ROLL, DON'T REACH
    (v16) — the (archetype, palette, voice) tuple is DRAWN by
-   scripts/roll-brief.mjs --surface <class> (v18 surface pools:
+   scripts/roll-brief.mjs --surface <class> / --business <id>
+   (v20: 12 business themes in core/business-themes.json, 21
+   font pairings in core/font-pairings.json drawn inside the
+   rolled voice; palette CHARACTER classified before colour
+   rolls — core/palette-characters.json (8 classes, chroma caps
+   + richness floors + accent-area budgets; serious classes
+   reject loud avoid-band hues, explicit user colour /
+   allow_loud overrides; reference
+   palette-character-and-accent-budget.md); v18 surface pools:
    workspace/dashboard L8-only, Geist only on devtools, etc.;
    ~50% curated / ~50% bespoke seed-hue, primary contrast-solved
    >=4.55:1, use primary.light/dark verbatim), never hand-picked;
@@ -83,8 +97,12 @@
    neutrals derive from the primary hue — palette lands, never
    leftover starter indigo; scripts/check-palettes.mjs gates
    every palette). The universal scrollbar layer (tokens.css) and
-   the unified library (59 shadcn primitives + v0/Bolt/Aceternity/
-   Magic UI suites + templates, core/components-library) are part
+   the unified library (59 shadcn primitives + the v20 catalogue:
+   421 components / 26 families across shadcn, v0, Bolt,
+   Aceternity, Magic UI, Skiper, 21st, Vengeance, sections,
+   templates, vanilla twins and adapters — machine index
+   core/components-library/catalogue.json, pick ids from it,
+   never invent one) are part
    of the system: reuse, never re-roll. Multi-page sites: one
    site.brief.json governs (scripts/coherence.mjs audits drift).
 3. ASSETS: art-directed generation via
@@ -126,21 +144,30 @@
 - Typecheck: bunx tsc --noEmit (Windows: bun x tsc --noEmit) · Dev: bun run dev · Build: bun run build
 - Browser verify:    node verification/verify.mjs --url http://localhost:5173
 - Palettes:          node scripts/check-palettes.mjs
+- Catalogue:         node scripts/build-catalogue.mjs --check && node scripts/check-catalogue.mjs
+- Brief audit:       node scripts/enhance-brief.mjs validate <brief.json> --strict
 
 ## Pointers (read on demand, not by default)
 - DESIGN.md (type/spacing/layout/anti-slop) · tokens.css (every
   token) · components-manifest.md (imports/props) · prompts/stack-rules.md.
-- skills/ui-architect|ui-builder|ui-verify|ui-hydrate — deep
+- skills/enhance-brief|ui-architect|ui-builder|ui-verify|ui-hydrate — deep
   guidance, on demand only.
-- core/references/ (15) — design-thinking, layout/craft
+- core/references/ (18) — design-thinking, layout/craft
   heuristics, prompt architecture, diversity matrix (L1-L8,
   palettes, voices), motion/hover/parallax, visual assets,
   self-improvement, v0/Geist toolkit, human-craft gate (Stage 5),
   sameness gate (Stages 1 + 5), shadcn-v0-bolt + aceternity-
   magicui kits (v17 library), prompt-repair + content packs
   (Stage 0.5), craft-precision + elevation, brand-extraction +
-  coherence (v18). Installers copy to references/;
+  coherence (v18), enhance-brief + brief audit and industry
+  typography / font pairings and palette character + accent
+  budget (v20). Installers copy to references/;
   core/content-packs/ (5) copy to content-packs/.
+- core/components-library/catalogue.json (421/26 families;
+  per-component source/licence/route) · core/business-themes.json
+  (12) · core/font-pairings.json (21) · core/palette-characters.json
+  (8 classes) — registries the roll,
+  enhance-brief validator and API all read.
 - ~/.ui-harness/memory/ — GLOBAL self-improvement state (taste,
   history, lessons, diversity state) shared by all projects
   (Stages 0 + 6); project memory/ fallback; seeded when absent.

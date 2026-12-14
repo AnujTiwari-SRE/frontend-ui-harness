@@ -1,0 +1,691 @@
+{
+  "componentFamilies": [
+    "hero",
+    "nav",
+    "marquee",
+    "stats",
+    "features",
+    "bento",
+    "services",
+    "menu",
+    "product",
+    "gallery",
+    "before-after",
+    "testimonials",
+    "logos",
+    "pricing",
+    "booking",
+    "FAQ",
+    "CTA",
+    "footer",
+    "sticky",
+    "announcement",
+    "map-hours",
+    "team",
+    "timeline",
+    "comparison",
+    "offer",
+    "animation-transition"
+  ],
+  "description": "Business theme registry. A theme is a fit constraint, not a fixed design: it narrows the roll (scripts/roll-brief.mjs --business <id>) to palette hue families, voices/font pairings, density and component families that answer that industry's dominant visitor anxiety, and the tuple is still rolled inside that fit. Reasoning distilled in core/references/industry-typography-and-wordmark.md; palettes still come from the matrix roll (curated presets or bespoke seed-hue, contrast-solved), never from an external dataset. hueFamilies/avoid use the 12 hue buckets of roll-brief.mjs (red orange amber chartreuse green emerald cyan azure blue violet magenta rose) plus neutral for monochrome primaries. lightLean: light | dark | either. componentFamilies values come from the componentFamilies vocabulary below.",
+  "themes": [
+    {
+      "aliases": [
+        "beauty",
+        "hair-salon",
+        "spa",
+        "barber"
+      ],
+      "archetypeHints": [
+        "L3",
+        "L1",
+        "L4"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "services",
+        "gallery",
+        "before-after",
+        "team",
+        "pricing",
+        "booking",
+        "testimonials",
+        "map-hours",
+        "sticky",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Confident and sensory but concrete: name the service, the time it takes and the price. No spa-poetry vagueness where a booking decision needs facts.",
+      "density": "airy",
+      "id": "salon",
+      "imageryDirection": "Editorial close crops of finished work and hands at work; skin tones true, backgrounds quiet so the palette carries the mood. Before/after pairs shot from the same angle and light, or not shown at all.",
+      "label": "Salon & Beauty Studio",
+      "paletteDirection": {
+        "avoid": [
+          "cyan",
+          "chartreuse",
+          "violet"
+        ],
+        "hueFamilies": [
+          "rose",
+          "amber",
+          "orange"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "local-business",
+        "commerce"
+      ],
+      "voiceHints": [
+        "Editorial Magazine",
+        "Warm Craft Serif",
+        "Expressive Modern"
+      ]
+    },
+    {
+      "aliases": [
+        "tea",
+        "cafe",
+        "coffee",
+        "tearoom",
+        "chai"
+      ],
+      "archetypeHints": [
+        "L3",
+        "L4",
+        "L1"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "menu",
+        "gallery",
+        "timeline",
+        "map-hours",
+        "offer",
+        "testimonials",
+        "sticky",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Unhurried and specific: origin, steep, strength, what it pairs with. Warmth from detail, not from exclamation marks.",
+      "density": "airy",
+      "id": "tea-cafe",
+      "imageryDirection": "Steam, ceramic, leaf and wood textures in natural window light; the room as a place to sit, not a product grid. Menu items photographed plainly enough to order from.",
+      "label": "Tea Cafe & Tearoom",
+      "paletteDirection": {
+        "avoid": [
+          "violet",
+          "blue",
+          "magenta"
+        ],
+        "hueFamilies": [
+          "green",
+          "emerald",
+          "amber",
+          "chartreuse"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "local-business",
+        "commerce"
+      ],
+      "voiceHints": [
+        "Warm Craft Serif",
+        "Editorial Magazine",
+        "Approachable Consumer"
+      ]
+    },
+    {
+      "aliases": [
+        "flower",
+        "flowers",
+        "floristry",
+        "bouquet"
+      ],
+      "archetypeHints": [
+        "L3",
+        "L1",
+        "L5"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "product",
+        "gallery",
+        "services",
+        "offer",
+        "testimonials",
+        "map-hours",
+        "announcement",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Seasonal and honest about availability: what is in, what is ending, when to order by. Romance in the display line, logistics in plain words below it.",
+      "density": "airy",
+      "id": "florist",
+      "imageryDirection": "Seasonal stems against plain grounds, hands arranging, delivery-ready wraps. Colour comes from the flowers; UI neutrals stay out of the way and never tint the product shots.",
+      "label": "Florist & Flower Studio",
+      "paletteDirection": {
+        "avoid": [
+          "blue",
+          "cyan",
+          "violet"
+        ],
+        "hueFamilies": [
+          "rose",
+          "green",
+          "chartreuse",
+          "magenta"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "commerce",
+        "local-business"
+      ],
+      "voiceHints": [
+        "Editorial Magazine",
+        "Warm Craft Serif"
+      ]
+    },
+    {
+      "aliases": [
+        "repair",
+        "plumber",
+        "electrician",
+        "handyman",
+        "trades",
+        "appliance-repair"
+      ],
+      "archetypeHints": [
+        "L1",
+        "L4",
+        "L3"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "services",
+        "pricing",
+        "before-after",
+        "stats",
+        "testimonials",
+        "booking",
+        "FAQ",
+        "map-hours",
+        "sticky",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Plain, priced and phone-first: what it costs, how fast, what is guaranteed. Every claim a visitor can check before calling.",
+      "density": "balanced",
+      "id": "repair-service",
+      "imageryDirection": "Real technicians, real tools, labelled before/after of actual jobs. No stock handshakes; proof is the fixed thing and the invoice-shaped price list.",
+      "label": "Repair & Home Service",
+      "paletteDirection": {
+        "avoid": [
+          "rose",
+          "magenta",
+          "violet"
+        ],
+        "hueFamilies": [
+          "azure",
+          "cyan",
+          "orange",
+          "neutral"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "local-business",
+        "landing"
+      ],
+      "voiceHints": [
+        "Industrial Technical",
+        "Swiss Precision",
+        "Approachable Consumer"
+      ]
+    },
+    {
+      "aliases": [
+        "dining",
+        "bistro",
+        "eatery",
+        "food"
+      ],
+      "archetypeHints": [
+        "L3",
+        "L1",
+        "L7"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "menu",
+        "gallery",
+        "booking",
+        "map-hours",
+        "testimonials",
+        "offer",
+        "sticky",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Appetite first, information immediately after: menu with prices, hours, booking in one tap. Dish names carry the poetry; allergens and prices stay literal.",
+      "density": "balanced",
+      "id": "restaurant",
+      "imageryDirection": "One atmospheric room shot, then dishes as they actually leave the kitchen. Dark polarity suits evening dining; light suits lunch and bakery-adjacent rooms - polarity is the daypart decision.",
+      "label": "Restaurant & Dining",
+      "paletteDirection": {
+        "avoid": [
+          "cyan",
+          "violet",
+          "magenta"
+        ],
+        "hueFamilies": [
+          "red",
+          "orange",
+          "amber",
+          "emerald"
+        ],
+        "lightLean": "either"
+      },
+      "surfaces": [
+        "local-business",
+        "landing"
+      ],
+      "voiceHints": [
+        "Warm Craft Serif",
+        "Editorial Magazine"
+      ]
+    },
+    {
+      "aliases": [
+        "clothing",
+        "fashion",
+        "apparel",
+        "boutique",
+        "retail"
+      ],
+      "archetypeHints": [
+        "L3",
+        "L5",
+        "L1"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "announcement",
+        "marquee",
+        "product",
+        "gallery",
+        "offer",
+        "testimonials",
+        "FAQ",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Editorial display lines, transactional detail underneath: fabric, fit, sizes left, delivery and returns stated before checkout, not after.",
+      "density": "balanced",
+      "id": "clothing-retail",
+      "imageryDirection": "Garments on bodies and on plain grounds, true colour, size reference visible. Neutrals carry the UI so fabric colour is the loudest thing on the page.",
+      "label": "Clothing Retail & Fashion Store",
+      "paletteDirection": {
+        "avoid": [
+          "chartreuse",
+          "cyan",
+          "violet"
+        ],
+        "hueFamilies": [
+          "neutral",
+          "rose",
+          "amber",
+          "red"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "commerce",
+        "landing"
+      ],
+      "voiceHints": [
+        "Editorial Magazine",
+        "Expressive Modern",
+        "Swiss Precision"
+      ]
+    },
+    {
+      "aliases": [
+        "healthcare",
+        "dental",
+        "doctor",
+        "physio",
+        "medical"
+      ],
+      "archetypeHints": [
+        "L1",
+        "L3",
+        "L4"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "services",
+        "team",
+        "pricing",
+        "booking",
+        "FAQ",
+        "testimonials",
+        "map-hours",
+        "sticky",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Calm and exact: who treats you, what it costs, how long it takes, what happens next. Large body text; nothing important in a footnote.",
+      "density": "airy",
+      "id": "clinic",
+      "imageryDirection": "Calm rooms, named practitioners, equipment shown plainly. No alarm-red decoration, no stock smiles in scrubs; trust comes from faces, credentials and clean space.",
+      "label": "Clinic & Healthcare Practice",
+      "paletteDirection": {
+        "avoid": [
+          "red",
+          "magenta",
+          "violet"
+        ],
+        "hueFamilies": [
+          "cyan",
+          "azure",
+          "emerald",
+          "green"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "local-business",
+        "landing"
+      ],
+      "voiceHints": [
+        "Approachable Consumer",
+        "Swiss Precision"
+      ]
+    },
+    {
+      "aliases": [
+        "fitness",
+        "yoga",
+        "pilates",
+        "training"
+      ],
+      "archetypeHints": [
+        "L2",
+        "L1",
+        "L5"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "stats",
+        "services",
+        "pricing",
+        "team",
+        "gallery",
+        "testimonials",
+        "booking",
+        "offer",
+        "sticky",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Direct and measurable: class times, trial terms, monthly price, cancellation in plain words. Motivation in headlines, contracts in sentences.",
+      "density": "balanced",
+      "id": "gym",
+      "imageryDirection": "Effort, not posing: members mid-set, coaches correcting form, the actual floor. Dark scope with one energetic primary; schedules and prices in tabular numerals.",
+      "label": "Gym & Fitness Studio",
+      "paletteDirection": {
+        "avoid": [
+          "rose",
+          "magenta",
+          "violet"
+        ],
+        "hueFamilies": [
+          "red",
+          "orange",
+          "chartreuse",
+          "neutral"
+        ],
+        "lightLean": "dark"
+      },
+      "surfaces": [
+        "landing",
+        "local-business"
+      ],
+      "voiceHints": [
+        "Expressive Modern",
+        "Industrial Technical"
+      ]
+    },
+    {
+      "aliases": [
+        "baking",
+        "patisserie",
+        "cake",
+        "bread"
+      ],
+      "archetypeHints": [
+        "L3",
+        "L4",
+        "L1"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "menu",
+        "product",
+        "gallery",
+        "offer",
+        "map-hours",
+        "testimonials",
+        "announcement",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Warm and daily: what came out of the oven, when, and what to pre-order. Scarcity only when it is true.",
+      "density": "airy",
+      "id": "bakery",
+      "imageryDirection": "Crust, crumb and hands; morning light, flour on wood. Daily bakes photographed the day they sell, sold-out items marked honestly.",
+      "label": "Bakery & Patisserie",
+      "paletteDirection": {
+        "avoid": [
+          "cyan",
+          "blue",
+          "violet"
+        ],
+        "hueFamilies": [
+          "amber",
+          "orange",
+          "rose"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "local-business",
+        "commerce"
+      ],
+      "voiceHints": [
+        "Warm Craft Serif",
+        "Approachable Consumer"
+      ]
+    },
+    {
+      "aliases": [
+        "law",
+        "legal",
+        "solicitor",
+        "attorney",
+        "accounting"
+      ],
+      "archetypeHints": [
+        "L1",
+        "L6",
+        "L4"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "services",
+        "team",
+        "stats",
+        "timeline",
+        "testimonials",
+        "FAQ",
+        "booking",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Serious and numbered: practice areas, process, fees or fee basis, who handles the matter. Register is a claim - only borrow institutional weight the firm can back.",
+      "density": "balanced",
+      "id": "law-firm",
+      "imageryDirection": "Architecture, documents and named partners; near-monochrome with the accent as a rule colour, not a fill. No gavels, no columns-and-scales clip art.",
+      "label": "Law Firm & Professional Services",
+      "paletteDirection": {
+        "avoid": [
+          "magenta",
+          "chartreuse",
+          "rose",
+          "violet"
+        ],
+        "hueFamilies": [
+          "neutral",
+          "azure",
+          "amber"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "editorial",
+        "landing"
+      ],
+      "voiceHints": [
+        "Editorial Magazine",
+        "Swiss Precision"
+      ]
+    },
+    {
+      "aliases": [
+        "property",
+        "estate-agent",
+        "realtor",
+        "housing"
+      ],
+      "archetypeHints": [
+        "L5",
+        "L3",
+        "L1"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "product",
+        "gallery",
+        "stats",
+        "comparison",
+        "team",
+        "map-hours",
+        "FAQ",
+        "booking",
+        "sticky",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Where, how much, what is hidden - answered in that order. Fees, tenure and charges stated on the listing, not discovered at enquiry.",
+      "density": "dense",
+      "id": "real-estate",
+      "imageryDirection": "Photographic listings with data-dense cards: price, area, rooms in tabular numerals beside every image. Maps and status colours from chart tokens, never decorative pins.",
+      "label": "Real Estate & Property",
+      "paletteDirection": {
+        "avoid": [
+          "magenta",
+          "violet",
+          "rose"
+        ],
+        "hueFamilies": [
+          "azure",
+          "emerald",
+          "amber",
+          "neutral"
+        ],
+        "lightLean": "light"
+      },
+      "surfaces": [
+        "landing",
+        "commerce"
+      ],
+      "voiceHints": [
+        "Swiss Precision",
+        "Editorial Magazine",
+        "Approachable Consumer"
+      ]
+    },
+    {
+      "aliases": [
+        "devtools",
+        "saas",
+        "developer-tools",
+        "infra",
+        "api"
+      ],
+      "archetypeHints": [
+        "L1",
+        "L5",
+        "L6"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "bento",
+        "features",
+        "logos",
+        "stats",
+        "comparison",
+        "pricing",
+        "FAQ",
+        "animation-transition",
+        "CTA",
+        "footer"
+      ],
+      "copyRegister": "Terminal truth: install command, latency and limits in numbers, pricing without a sales call. Claims a developer can reproduce in five minutes.",
+      "density": "dense",
+      "id": "devtools-saas",
+      "imageryDirection": "The product itself: terminal output, dashboards, code with real syntax colours. Mono metadata and telemetry are the imagery; no abstract gradient blobs, no unrequested purple.",
+      "label": "Devtools & Technical SaaS",
+      "paletteDirection": {
+        "avoid": [
+          "rose",
+          "magenta",
+          "violet"
+        ],
+        "hueFamilies": [
+          "cyan",
+          "azure",
+          "emerald",
+          "neutral"
+        ],
+        "lightLean": "dark"
+      },
+      "surfaces": [
+        "devtools",
+        "landing"
+      ],
+      "voiceHints": [
+        "Geist Precision",
+        "Swiss Precision",
+        "Industrial Technical"
+      ]
+    }
+  ],
+  "version": 1
+}

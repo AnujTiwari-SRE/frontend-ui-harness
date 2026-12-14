@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "website for our dental clinic, patients should book checkups",
+    "surface": "local-business",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "clinic_type": "dental clinic",
+      "primary_action": "book a checkup"
+    },
+    "inferred": {
+      "primary_action": "book a checkup"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "clinic name",
+        "value": "Sri Venkateswara Multi-Speciality Dental & Implant Centre",
+        "source": "agent-assumed for palette-character fixture",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "clinic",
+  "archetype_seed": "L4",
+  "palette_family": "cyan",
+  "palette": "bespoke-195",
+  "hue": 195,
+  "seedHue": 195,
+  "primary_chroma": 0.13,
+  "combination": {
+    "id": "slate-cyan-signal",
+    "label": "Slate + cyan signal"
+  },
+  "character": {
+    "class": "clean-clinical",
+    "source": "inferred",
+    "accentAreaBudgetPct": 3,
+    "chromaCap": {
+      "primary": 0.13,
+      "accent": 0.13
+    },
+    "richnessFloor": 0.09
+  },
+  "palette_rationale": "Slate neutrals with a cyan primary and emerald-leaning accent (slate-cyan-signal): clean-clinical bands only, red reserved for genuine alerts. Accent inside the 3 percent budget, mostly the booking action.",
+  "typography_rationale": "Source Serif display with Work Sans body at large sizes for older patients. The full clinic name is the h1 and wraps cleanly at 390px with no clipping, checked in the mobile screenshot.",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "source-serif-work-sans",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-hero-html",
+      "family": "hero",
+      "section": "hero"
+    },
+    {
+      "catalogue_id": "sections-services-grid",
+      "family": "services",
+      "section": "treatments"
+    },
+    {
+      "catalogue_id": "sections-team-grid-section",
+      "family": "team",
+      "section": "doctors"
+    },
+    {
+      "catalogue_id": "sections-booking-panel",
+      "family": "booking",
+      "section": "booking"
+    },
+    {
+      "catalogue_id": "sections-map-hours-panel",
+      "family": "map-hours",
+      "section": "visit"
+    }
+  ],
+  "section_order": [
+    "hero",
+    "treatments",
+    "doctors",
+    "booking",
+    "visit"
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "headline": "Dental clinic",
+      "copy": "Sample content for the clinic palette character fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Token-colour panels and typography carry the fixture; no photography, no hotlinked imagery.",
+  "copy_voice": {
+    "tone": "Concrete and plain.",
+    "examples": [
+      "Book a visit.",
+      "See the rooms."
+    ]
+  },
+  "constraints": [
+    "Tokens only, no raw hex in components",
+    "Accent area inside the character budget",
+    "Long names wrap at 390px without clipping"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L3",
+      "palette_family": "emerald",
+      "font_pairing": "outfit-manrope",
+      "component_ids": [
+        "vanilla-hero-html",
+        "sections-product-grid",
+        "sections-offer-banner",
+        "vanilla-cta-html",
+        "vanilla-footer-html"
+      ]
+    },
+    "difference": {
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.2
+    }
+  },
+  "fallback_reason": null,
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "clinic",
+    "typography_pairing": "source-serif-work-sans",
+    "palette_family": "cyan",
+    "palette_character": {
+      "class": "clean-clinical",
+      "fit": "pass",
+      "accent_budget_pct": 3,
+      "loud": false
+    },
+    "palette_rationale": "Slate neutrals with a cyan primary and emerald-leaning accent (slate-cyan-signal): clean-clinical bands only, red reserved for genuine alerts. Accent inside the 3 percent budget, mostly the booking action.",
+    "typography_rationale": "Source Serif display with Work Sans body at large sizes for older patients. The full clinic name is the h1 and wraps cleanly at 390px with no clipping, checked in the mobile screenshot.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.95,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.2,
+      "pass": true
+    },
+    "archetype": "L4",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 5,
+        "previous": 5,
+        "ratio": 0.2,
+        "jaccard": 0.111
+      }
+    },
+    "catalogue": {
+      "planned": 5,
+      "valid": 5,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "fail",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

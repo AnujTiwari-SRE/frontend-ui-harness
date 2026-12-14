@@ -1,0 +1,190 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "landing page for our arena game, wishlist now",
+    "surface": "landing",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "product_type": "arena game",
+      "primary_action": "wishlist the game"
+    },
+    "inferred": {
+      "primary_action": "wishlist the game"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "game title",
+        "value": "Emberfall Arena",
+        "source": "agent-assumed for palette-character fixture",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "gym",
+  "archetype_seed": "L2",
+  "palette_family": "red",
+  "palette": "bespoke-25",
+  "hue": 25,
+  "seedHue": 25,
+  "primary_chroma": 0.216,
+  "combination": {
+    "id": "black-neon-red",
+    "label": "Black/grey + neon red"
+  },
+  "character": {
+    "class": "bold-game",
+    "source": "inferred",
+    "accentAreaBudgetPct": 20,
+    "chromaCap": {
+      "primary": 0.24,
+      "accent": 0.22
+    },
+    "richnessFloor": 0.15
+  },
+  "palette_rationale": "Black and grey field with a neon-red primary and cyan counterpoint (black-neon-red): bold-game character, vivid is the point. Large accent fields stay inside the 20 percent budget and text contrast is solved.",
+  "typography_rationale": "Sora display in heavy weights with Manrope body: arcade-poster headlines, short lines, no long-name risk; HUD labels stay legible at 390px.",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "sora-manrope",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-hero-html",
+      "family": "hero",
+      "section": "hero"
+    },
+    {
+      "catalogue_id": "sections-stats-band",
+      "family": "stats",
+      "section": "stats"
+    },
+    {
+      "catalogue_id": "sections-feature-alternating-rows",
+      "family": "features",
+      "section": "modes"
+    },
+    {
+      "catalogue_id": "sections-cta-band",
+      "family": "cta",
+      "section": "wishlist"
+    }
+  ],
+  "section_order": [
+    "hero",
+    "stats",
+    "modes",
+    "wishlist"
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "headline": "Arena game landing",
+      "copy": "Sample content for the game palette character fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Token-colour panels and typography carry the fixture; no photography, no hotlinked imagery.",
+  "copy_voice": {
+    "tone": "Concrete and plain.",
+    "examples": [
+      "Book a visit.",
+      "See the rooms."
+    ]
+  },
+  "constraints": [
+    "Tokens only, no raw hex in components",
+    "Accent area inside the character budget",
+    "Long names wrap at 390px without clipping"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L4",
+      "palette_family": "cyan",
+      "font_pairing": "source-serif-work-sans",
+      "component_ids": [
+        "vanilla-hero-html",
+        "sections-services-grid",
+        "sections-team-grid-section",
+        "sections-booking-panel",
+        "sections-map-hours-panel"
+      ]
+    },
+    "difference": {
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.25
+    }
+  },
+  "fallback_reason": null,
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "gym",
+    "typography_pairing": "sora-manrope",
+    "palette_family": "red",
+    "palette_character": {
+      "class": "bold-game",
+      "fit": "pass",
+      "accent_budget_pct": 20,
+      "loud": false
+    },
+    "palette_rationale": "Black and grey field with a neon-red primary and cyan counterpoint (black-neon-red): bold-game character, vivid is the point. Large accent fields stay inside the 20 percent budget and text contrast is solved.",
+    "typography_rationale": "Sora display in heavy weights with Manrope body: arcade-poster headlines, short lines, no long-name risk; HUD labels stay legible at 390px.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.938,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.25,
+      "pass": true
+    },
+    "archetype": "L2",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 4,
+        "previous": 5,
+        "ratio": 0.25,
+        "jaccard": 0.125
+      }
+    },
+    "catalogue": {
+      "planned": 4,
+      "valid": 4,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "fail",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

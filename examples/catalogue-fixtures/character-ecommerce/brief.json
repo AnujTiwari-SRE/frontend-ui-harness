@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "online clothing store for kurtas and co-ords",
+    "surface": "commerce",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "store_type": "clothing store",
+      "primary_action": "add to bag"
+    },
+    "inferred": {
+      "primary_action": "add to bag"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "product prices",
+        "value": "sample prices in rupees",
+        "source": "agent-assumed for palette-character fixture",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "clothing-retail",
+  "archetype_seed": "L3",
+  "palette_family": "emerald",
+  "palette": "bespoke-165",
+  "hue": 165,
+  "seedHue": 165,
+  "primary_chroma": 0.135,
+  "combination": {
+    "id": "deep-green-brass",
+    "label": "Deep green + brass"
+  },
+  "character": {
+    "class": "commerce-trust",
+    "source": "inferred",
+    "accentAreaBudgetPct": 6,
+    "chromaCap": {
+      "primary": 0.15,
+      "accent": 0.13
+    },
+    "richnessFloor": 0.1
+  },
+  "palette_rationale": "Deep green primary with brass accent (deep-green-brass): commerce-trust richness that reads established, not discount-loud. Accent is reserved for price, bag and checkout actions inside the 6 percent budget.",
+  "typography_rationale": "Outfit display with Manrope body: friendly geometric headings, prices in tabular figures, long product names wrap to two lines in cards at 390px.",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "outfit-manrope",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-hero-html",
+      "family": "hero",
+      "section": "hero"
+    },
+    {
+      "catalogue_id": "sections-product-grid",
+      "family": "product",
+      "section": "products"
+    },
+    {
+      "catalogue_id": "sections-offer-banner",
+      "family": "offer",
+      "section": "offer"
+    },
+    {
+      "catalogue_id": "vanilla-cta-html",
+      "family": "cta",
+      "section": "newsletter"
+    },
+    {
+      "catalogue_id": "vanilla-footer-html",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "hero",
+    "products",
+    "offer",
+    "newsletter",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "headline": "Clothing store",
+      "copy": "Sample content for the ecommerce palette character fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Token-colour panels and typography carry the fixture; no photography, no hotlinked imagery.",
+  "copy_voice": {
+    "tone": "Concrete and plain.",
+    "examples": [
+      "Book a visit.",
+      "See the rooms."
+    ]
+  },
+  "constraints": [
+    "Tokens only, no raw hex in components",
+    "Accent area inside the character budget",
+    "Long names wrap at 390px without clipping"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L2",
+      "palette_family": "magenta",
+      "font_pairing": "bricolage-dm-sans",
+      "component_ids": [
+        "sections-hero-centered-statement",
+        "sections-gallery-grid",
+        "sections-testimonial-wall",
+        "sections-cta-band"
+      ]
+    },
+    "difference": {
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0
+    }
+  },
+  "fallback_reason": null,
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "clothing-retail",
+    "typography_pairing": "outfit-manrope",
+    "palette_family": "emerald",
+    "palette_character": {
+      "class": "commerce-trust",
+      "fit": "pass",
+      "accent_budget_pct": 6,
+      "loud": false
+    },
+    "palette_rationale": "Deep green primary with brass accent (deep-green-brass): commerce-trust richness that reads established, not discount-loud. Accent is reserved for price, bag and checkout actions inside the 6 percent budget.",
+    "typography_rationale": "Outfit display with Manrope body: friendly geometric headings, prices in tabular figures, long product names wrap to two lines in cards at 390px.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 1,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0,
+      "pass": true
+    },
+    "archetype": "L3",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 5,
+        "previous": 4,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 5,
+      "valid": 5,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "fail",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

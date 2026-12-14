@@ -1,0 +1,137 @@
+# Third-party notices
+
+Frontend UI Harness is Apache-2.0 (see `LICENSE`). The following
+third-party material was incorporated or adapted up to v20.0.0
+(v19 suites restored into v20; earlier material noted where it
+landed). Everything else in the component library is original work
+written for this kit; clean-room suites are noted as such and contain
+no third-party code. Per-component source, licence, attribution and
+route are machine-readable in
+`core/components-library/catalogue.json`.
+
+## Vengeance UI — MIT (adapted)
+
+`core/components-library/vengeance/` (89 components) re-implements
+the Vengeance UI catalog (Ashutoshx11/VengeanceUI,
+https://github.com/Ashutoshx11/VengeanceUI), re-tokenised to this
+kit's semantic tokens. Upstream licence: MIT, copyright
+"2025-2026 Ashutoshx7". Each file carries a one-line attribution
+header. MIT licence text: https://opensource.org/license/mit
+
+## shadcn/ui — MIT (adapted); Radix — MIT (dependency)
+
+`core/components-library/shadcn/` follows shadcn/ui component
+patterns (https://ui.shadcn.com), MIT, re-tokenised to this kit.
+Where a component builds on a Radix UI primitive
+(https://www.radix-ui.com), Radix is an npm dependency of the
+generated project, MIT (WorkOS); no Radix source is vendored here.
+
+## Aceternity UI / Magic UI — MIT upstream (pattern re-implementation)
+
+`core/components-library/aceternity/` (50), `magicui/` (41) and the
+page templates under `templates/` are original re-implementations
+of interaction patterns popularised by Aceternity UI
+(https://ui.aceternity.com) and Magic UI (https://magicui.design),
+both MIT-licensed upstream. Code was written for this kit and
+re-tokenised; this notice is the upstream MIT attribution.
+
+## Lucide — ISC (dependency)
+
+Icons throughout the library are Lucide (https://lucide.dev),
+ISC-licensed, consumed via the framework package (`lucide-react`,
+`lucide-vue-next`, `lucide-svelte`, `@lucide/astro`). No icon source
+or SVG path data is vendored in this kit.
+
+## Motion — MIT (dependency)
+
+Starters and some React sections depend on the `motion` package
+(motiondivision/motion), MIT, via npm; no Motion source is
+vendored. Motion+ paid material is not used.
+
+## ai-design-skills — MIT
+
+Intake/copy discipline merged into
+`core/references/prompt-repair-and-content-packs.md` §7, adapted
+from elayadesign/ai-design-skills
+(https://github.com/elayadesign/ai-design-skills), MIT. Its
+visual-system rules were not adopted (they conflict with this kit's
+diversity roll and token system).
+
+## ui-ux-pro-max — MIT (distilled)
+
+Industry/typography reasoning distilled into
+`core/references/industry-typography-and-wordmark.md`, adapted from
+nextlevelbuilder/ui-ux-pro-max-skill
+(https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), MIT
+(basic repo only; no Premium material). The upstream palette/style
+dataset was deliberately not vendored.
+
+## Google Stitch skills — Apache-2.0 (adapted, standalone)
+
+`scripts/extract-design-md.mjs`, the enhance-prompt merge in
+`core/references/prompt-repair-and-content-packs.md` §8, and the
+enhance-brief pattern in `skills/enhance-brief/`,
+`scripts/enhance-brief.mjs` and
+`core/references/enhance-brief-and-brief-audit.md` are adapted
+from google-labs-code/stitch-skills
+(https://github.com/google-labs-code/stitch-skills), Apache-2.0.
+Adaptations are standalone: no Stitch MCP server, Google account, or
+Stitch service is required or used. Not an officially supported
+Google product.
+
+## a11y-debugging — Apache-2.0 (adapted)
+
+`core/references/a11y-remediation-playbook.md` adapts the
+a11y-debugging skill from ChromeDevTools/chrome-devtools-mcp
+(https://github.com/ChromeDevTools/chrome-devtools-mcp), Apache-2.0,
+retargeted to this kit's verify.mjs/axe gate. Chrome DevTools MCP is
+optional, never required.
+
+## axe-core — MPL-2.0 (vendored, unmodified)
+
+`verification/vendor/axe.min.js` is axe-core 4.10.2, vendored
+unmodified since v18 with its licence header intact (MPL-2.0,
+file-level copyleft; the file is not modified).
+
+## Clean-room suites (no third-party code)
+
+- `core/components-library/skiper/` (69) — original implementations
+  of generic interaction patterns catalogued from Skiper UI's public
+  documentation (names/descriptions only). No Skiper source, text,
+  or assets are included; upstream terms do not permit
+  redistribution, so none occurs.
+- `core/components-library/twentyfirst/` (62 indexed + barrel) —
+  original implementations of canonical pattern types from
+  21st.dev's public featured collections/categories (2026-12-14
+  snapshot). 21st.dev has no blanket licence (per-author terms), so
+  no 21st.dev or per-author code, prompts, text, or assets are
+  included.
+
+## Galleries — distilled archetypes only (no licence claimed)
+
+`core/components-library/sections/` and the archetype references are
+original components and own-words pattern distillation inspired by
+public galleries: footer.design, landdding.com and recent.design
+(layout/footer archetypes). These sites state no reuse licence, so
+nothing is copied: no screenshots, entry text, recordings, prompts
+or specs from them are included — only generic pattern types
+described in the kit's own words.
+
+- **fontinlogo.com** — consulted for the general idea that logo
+  wordmarks pair a display face with restrained tracking; no font
+  identifications, logo images or entry text are reproduced. Fonts
+  themselves remain under their own licences (check before use).
+- **60fps.design / motionin.design** — principles only (timing,
+  easing, transform/opacity discipline, reduced-motion behaviour),
+  restated in the kit's own motion tokens and references. No
+  recordings, breakdowns, specs or paid material from either site
+  are included; both are proprietary/paid with no redistribution
+  right.
+
+## Omitted — Animaster / Animmaster Lib (no licence found)
+
+Animaster (Animmaster Lib) material is **not used at all**: no
+licence permitting redistribution could be found in the 2026-12-14
+source audit, so no components, code or assets from it appear in
+this kit. If a licence is published later, this section must be
+revisited before anything is added.

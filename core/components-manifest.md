@@ -2,6 +2,9 @@
 
 All primitives live in the stack starter under `src/components/ui/` (React/Next) or `components.css` classes (vanilla). Variants use semantic tokens only.
 
+## Component catalogue (v20) — pick ids from the index, never invent one
+`core/components-library/catalogue.json` is the machine index of the whole library: **421 components across 26 families** (hero, nav, marquee, stats, features, bento, services, menu, product, gallery, before-after, testimonials, logos, pricing, booking, faq, cta, footer, sticky, announcement, map-hours, team, timeline, comparison, offer, animation-transition), sourced from shadcn (13), v0 (8), Bolt (9), Aceternity (50), Magic UI (41), Skiper (69), 21st (62), Vengeance (89), sections (32), templates (6), vanilla twins (30) and adapters (12). Every entry carries its path, family, frameworks, source, licence, attribution and route (adapted 102 / clean-room 131 / remix 97 / original 73 / distilled-archetype 18 — see `THIRD-PARTY-NOTICES.md`). Human index: `core/components-library/catalogue.md`. Regenerate/verify with `node scripts/build-catalogue.mjs [--check]`; quality-gate with `node scripts/check-catalogue.mjs`. Briefs reference components by catalogue id (`component_plan[].catalogue_id`) and `scripts/enhance-brief.mjs validate --strict` rejects unknown ids. The React starter ships the React suites at `src/components/library/` (with its own `catalogue.json` copy); vanilla twins and framework adapters stay in core only.
+
 ## Primitives (React / Next.js — import paths are exact)
 | Component | Import | Variants / props |
 |---|---|---|

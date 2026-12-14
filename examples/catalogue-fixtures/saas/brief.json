@@ -1,0 +1,283 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "landing page for our dev tool, it checks deploys before release",
+    "surface": "devtools",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "developer tool SaaS",
+      "primary_action": "start a free trial"
+    },
+    "inferred": {
+      "audience": "small engineering teams shipping weekly",
+      "primary_action": "start a free trial"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "product_name",
+        "value": "Gatecheck",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "content",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a2",
+        "field": "starter_price_usd",
+        "value": 19,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a3",
+        "field": "team_price_usd",
+        "value": 49,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a4",
+        "field": "trial_days",
+        "value": 14,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "policy",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "devtools-saas",
+  "archetype_seed": "L5",
+  "palette_family": "emerald",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "geist-geist",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-nav-html",
+      "family": "nav",
+      "section": "nav"
+    },
+    {
+      "catalogue_id": "vanilla-bento-html",
+      "family": "bento",
+      "section": "hero-bento"
+    },
+    {
+      "catalogue_id": "sections-feature-alternating-rows",
+      "family": "features",
+      "section": "features"
+    },
+    {
+      "catalogue_id": "vanilla-code-preview-card-html",
+      "family": "features",
+      "section": "code"
+    },
+    {
+      "catalogue_id": "sections-comparison-table",
+      "family": "comparison",
+      "section": "compare"
+    },
+    {
+      "catalogue_id": "sections-pricing-toggle-section",
+      "family": "pricing",
+      "section": "pricing"
+    },
+    {
+      "catalogue_id": "sections-faq-accordion-section",
+      "family": "faq",
+      "section": "faq"
+    },
+    {
+      "catalogue_id": "sections-cta-band",
+      "family": "cta",
+      "section": "cta"
+    },
+    {
+      "catalogue_id": "sections-legal-grid-footer",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "nav",
+    "hero-bento",
+    "features",
+    "code",
+    "compare",
+    "pricing",
+    "faq",
+    "cta",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "nav",
+      "headline": "Gatecheck",
+      "copy": "Deploy checks that run before release.",
+      "assumed": true
+    },
+    {
+      "id": "hero-bento",
+      "headline": "Catch the bad deploy before your users do",
+      "copy": "Config drift, missing migrations and broken flags, checked on every pull request.",
+      "assumed": true
+    },
+    {
+      "id": "features",
+      "headline": "Checks with receipts",
+      "copy": "Every finding links to the line, the rule and the fix.",
+      "assumed": true
+    },
+    {
+      "id": "code",
+      "headline": "One command in CI",
+      "copy": "Add the check to your pipeline and read the verdict in the pull request.",
+      "assumed": true
+    },
+    {
+      "id": "compare",
+      "headline": "Gatecheck against a checklist",
+      "copy": "A table of what runs automatically and what still needs a human.",
+      "assumed": true
+    },
+    {
+      "id": "pricing",
+      "headline": "Pricing without a sales call",
+      "copy": "Starter $19. Team $49. Sample prices for this fixture.",
+      "assumed": true
+    },
+    {
+      "id": "faq",
+      "headline": "Questions engineers ask",
+      "copy": "Trial runs 14 days, sample term, no card asked upfront.",
+      "assumed": true
+    },
+    {
+      "id": "cta",
+      "headline": "Run it on your next pull request",
+      "copy": "Install, open a pull request, read the first verdict.",
+      "assumed": true
+    },
+    {
+      "id": "footer",
+      "headline": "Gatecheck",
+      "copy": "Sample product content for this acceptance fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal",
+    "hover-lift"
+  ],
+  "imagery_direction": "Terminal output, pull request verdicts and config diffs. The product is the imagery.",
+  "copy_voice": {
+    "tone": "plain, concrete, priced where it matters",
+    "examples": [
+      "Checks with receipts, linked to the line",
+      "Priced on the page, trial without a card"
+    ],
+    "do": [
+      "name the thing and the price"
+    ],
+    "avoid": [
+      "hype adjectives without a mechanism"
+    ]
+  },
+  "constraints": [
+    "Prices and trial length assumed and badged",
+    "No invented customer logos or uptime figures"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L1",
+      "palette_family": "amber",
+      "font_pairing": "instrument-manrope",
+      "component_ids": [
+        "sections-announcement-bar",
+        "vanilla-marquee-html",
+        "sections-product-card",
+        "vanilla-gallery-html",
+        "sections-offer-banner",
+        "vanilla-sticky-html",
+        "vanilla-cta-html",
+        "vanilla-footer-html"
+      ]
+    }
+  },
+  "fallback_reason": null,
+  "roll": {
+    "seed": 1007,
+    "palette": "bespoke-171",
+    "hue": 171,
+    "polarity": "light",
+    "voice": "Geist Precision"
+  },
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 4,
+      "assumed_used": [
+        {
+          "token": "$19",
+          "field": "sections[5].copy"
+        },
+        {
+          "token": "$49",
+          "field": "sections[5].copy"
+        },
+        {
+          "token": "14",
+          "field": "sections[6].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "devtools-saas",
+    "typography_pairing": "geist-geist",
+    "palette_family": "emerald",
+    "archetype": "L5",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 9,
+        "previous": 8,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 9,
+      "valid": 9,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

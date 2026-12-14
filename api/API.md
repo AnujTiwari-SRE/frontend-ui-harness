@@ -66,9 +66,155 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/ver
 ```
 
 ```json
-{ "service": "harness-api", "version": "0.1.0", "kit_version": "18.0.0",
-  "request_id": "…uuid…" }
+{ "api_version": "0.2.0", "kit_version": "20.0.0", "kit_sha": "…", "catalogue_hash": "…",
+  "blueprints": 33, "components": 0, "catalogue_total": 421, "catalogue_families": 26,
+  "business_themes": 12, "font_pairings": 21, "request_id": "…uuid…" }
 ```
+
+### GET /v1/catalogue
+
+v20 component catalogue summary (`core/components-library/catalogue.json`).
+With any of `family` / `source` / `route` filters — or `list=1`, `limit`,
+`offset` — the response also carries a paginated component list
+(`limit` default 50, capped at 200; `offset` default 0; non-integer or
+negative values → `400`). Unknown filter values match nothing (`matched: 0`),
+they are not an error. ETag/`If-None-Match` supported.
+
+```bash
+curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/catalogue
+curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/catalogue?family=hero&limit=5&offset=0'
+```
+
+```json
+{ "total": 421, "catalogue_kit_version": "20.0.0",
+  "families": { "hero": 18, "nav": 26 }, "sources": { "shadcn": 13 },
+  "routes": { "adapted": 102, "clean-room": 131 },
+  "filters": { "family": "hero", "source": null, "route": null },
+  "matched": 18, "pagination": { "limit": 5, "offset": 0, "returned": 5, "has_more": true },
+  "components": [ { "id": "…", "family": "hero", "source": "…", "licence": "…",
+                    "route": "adapted", "path": "core/components-library/…",
+                    "frameworks": { "react": true } } ],
+  "request_id": "…uuid…", "kit_version": "20.0.0" }
+```
+
+If the mounted kit has no readable catalogue, this (and the by-id route)
+return `503 {error:{code:"catalogue_unavailable"}}` — structured
+degradation, never a crash; other endpoints keep working.
+
+### GET /v1/catalogue/{id}
+
+Full catalogue metadata entry for one component id (as listed by
+`GET /v1/catalogue`). Unknown id → `404 not_found`.
+
+```bash
+curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/catalogue/aceternity-animated-modal
+```
+
+```json
+{ "component": { "id": "aceternity-animated-modal", "version": "1.0.0",
+    "family": "animation-transition", "source": "aceternity", "licence": "…",
+    "attribution": "…", "route": "remix", "path": "core/components-library/…",
+    "frameworks": { "react": true }, "tokens_only": true, "variants": [], "states": ["hover"] },
+  "request_id": "…uuid…", "kit_version": "20.0.0" }
+```
+
+### GET /v1/themes
+
+Business themes (`core/business-themes.json`) + font pairings
+(`core/font-pairings.json`) + palette characters
+(`core/palette-characters.json`, 8 classes — summary carries `serious`,
+`hue_bands`, `chroma_cap`, `richness_floor`, `accent_area_budget_pct`,
+`saturation_character`, `surfaces`, `business_themes`), ids/labels by
+default; `?full=1` returns the full registry entries plus the raw
+registries under `registries`. If a registry is missing from the mounted
+kit, the others still serve with `*_available: false` + `*_error`; all
+three missing → `503 themes_unavailable`. Bearer <redacted> required;
+every response carries `kit_version`.
+
+```bash
+curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/themes
+curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/themes?full=1'
+```
+
+```json
+{ "counts": { "business_themes": 12, "font_pairings": 21, "palette_characters": 8 },
+  "palette_characters": [ { "id": "calm-professional", "label": "Calm professional",
+    "serious": true, "hue_bands": { "preferred": [[35,95],[110,255]], "avoid": [[255,360]] },
+    "chroma_cap": { "primary": 0.14, "accent": 0.12 }, "richness_floor": 0.09,
+    "accent_area_budget_pct": 4, "saturation_character": "muted",
+    "surfaces": ["workspace","dashboard","devtools"], "business_themes": ["devtools-saas","repair-service"] } ],
+  "business_themes": [ { "id": "salon", "label": "…", "aliases": ["beauty"] } ],
+  "font_pairings": [ { "id": "fraunces-jakarta", "label": "Fraunces / Plus Jakarta Sans",
+                       "display": "Fraunces", "body": "Plus Jakarta Sans", "mono": "…", "voices": [] } ],
+  "request_id": "…uuid…", "kit_version": "20.0.0" }
+```
+
+### POST /v1/brief/validate
+
+Deterministic brief validation. **Canonical validator:
+`scripts/enhance-brief.mjs validate <brief.json> [--strict]`** in the kit
+(JSON report, exit 1 on fail). This endpoint mirrors its core checks
+in-API (it never imports or spawns the script, so it works whether or not
+the script is in the mounted kit); if the two disagree, the script wins.
+
+Body: `{ "brief": { … }, "strict": false }`. Checks: schema/enums for
+known fields (`surface`, `density`, `mode`, fact `status`,
+`fallback_reason` ∈ the canonical CLI enum `none, missing-facts,
+missing-catalogue-match, contrast-repair, diversity-repair,
+stack-constraint` plus underscore aliases), slop lexicon (incl.
+"clean minimal", "sophisticated trustworthy", "elevate experience",
+"seamless solutions"), catalogue component ids
+(`component_plan[].catalogue_id` / `catalogue_ids` / `component_ids` /
+`components` / `sections[].component_id`) exist, `business_theme`/`theme`
+and `typography_pairing`/`font_pairing` exist — the canonical
+enhance-brief schema (`request`, `facts_ledger {known, inferred,
+assumed}`, `archetype_seed`, `palette_family`, `component_plan`) is
+accepted as-is and agrees with the CLI validator on pass/reject, invented-number check (claim-like
+numbers in copy — ≥10, currency/%/+/×-marked, ratings, or next to a claim
+word — must appear in `brief.facts_ledger`), diversity repeat vs
+`brief.diversity_baton.previous` (same value on every compared axis:
+layout, hue, voice, theme, pairing), and palette character:
+`character`/`palette_character` (id or `{class, allowLoud}`) +
+`palette_rationale`/`typography_rationale` are accepted; a stated
+serious character rejects a loud avoid-band hue / over-cap
+`primary_chroma` (`palette_character_fit`, mirroring the CLI;
+`allow_loud: true` lifts it as a recorded user override), an unknown
+class fails (`unknown_palette_character`), and a stated character
+without the proof-manifest rationales warns (strict fails). The audit
+echoes `palette_character {class, fit, accent_budget_pct, loud}` +
+both rationales. `strict: true` promotes warnings (missing
+ledger/theme/business identity, unchecked diversity, missing
+rationales) to errors.
+
+Responses: `200` pass, `422` validation failed (report body, not the
+error shape), `400` malformed body.
+
+```bash
+curl -s -X POST http://127.0.0.1:8791/v1/brief/validate \
+  -H "Authorization: Bearer $HARNESS_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"brief":{"business_type":"salon","theme":"salon","font_pairing":"fraunces-jakarta",
+       "headline":"Haircuts in Indiranagar","facts_ledger":[{"fact":"12 years experience","status":"user-provided"}]},
+       "strict":true}'
+```
+
+```json
+{ "verdict": "pass", "strict": true,
+  "brief_audit": {
+    "facts": { "ledger_entries": 1, "numbers_in_copy": 0, "unledgered_numbers": [] },
+    "slop_hits": [],
+    "theme": { "id": "salon", "exists": true, "resolved_id": "salon",
+               "font_pairing": { "id": "fraunces-jakarta", "exists": true } },
+    "diversity": { "previous_present": false, "checked": false, "repeated_axes": [] },
+    "catalogue": { "available": true, "checked_ids": [], "missing_ids": [] } },
+  "errors": [], "warnings": [], "validator": "api-mirror",
+  "canonical_validator": "scripts/enhance-brief.mjs validate <brief.json> [--strict] …",
+  "request_id": "…uuid…", "kit_version": "20.0.0" }
+```
+
+On failure `errors[]` carries `{code, field, message}` entries
+(`invented_number`, `slop_phrase`, `unknown_component`, `unknown_theme`,
+`unknown_pairing`, `invalid_enum`, `diversity_repeat`,
+`palette_character_fit`, `unknown_palette_character`, …).
 
 ### POST /v1/blueprints/route
 
@@ -254,6 +400,8 @@ not as a transient failure to retry.
 |---|---|---|
 | 400 | `validation` | Malformed JSON, missing/invalid fields, unknown check name, both/neither of `seed_colour`/`logo_url` |
 | 422 | `unsupported` / `fetch_failed` / `kit_script` | Raster logo (needs Chromium, phase 2), logo fetch failed, kit script failed |
+| 422 | (report body, `verdict:"fail"`) | `POST /v1/brief/validate` validation failed — see `errors[]` |
+| 503 | `catalogue_unavailable` / `themes_unavailable` | Mounted kit lacks a readable catalogue / theme registries; other endpoints unaffected |
 | 401 | `unauthorized` | Missing or invalid `Authorization: Bearer <key>` (health is the only unauthenticated endpoint) |
 | 404 | `not_found` | Unknown route, blueprint id, or component id |
 | 413 | `too_large` | Body over `MAX_PAYLOAD_BYTES` (1 MiB default) |

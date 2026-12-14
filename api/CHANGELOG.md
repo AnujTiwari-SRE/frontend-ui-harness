@@ -3,6 +3,35 @@
 All notable changes to harness-api. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions are semver.
 
+## [0.2.0] - 2026-12-14
+
+### Added
+
+- `GET /v1/catalogue` — v20 catalogue summary (total, per-family/source/route
+  counts) plus `?family=&source=&route=` filtered, paginated component list
+  (`limit` default 50, cap 200; `offset`); `GET /v1/catalogue/{id}` full
+  metadata entry, structured `404` for unknown ids.
+- `GET /v1/themes` — business themes + font pairings + palette
+  characters (8 classes; summary carries serious/hue bands/chroma
+  caps/richness floor/accent-area budget; `?full=1` full registries).
+  Each registry degrades independently (`*_available`/`*_error`);
+  `503 themes_unavailable` only when all three are missing.
+- `POST /v1/brief/validate` — deterministic in-API mirror of the canonical
+  kit validator `scripts/enhance-brief.mjs validate <brief.json> [--strict]`:
+  schema/enums, slop lexicon, catalogue/theme/pairing existence,
+  invented-number check vs `facts_ledger`, diversity repeat vs
+  `diversity_baton.previous`, `fallback_reason` enum, palette
+  character (`character`/`palette_rationale` accepted; serious
+  avoid-band/over-cap rejection mirrored, `allow_loud` lifts;
+  proof-manifest rationales required under strict). `200` pass /
+  `422` fail with `brief_audit` + `errors[]` / `400` malformed.
+- `GET /v1/version` now reports `catalogue_total`, `catalogue_families`,
+  `catalogue_available`, `business_themes`, `font_pairings`,
+  `palette_characters`.
+- Missing/malformed catalogue or registries in the mounted kit degrade to
+  structured `503` (`catalogue_unavailable` / `themes_unavailable`) instead
+  of crashing startup.
+
 ## [0.1.1] - 2026-12-13
 
 ### Changed (breaking, pre-deploy compliance fix)

@@ -1,0 +1,272 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "restaurant website with menu and table booking",
+    "surface": "local-business",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "neighbourhood restaurant",
+      "primary_action": "book a table"
+    },
+    "inferred": {
+      "audience": "families and small groups nearby",
+      "primary_action": "book a table"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "business_name",
+        "value": "Ember and Grain",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "content",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a2",
+        "field": "thali_price_inr",
+        "value": 399,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a3",
+        "field": "biryani_price_inr",
+        "value": 329,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a4",
+        "field": "dessert_price_inr",
+        "value": 149,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a5",
+        "field": "opening_time",
+        "value": "11 in the morning",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "hours",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "restaurant",
+  "archetype_seed": "L3",
+  "palette_family": "emerald",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "fraunces-jakarta",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-nav-html",
+      "family": "nav",
+      "section": "nav"
+    },
+    {
+      "catalogue_id": "sections-menu-section",
+      "family": "menu",
+      "section": "menu"
+    },
+    {
+      "catalogue_id": "sections-gallery-grid",
+      "family": "gallery",
+      "section": "gallery"
+    },
+    {
+      "catalogue_id": "vanilla-team-html",
+      "family": "team",
+      "section": "kitchen"
+    },
+    {
+      "catalogue_id": "vanilla-booking-html",
+      "family": "booking",
+      "section": "reserve"
+    },
+    {
+      "catalogue_id": "vanilla-map-hours-html",
+      "family": "map-hours",
+      "section": "visit"
+    },
+    {
+      "catalogue_id": "sections-legal-grid-footer",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "nav",
+    "menu",
+    "gallery",
+    "kitchen",
+    "reserve",
+    "visit",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "nav",
+      "headline": "Ember and Grain",
+      "copy": "Menu, kitchen and table booking.",
+      "assumed": true
+    },
+    {
+      "id": "menu",
+      "headline": "From the tandoor and the pot",
+      "copy": "Seasonal thali \u20b9399. Dum biryani \u20b9329. Kulfi \u20b9149. Sample prices.",
+      "assumed": true
+    },
+    {
+      "id": "gallery",
+      "headline": "Plates as they leave the pass",
+      "copy": "Photographed under the pass lamp, steam and all.",
+      "assumed": true
+    },
+    {
+      "id": "kitchen",
+      "headline": "The kitchen",
+      "copy": "Sample names stand in for the real cooks until supplied.",
+      "assumed": true
+    },
+    {
+      "id": "reserve",
+      "headline": "Book a table",
+      "copy": "Tell us the party size and time; we confirm by phone.",
+      "assumed": true
+    },
+    {
+      "id": "visit",
+      "headline": "Hours",
+      "copy": "Kitchen opens 11 in the morning. Sample timing.",
+      "assumed": true
+    },
+    {
+      "id": "footer",
+      "headline": "Ember and Grain",
+      "copy": "Sample restaurant content for this fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal",
+    "hover-lift"
+  ],
+  "imagery_direction": "Plates at the pass, tandoor glow, hands tearing bread. Warm light, no styled emptiness.",
+  "copy_voice": {
+    "tone": "plain, concrete, priced where it matters",
+    "examples": [
+      "Cooked to order, priced on the page",
+      "Book the table, skip the queue"
+    ],
+    "do": [
+      "name the thing and the price"
+    ],
+    "avoid": [
+      "hype adjectives without a mechanism"
+    ]
+  },
+  "constraints": [
+    "Menu prices assumed and badged as sample content",
+    "No invented awards or ratings"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L4",
+      "palette_family": "azure",
+      "font_pairing": "outfit-dm-sans",
+      "component_ids": [
+        "vanilla-floating-dock-html",
+        "sections-services-grid",
+        "vanilla-features-html",
+        "sections-comparison-table",
+        "vanilla-faq-html",
+        "sections-booking-panel",
+        "vanilla-map-hours-html",
+        "vanilla-footer-html"
+      ]
+    }
+  },
+  "fallback_reason": null,
+  "roll": {
+    "seed": 1000,
+    "palette": "bespoke-159",
+    "hue": 159,
+    "polarity": "light",
+    "voice": "Warm Craft Serif"
+  },
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 5,
+      "assumed_used": [
+        {
+          "token": "\u20b9399",
+          "field": "sections[1].copy"
+        },
+        {
+          "token": "\u20b9329",
+          "field": "sections[1].copy"
+        },
+        {
+          "token": "\u20b9149",
+          "field": "sections[1].copy"
+        },
+        {
+          "token": "11",
+          "field": "sections[5].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "restaurant",
+    "typography_pairing": "fraunces-jakarta",
+    "palette_family": "emerald",
+    "archetype": "L3",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 1,
+        "current": 7,
+        "previous": 8,
+        "ratio": 0.143,
+        "jaccard": 0.071
+      }
+    },
+    "catalogue": {
+      "planned": 7,
+      "valid": 7,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

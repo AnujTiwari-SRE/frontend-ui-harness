@@ -1,0 +1,65 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "real-estate",
+    "typography_pairing": "playfair-dm-sans",
+    "palette_family": "amber",
+    "palette_character": {
+      "class": "warm-local",
+      "fit": "pass",
+      "accent_budget_pct": 8,
+      "loud": false
+    },
+    "palette_rationale": "Champagne-gold primary over midnight-tinted neutrals (midnight-champagne): warm-local richness with a heritage register. Accent stays on availability actions and room prices inside the 8 percent budget.",
+    "typography_rationale": "Playfair Display with DM Sans body: heritage serif headlines, long room names wrap inside cards at 390px, rates in tabular figures.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.9,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.4,
+      "pass": true
+    },
+    "archetype": "L1",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 2,
+        "current": 5,
+        "previous": 5,
+        "ratio": 0.4,
+        "jaccard": 0.25
+      }
+    },
+    "catalogue": {
+      "planned": 5,
+      "valid": 5,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/character-hotel//brief.json"
+}

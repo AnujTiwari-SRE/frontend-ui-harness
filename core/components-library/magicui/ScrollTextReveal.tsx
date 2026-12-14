@@ -12,7 +12,7 @@ export function ScrollTextReveal({ text, className }: ScrollTextRevealProps) {
   }, []);
   return (
     <p ref={ref} className={cn("text-xl leading-relaxed font-medium text-foreground sm:text-2xl", className)}>
-      {words.map((w, i) => { const on = progress * words.length > i; return (<span key={i} className="transition-opacity duration-300" style={{ opacity: on ? 1 : 0.18 }}>{w}{i < words.length - 1 ? " " : ""}</span>); })}
+      {words.map((w, i) => { const on = progress * words.length > i; return (<span key={i} className="transition-opacity duration-300 motion-reduce:transition-none" style={{ opacity: on ? 1 : 0.18 }}>{w}{i < words.length - 1 ? " " : ""}</span>); })}
     </p>
   );
 }

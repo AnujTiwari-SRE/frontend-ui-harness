@@ -1,0 +1,78 @@
+{
+  "verdict": "pass",
+  "strict": true,
+  "errors": [],
+  "warnings": [],
+  "repairs": [],
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 4,
+      "assumed_used": [
+        {
+          "token": "$19",
+          "field": "sections[5].copy"
+        },
+        {
+          "token": "$49",
+          "field": "sections[5].copy"
+        },
+        {
+          "token": "14",
+          "field": "sections[6].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "devtools-saas",
+    "typography_pairing": "geist-geist",
+    "palette_family": "emerald",
+    "palette_character": {
+      "class": null,
+      "fit": "pass",
+      "accent_budget_pct": 8,
+      "loud": false
+    },
+    "palette_rationale": null,
+    "typography_rationale": null,
+    "diversity_distance": {
+      "measured": true,
+      "score": 1,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0,
+      "pass": true
+    },
+    "archetype": "L5",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 9,
+        "previous": 8,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 9,
+      "valid": 9,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  },
+  "command": "validate",
+  "brief_file": "examples/catalogue-fixtures/saas//brief.json"
+}

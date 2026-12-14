@@ -15,7 +15,7 @@ export function OrbitingCircles({ children, center, radius = 80, duration = 20, 
   const items = Array.isArray(children) ? children : children ? [children] : [];
   return (
     <div className={cn("relative flex items-center justify-center", className)} style={{ width: radius * 2 + 64, height: radius * 2 + 64 }}>
-      <style>{`@keyframes orbit-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } @keyframes orbit-counter { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }`}</style>
+      <style>{`@keyframes orbit-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } @keyframes orbit-counter { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } } @media (prefers-reduced-motion: reduce) { @keyframes orbit-spin { from { transform: rotate(0deg); } to { transform: rotate(0deg); } } @keyframes orbit-counter { from { transform: rotate(0deg); } to { transform: rotate(0deg); } } }`}</style>
       <div className="absolute rounded-full border border-border" style={{ width: radius * 2, height: radius * 2 }} aria-hidden="true" />
       <div className="absolute rounded-full border border-border opacity-60" style={{ width: radius * 1.35, height: radius * 1.35 }} aria-hidden="true" />
       {center ? <div className="absolute flex items-center justify-center">{center}</div> : null}

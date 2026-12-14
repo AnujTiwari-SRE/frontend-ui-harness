@@ -17,7 +17,17 @@
 //                                [--matrix <layout-and-diversity-matrix.md>]
 //                                [--dry-run]
 // Brief fields read: palette | seedHue/hue (+bespoke) | tokens/extractedTokens,
-// polarity, typographyVoice/voice, fonts {display, body, mono}.
+// polarity, typographyVoice/voice, fonts {display, body, mono},
+// character {class, chromaCap} (v20: caps bespoke chroma + chart chroma).
+//
+// v20 role tokens: every derived theme also carries the full role set —
+// success/warning/destructive/info as subtle-tint + border pairs whose
+// status colour is solved to >= 4.6:1 as text on its own subtle tint,
+// an accent-brand foreground solved against the brand accent, and a
+// categorical --chart-1..5 set (hue offsets [0,95,240,275,145] from the
+// primary with lightness steps, so categories stay distinguishable
+// under deuteranopia/protanopia simulation — gated by
+// scripts/check-palettes.mjs). Given values always win over derived.
 
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
@@ -102,9 +112,59 @@ export function inputFor(bgStr, polarity) {
   return fmt(solveLightness(seed, bg, 3.3))
 }
 
+// ---------- v20 role tokens: status pairs + chart palette ----------
+// Status hues are semantic and fixed (success green, warning amber,
+// danger red, info blue) — they never follow the brand hue, or a pink
+// brand would make danger invisible. The status colour itself is the
+// text colour on its subtle tint, so its lightness is solved against
+// the tint (approximated as an OKLCH mix, matching color-mix in oklch)
+// to >= 4.6:1; the solid-fill foreground is whichever of white/ink
+// clears 4.5:1 against the solved colour (the better one wins).
+export const STATUS_HUES = { success: 155, warning: 78, destructive: 27, info: 245 }
+const mixOklch = (a, b, shareA) => ({
+  l: a.l * shareA + b.l * (1 - shareA),
+  c: a.c * shareA + b.c * (1 - shareA),
+  h: a.h,
+})
+export function statusTokens(bgStr, polarity) {
+  const bg = parseOklch(bgStr)
+  const dark = polarity === 'dark'
+  const out = {}
+  for (const [name, hue] of Object.entries(STATUS_HUES)) {
+    const seed = { l: dark ? 0.72 : 0.55, c: name === 'destructive' ? 0.17 : 0.13, h: hue }
+    const subtleApprox = mixOklch(seed, bg, dark ? 0.12 : 0.10)
+    const solved = solveLightness(seed, subtleApprox, 4.6)
+    const white = WHITE, inkFg = ink(hue)
+    const fg = contrastRatio(white, fmt(solved)) >= contrastRatio(inkFg, fmt(solved)) ? white : inkFg
+    out[name] = fmt(solved)
+    out[name + '-foreground'] = fg
+    out[name + '-subtle'] = `color-mix(in oklch, var(--${name}) ${dark ? 12 : 10}%, var(--background))`
+    out[name + '-border'] = `color-mix(in oklch, var(--${name}) ${dark ? 40 : 35}%, var(--background))`
+  }
+  return out
+}
+// Categorical chart palette: fixed hue offsets from the primary plus
+// per-category lightness steps. The lightness steps are the
+// colourblind mechanism — hue alone collapses blue/violet and
+// red/green under deuteranopia/protanopia simulation, lightness does
+// not. Chroma is capped (character cap when the brief states one).
+export const CHART_OFFSETS = [0, 95, 240, 275, 145]
+export function chartTokens(primaryStr, polarity, chromaCap) {
+  const p = parseOklch(primaryStr)
+  const dark = polarity === 'dark'
+  const H = p.c < 0.03 ? 230 : p.h // neutral primary: anchor charts on azure
+  const cap = chromaCap ?? (dark ? 0.14 : 0.13)
+  const lightness = dark ? [0.60, 0.88, 0.70, 0.88, 0.75] : [0.45, 0.75, 0.55, 0.75, 0.60]
+  const out = {}
+  CHART_OFFSETS.forEach((offset, i) => {
+    out['chart-' + (i + 1)] = ok(lightness[i], Math.min(cap, dark ? 0.14 : 0.13), H + offset)
+  })
+  return out
+}
+
 // Fill every semantic token for one polarity from a partial palette block.
 // Given values win; missing ones derive from the background/primary hue.
-export function expandBlock(partial, polarity) {
+export function expandBlock(partial, polarity, opts = {}) {
   const t = { ...partial }
   const bg = parseOklch(t.background)
   const dark = polarity === 'dark'
@@ -129,6 +189,20 @@ export function expandBlock(partial, polarity) {
   t.ring = t.ring && contrastRatio(t.ring, t.background) >= 3.0 ? t.ring : ringFor(t.primary, t.background)
   t['primary-subtle'] ??= `color-mix(in oklch, var(--primary) ${dark ? 14 : 10}%, var(--background))`
   t['primary-border'] = `color-mix(in oklch, var(--primary) ${dark ? 40 : 35}%, var(--background))`
+  // v20 role tokens (given values win; only missing ones derive)
+  const status = statusTokens(t.background, polarity)
+  for (const [k, v] of Object.entries(status)) t[k] ??= v
+  if (!t['accent-brand-foreground']) {
+    // Foreground for the brand accent AS GIVEN (curated accents are not
+    // re-solved): white vs deep ink, whichever contrasts more. The
+    // extremes guarantee >= 4.5:1 against any accent colour.
+    const brand = t['accent-brand']
+    const parsed = parseOklch(brand)
+    const deepInk = ok(0.08, 0.01, parsed ? parsed.h : bg.h)
+    t['accent-brand-foreground'] = contrastRatio(WHITE, brand) >= contrastRatio(deepInk, brand) ? WHITE : deepInk
+  }
+  const chart = chartTokens(t.primary, polarity, opts.chartChromaCap)
+  for (const [k, v] of Object.entries(chart)) t[k] ??= v
   t.glow ??= fmt({ ...parseOklch(t.primary), alpha: 0.28 })
   t['gradient-surface'] ??= dark ? 'linear-gradient(180deg, var(--elevated), var(--card))' : 'linear-gradient(180deg, var(--card), var(--surface))'
   return t
@@ -136,7 +210,7 @@ export function expandBlock(partial, polarity) {
 
 // Derive the opposite polarity from the primary seed hue (neutrals tinted
 // to that hue, ladder per the matrix bespoke derivation).
-export function oppositeBlock(primaryStr, polarity, accentStr) {
+export function oppositeBlock(primaryStr, polarity, accentStr, opts = {}) {
   const p = parseOklch(primaryStr)
   const H = p.c < 0.03 ? 255 : p.h
   const dark = polarity === 'dark'
@@ -147,31 +221,43 @@ export function oppositeBlock(primaryStr, polarity, accentStr) {
         foreground: ok(0.94, 0.008, H), 'muted-foreground': ok(0.68, 0.014, H), border: ok(0.325, 0.015, H) }
     : { background: ok(0.97, 0.006, H), surface: ok(0.95, 0.007, H), card: ok(0.995, 0.003, H), elevated: ok(1, 0, 0),
         foreground: ok(0.2, 0.014, H), 'muted-foreground': ok(0.5, 0.016, H), border: ok(0.83, 0.008, H) }
-  return expandBlock({ ...base, primary, 'primary-foreground': fg, ...(accentStr ? { accent: accentStr } : {}) }, polarity)
+  return expandBlock({ ...base, primary, 'primary-foreground': fg, ...(accentStr ? { accent: accentStr } : {}) }, polarity, opts)
 }
 
 // Curated palette -> { light, dark } full token maps.
-export function expandPalette(palette) {
-  const own = expandBlock(palette.tokens, palette.polarity)
+export function expandPalette(palette, opts = {}) {
+  const own = expandBlock(palette.tokens, palette.polarity, opts)
   const otherPol = palette.polarity === 'dark' ? 'light' : 'dark'
-  const other = oppositeBlock(palette.tokens.primary, otherPol, palette.tokens.accent)
+  const other = oppositeBlock(palette.tokens.primary, otherPol, palette.tokens.accent, opts)
   return palette.polarity === 'dark' ? { light: other, dark: own } : { light: own, dark: other }
 }
 
 // Bespoke seed hue -> { light, dark } (matrix derivation, contrast-solved).
-export function deriveBespoke(hue) {
+// opts.chroma {light, dark} carries the v20 character chroma cap from
+// the roll; without it the legacy 0.15/0.13 seed chroma stands.
+// opts.combination is a rich-combination seed from
+// core/palette-characters.json (ink-brass, plum-cream, ...): it moves
+// the background tint hue/chroma and the accent hue/chroma relative to
+// the seed hue, so bespoke generation produces rich combinations, not
+// one-hue tints. Full role tokens derive in expandBlock either way.
+export function deriveBespoke(hue, opts = {}) {
   const H = ((hue % 360) + 360) % 360
   const mk = (polarity) => {
     const dark = polarity === 'dark'
-    const seed = { l: dark ? 0.7 : 0.56, c: dark ? 0.13 : 0.15, h: H }
+    const seedC = opts.chroma ? (dark ? opts.chroma.dark : opts.chroma.light) : (dark ? 0.13 : 0.15)
+    const seed = { l: dark ? 0.7 : 0.56, c: seedC, h: H }
     const { primary, fg } = primaryWithForeground(seed, polarity)
-    const accent = ok(parseOklch(primary).l, seed.c * 0.8, H + 40)
+    const combo = opts.combination || null
+    const accentC = Math.min(seed.c * (combo ? combo.accentChromaScale : 1.0), opts.accentChromaCap ?? Infinity)
+    const accent = ok(parseOklch(primary).l, accentC, H + (combo ? combo.accentHueOffset : 40))
+    const bgH = H + (combo ? combo.bgHueOffset : 0)
+    const bgC = combo ? (dark ? combo.bgChromaDark : combo.bgChromaLight) : (dark ? 0.012 : 0.01)
     const base = dark
-      ? { background: ok(0.15, 0.012, H), surface: ok(0.175, 0.013, H), card: ok(0.205, 0.014, H), elevated: ok(0.245, 0.015, H),
-          foreground: ok(0.93, 0.01, H), 'muted-foreground': ok(0.67, 0.014, H), border: ok(0.325, 0.015, H) }
-      : { background: ok(0.96, 0.01, H), surface: ok(0.94, 0.011, H), card: ok(0.985, 0.006, H), elevated: ok(1, 0, 0),
-          foreground: ok(0.23, 0.02, H), 'muted-foreground': ok(0.51, 0.02, H), border: ok(0.825, 0.012, H) }
-    return expandBlock({ ...base, primary, 'primary-foreground': fg, accent }, polarity)
+      ? { background: ok(0.15, bgC, bgH), surface: ok(0.175, bgC + 0.001, bgH), card: ok(0.205, bgC + 0.002, bgH), elevated: ok(0.245, bgC + 0.003, bgH),
+          foreground: ok(0.93, 0.01, bgH), 'muted-foreground': ok(0.67, 0.014, bgH), border: ok(0.325, 0.015, bgH) }
+      : { background: ok(0.96, bgC, bgH), surface: ok(0.94, bgC + 0.001, bgH), card: ok(0.985, Math.max(0.003, bgC - 0.004), bgH), elevated: ok(1, 0, 0),
+          foreground: ok(0.23, 0.02, bgH), 'muted-foreground': ok(0.51, 0.02, bgH), border: ok(0.825, 0.012, bgH) }
+    return expandBlock({ ...base, primary, 'primary-foreground': fg, accent }, polarity, opts)
   }
   return { light: mk('light'), dark: mk('dark') }
 }
@@ -280,6 +366,29 @@ function main() {
   const brief = JSON.parse(readFileSync(briefPath, 'utf8'))
 
   let themes, sourceDesc
+  // v20: a stated character caps bespoke + chart chroma (roll output
+  // carries character.chromaCap; primary.chroma is the exact draw).
+  const capPrimary = brief.character?.chromaCap?.primary
+  const deriveOpts = {
+    ...(brief.primary?.chroma ? { chroma: brief.primary.chroma } : {}),
+    ...(typeof capPrimary === 'number' ? { chartChromaCap: Math.min(0.17, capPrimary) } : {}),
+    ...(typeof brief.character?.chromaCap?.accent === 'number' ? { accentChromaCap: brief.character.chromaCap.accent } : {}),
+  }
+  // Rich combination seed (brief.combination {id} from the roll, or an
+  // agent-authored combination object — registry is seeds, not ceiling).
+  const comboRaw = brief.combination || brief.paletteCombination
+  if (comboRaw) {
+    if (typeof comboRaw === 'object' && typeof comboRaw.accentHueOffset === 'number') deriveOpts.combination = comboRaw
+    else {
+      const comboId = typeof comboRaw === 'string' ? comboRaw : comboRaw.id
+      try {
+        const reg = JSON.parse(readFileSync(join(SCRIPT_DIR, '..', 'core', 'palette-characters.json'), 'utf8'))
+        const found = (reg.richCombinations || []).find((c) => c.id === comboId)
+        if (found) deriveOpts.combination = found
+        else console.log(`  note: combination "${comboId}" not in core/palette-characters.json — deriving without it`)
+      } catch { console.log('  note: palette-characters registry unreadable — deriving without combination') }
+    }
+  }
   const extracted = brief.tokens || brief.extractedTokens
   if (extracted) {
     themes = expandExtracted(extracted); sourceDesc = 'extracted tokens'
@@ -289,11 +398,11 @@ function main() {
     const palettes = parseMatrix(readFileSync(matrixPath, 'utf8'))
     const palette = palettes.get(brief.palette)
     if (!palette) { console.error(`apply-brief: unknown palette "${brief.palette}". Known: ${[...palettes.keys()].join(', ')}`); process.exit(2) }
-    themes = expandPalette(palette); sourceDesc = `palette ${brief.palette} (${palette.polarity})`
+    themes = expandPalette(palette, deriveOpts); sourceDesc = `palette ${brief.palette} (${palette.polarity})`
   } else {
     const hue = brief.seedHue ?? brief.hue ?? (String(brief.palette || '').match(/bespoke-(\d+)/) || [])[1]
     if (hue === undefined || hue === null) { console.error('apply-brief: brief needs palette, seedHue/hue, or tokens — none found'); process.exit(2) }
-    themes = deriveBespoke(Number(hue)); sourceDesc = `bespoke seed hue ${hue}`
+    themes = deriveBespoke(Number(hue), deriveOpts); sourceDesc = `bespoke seed hue ${hue}`
   }
 
   // fonts from the voice (explicit brief.fonts wins)

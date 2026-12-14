@@ -1,0 +1,190 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "dashboard for our CI platform, runs and pipelines",
+    "surface": "dashboard",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "product_type": "CI platform dashboard",
+      "primary_action": "inspect a run"
+    },
+    "inferred": {
+      "primary_action": "inspect a run"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "sample runs",
+        "value": "sample pipeline runs",
+        "source": "agent-assumed for palette-character fixture",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "devtools-saas",
+  "archetype_seed": "L8",
+  "palette_family": "amber",
+  "palette": "bespoke-82",
+  "hue": 82,
+  "seedHue": 82,
+  "primary_chroma": 0.13,
+  "combination": {
+    "id": "ink-brass",
+    "label": "Deep ink + brass, cobalt counterpoint"
+  },
+  "character": {
+    "class": "calm-professional",
+    "source": "inferred",
+    "accentAreaBudgetPct": 4,
+    "chromaCap": {
+      "primary": 0.14,
+      "accent": 0.12
+    },
+    "richnessFloor": 0.09
+  },
+  "palette_rationale": "Deep ink neutrals with a brass primary (hue 82, chroma capped for calm-professional) and a cobalt counter-accent from the ink-brass combination: rich and warm like a control room at night, never pink-loud. Accent stays on the active nav item, one CTA and status dots, inside the 4 percent budget.",
+  "typography_rationale": "Archivo display with Inter body and JetBrains Mono for run ids: an instrument-panel register. Table labels truncate with ellipsis; long pipeline names wrap in the detail header at 390px.",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "archivo-inter",
+  "component_plan": [
+    {
+      "catalogue_id": "sections-stats-band",
+      "family": "stats",
+      "section": "stats"
+    },
+    {
+      "catalogue_id": "sections-comparison-table",
+      "family": "comparison",
+      "section": "runs"
+    },
+    {
+      "catalogue_id": "sections-feature-alternating-rows",
+      "family": "features",
+      "section": "detail"
+    },
+    {
+      "catalogue_id": "sections-cta-band",
+      "family": "cta",
+      "section": "cta"
+    }
+  ],
+  "section_order": [
+    "stats",
+    "runs",
+    "detail",
+    "cta"
+  ],
+  "sections": [
+    {
+      "id": "stats",
+      "headline": "LocalCI-style ops dashboard",
+      "copy": "Sample content for the dashboard palette character fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Token-colour panels and typography carry the fixture; no photography, no hotlinked imagery.",
+  "copy_voice": {
+    "tone": "Concrete and plain.",
+    "examples": [
+      "Book a visit.",
+      "See the rooms."
+    ]
+  },
+  "constraints": [
+    "Tokens only, no raw hex in components",
+    "Accent area inside the character budget",
+    "Long names wrap at 390px without clipping"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L1",
+      "palette_family": "amber",
+      "font_pairing": "playfair-dm-sans",
+      "component_ids": [
+        "vanilla-hero-html",
+        "sections-product-grid",
+        "sections-gallery-grid",
+        "sections-booking-panel",
+        "vanilla-footer-html"
+      ]
+    },
+    "difference": {
+      "archetype_differs": true,
+      "palette_family_differs": false,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0
+    }
+  },
+  "fallback_reason": null,
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "devtools-saas",
+    "typography_pairing": "archivo-inter",
+    "palette_family": "amber",
+    "palette_character": {
+      "class": "calm-professional",
+      "fit": "pass",
+      "accent_budget_pct": 4,
+      "loud": false
+    },
+    "palette_rationale": "Deep ink neutrals with a brass primary (hue 82, chroma capped for calm-professional) and a cobalt counter-accent from the ink-brass combination: rich and warm like a control room at night, never pink-loud. Accent stays on the active nav item, one CTA and status dots, inside the 4 percent budget.",
+    "typography_rationale": "Archivo display with Inter body and JetBrains Mono for run ids: an instrument-panel register. Table labels truncate with ellipsis; long pipeline names wrap in the detail header at 390px.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.75,
+      "archetype_differs": true,
+      "palette_family_differs": false,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0,
+      "pass": true
+    },
+    "archetype": "L8",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": false,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 4,
+        "previous": 5,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 4,
+      "valid": 4,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "fail",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

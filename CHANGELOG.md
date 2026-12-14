@@ -4,6 +4,91 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.0.0] — 2026-12-14
+### Added
+- Component catalogue: `core/components-library/catalogue.json` +
+  `catalogue.md` — 421 components / 26 families (shadcn 13, v0 8,
+  Bolt 9, Aceternity 50, Magic UI 41, Skiper 69, 21st 62, Vengeance
+  89, sections 32, templates 6, vanilla 30, adapters 12), each with
+  family, path, frameworks, source, licence, attribution and route
+  (adapted 102 / clean-room 131 / remix 97 / original 73 /
+  distilled-archetype 18). New suites: Skiper, 21st, Vengeance,
+  sections, vanilla twins, framework adapters. Notices in
+  `THIRD-PARTY-NOTICES.md`.
+- `scripts/build-catalogue.mjs` (deterministic index builder,
+  `--check` asserts currency) and `scripts/check-catalogue.mjs`
+  (quality gate; PASS, 0 baselined warnings). Both wired into all
+  three CIs alongside the palette gate.
+- `enhance-brief` skill (eighth) + `scripts/enhance-brief.mjs`
+  validator/auditor (`validate|audit [--strict] [--repair]`):
+  facts-ledger honesty, anti-slop lexicon, catalogue-id validity,
+  palette-role tokens, diversity baton — invented facts and repeats
+  fail closed. 17 tests (`scripts/enhance-brief.test.mjs`, in CI),
+  including symlinked-path invocation (main-guard realpath fix).
+- Business themes + font registry: `core/business-themes.json`
+  (12 themes) wired into `roll-brief.mjs --business <id>`;
+  `core/font-pairings.json` (21 pairings) drawn inside the rolled
+  voice. v18 roll unchanged without `--business`.
+- Palette character: `core/palette-characters.json` (8 classes —
+  calm-professional, clean-clinical, warm-local,
+  expressive-portfolio, bold-game, editorial, commerce-trust,
+  playful-consumer) with hue preferred/avoid bands, chroma caps,
+  richness floors and accent-area budgets (3–20%); serious classes
+  (calm-professional, clean-clinical, editorial, commerce-trust)
+  reject loud avoid-band palettes in `enhance-brief.mjs` and
+  `verify.mjs` (explicit user colour / `allow_loud` overrides).
+  Palette + typography are AI-decided in a rich colour space —
+  registries/curated palettes are seeds, bespoke seed-hue generation
+  with rich combinations (ink-brass, deep-green-brass,
+  ivory-ink-cobalt, charcoal-lime, plum-cream, black-neon-red, …)
+  is first-class, guardrails only (AA role pairs, caps + budget,
+  semantic status, dark/light, anti-repetition). `roll-brief.mjs
+  --character <id>` (else inferred from `--business`/`--surface`);
+  seeded proof: 0 loud / 0 dull serious rolls. Proof manifest:
+  stated character requires `palette_rationale` +
+  `typography_rationale` (audited with `palette_character` +
+  `diversity_distance`; `--strict` fails without). Chart
+  distinction: `--chart-1..5` lightness-stepped categorical tokens,
+  gated under deuteranopia/protanopia simulation in
+  `check-palettes.mjs` (432 theme blocks; adjacent < 0.05 OKLab
+  fails, non-adjacent warns — direct labels required).
+- API 0.2.0: `GET /v1/catalogue`, `GET /v1/catalogue/{id}`,
+  `GET /v1/themes` (now incl. palette-character summary),
+  `POST /v1/brief/validate` (character/palette_rationale accepted,
+  serious avoid-band rejection mirrored; API tests in CI);
+  API and CLI brief validators agree on pass/reject.
+- References 16–18: `enhance-brief-and-brief-audit.md`,
+  `industry-typography-and-wordmark.md`,
+  `palette-character-and-accent-budget.md` (18 total; CI asserts 18).
+- `examples/catalogue-fixtures/` — 16 acceptance brief/audit pairs
+  (8 catalogue + 8 palette-character), all strict-pass (rendered
+  sites/screenshots stay out of the kit).
+### Changed
+- React starter library synced from core (367 React-suite files +
+  `catalogue.json` copy + README at `src/components/library/`);
+  vanilla twins removed from the React starter (core-only, with
+  adapters and shadcn gap-fills — documented in the folder README).
+  Next.js/TanStack starters never carried the library; unchanged.
+- Core/starter status tokens aligned to the apply-brief derivation:
+  light status text on subtle tint now clears AA 4.5:1 (warning was
+  2.58:1, success 4.35, destructive 4.15, info 4.39);
+  `--chart-1..5` replaced the hex blue/violet set with
+  lightness-stepped categorical OKLCH tokens. Synced into all four
+  starter `tokens.css` copies, `core/tokens.json` and the
+  `core/themes/` presets; `check-palettes.mjs` core-token warnings
+  clear (one aggregate non-adjacent chart-simulation warning
+  remains — documented minimum).
+- core/AGENTS.md registers the catalogue, enhance-brief and business
+  themes (root AGENTS/CLAUDE/GEMINI regenerated); skills README,
+  START-HERE, components-manifest and the 4 editor adapters synced.
+- Scaffolders/installers ship `enhance-brief.mjs`,
+  `build-catalogue.mjs`, `check-catalogue.mjs` and the registries
+  (`core/business-themes.json`, `core/font-pairings.json`,
+  `core/palette-characters.json`,
+  `core/components-library/catalogue.json`) into target projects;
+  skills copy wholesale (enhance-brief included). PowerShell twins
+  mirrored, untested — no pwsh in the build VM.
+
 ## [18.0.0] — 2026-12-10
 ### Added
 - Stage 0.5 prompt repair (ui-hydrate/ui-architect): score the

@@ -345,3 +345,107 @@ Max 2 families + 1 mono accent. Display tracking −0.02…−0.03em, body
 Pairing rule: a serif display never pairs with a serif body; a grotesque
 display pairs with a neutral sans body; the mono is for data, labels,
 and indices — never paragraphs.
+
+## 4. Business themes & font pairing registry (catalogue)
+
+The tuple above answers "what does it look like"; the catalogue adds
+"what business is it for" as a fit constraint on the roll — never a
+fixed design. Industry reasoning: `industry-typography-and-wordmark.md`
+(distilled from the ui-ux-pro-max basic skill, MIT; datasets not
+vendored — palettes still come from §2's roll, contrast-solved).
+
+### `core/business-themes.json` — 12 business themes
+
+`salon`, `tea-cafe`, `florist`, `repair-service`, `restaurant`,
+`clothing-retail`, `clinic`, `gym`, `bakery`, `law-firm`,
+`real-estate`, `devtools-saas`. Each theme carries: `surfaces` (v18
+surface classes, primary first), `archetypeHints`, `paletteDirection`
+(`hueFamilies` + `avoid` in the roll's 12 hue buckets plus `neutral`,
+and `lightLean`: light/dark/either), `voiceHints` (subset of the 7
+voices), `density`, `componentFamilies` (hero, nav, marquee, stats,
+features, bento, services, menu, product, gallery, before-after,
+testimonials, logos, pricing, booking, FAQ, CTA, footer, sticky,
+announcement, map-hours, team, timeline, comparison, offer,
+animation-transition), `imageryDirection`, and `copyRegister`.
+
+### `core/font-pairings.json` — 21 pairings inside the 7 voices
+
+A voice is the register; a pairing is one concrete display/body/mono
+draw inside it, so the same voice stops meaning the same fonts every
+build. Each pairing: `id`, `display`, `body`, `mono`, `voices`,
+`industries` (business theme ids it fits), `register`,
+`googleFontsFamilies`, `licence` (OFL-1.1 via Google Fonts for every
+registered family — no commercial or Fontshare-only faces), and
+`fallbacks` stacks. `voicePairings` maps each of the 7 voices to its
+pairing ids (Geist Precision stays devtools-only). The §3 pairing rule
+still governs every entry.
+
+### Roll wiring (`scripts/roll-brief.mjs`)
+
+- `--business <id>` (aliases: `tea`, `flower`, `repair`, `clothing`,
+  …) narrows the archetype, voice and curated-palette pools and the
+  bespoke hue range to the theme's fit, and sets the bespoke dark
+  chance from `lightLean` (light ≤ 15% dark, dark ≥ 75% dark). The
+  purple ban still wins over a theme. Every narrowing is
+  intersection-with-fallback, so an explicit `--surface` that fights
+  the theme degrades gracefully instead of deadlocking; explicit
+  surface structure wins, the theme still constrains hue + pairing.
+- Without `--surface`, the theme's primary surface is inferred and
+  recorded (`surfaceInferredFromBusiness: true`) — a salon never rolls
+  a workspace tuple.
+- The roll emits `businessTheme`, `themeDirection` (density, component
+  families, imagery, copy register, palette direction) and
+  `fontPairing` (id + families + licence) into the brief.
+  `--font-pairing <id>` forces a registered pairing.
+- Without `--business`, behaviour is the v18 roll plus a pairing drawn
+  from the rolled voice's pool. The pairing draw uses an independent
+  seeded substream, so a legacy seed produces the identical
+  (archetype, palette, voice) sequence as before the catalogue.
+- Anti-repetition: the diversity window now excludes the legacy
+  `(archetype, hueFamily, voice)` tuple **and** any recorded
+  `(palette, fontPairing)` combo, when an alternative exists in the
+  pool. Record builds with `learn-from-feedback.mjs --record-build …
+  --business <id> --font-pairing <id>`; history entries without the
+  new fields (pre-catalogue) remain valid and simply contribute no
+  combo exclusion.
+
+## 5. Palette character tags (v20)
+
+Colour character is classified before the roll
+(`core/palette-characters.json`; full detail:
+`palette-character-and-accent-budget.md`). The 20 curated palettes above
+are seeds/examples in a rich, AI-decided colour space — bespoke seed-hue
+generation with a rich combination (ink-brass, deep-green-brass,
+ivory-ink-cobalt, charcoal-lime, plum-cream, black-neon-red,
+slate-cyan-signal, forest-cream-clay, terracotta-olive,
+midnight-champagne) is first-class. Each curated palette carries
+computed character tags in the registry (`characterFits`, from primary/
+accent chroma caps + richness floor + hue bands; loudness computed, not
+guessed). Current tags:
+
+- **calm-professional** (dashboard/ops/devtools; cap 0.14, budget 4%):
+  terracotta-linen, espresso-cream, olive-travertine, alabaster-river,
+  obsidian-champagne, midnight-copper, deep-forest-jade, nocturne-amber,
+  abyssal-emerald, pistachio-espresso, geist-void, geist-porcelain.
+  Not swiss-vermilion / slate-vermilion / cobalt-gallery (loud chroma)
+  and never magenta/pink bespoke hues.
+- **clean-clinical** (clinic; cap 0.13, budget 3%): olive-travertine,
+  alabaster-river, deep-forest-jade, carbon-cyan, abyssal-emerald,
+  geist-void, geist-porcelain.
+- **warm-local** (salon/cafe/bakery/florist/restaurant; cap 0.16,
+  budget 8%): the warm earth set — terracotta, saffron, espresso,
+  olive, citron, champagne, copper, jade, amber, emerald, coral, geist.
+- **expressive-portfolio / bold-game / playful-consumer** (vivid;
+  budgets 14/20/12%): only palettes clearing the richness floor tag
+  here — a dull palette is not expressive. Bespoke vivid hues are the
+  main supply.
+- **editorial** (blog/docs/law; cap 0.15, budget 5%) and
+  **commerce-trust** (shop/marketplace; cap 0.15, budget 6%): ink-led
+  warm/azure sets; magenta/pink avoid bands enforced.
+
+Roll wiring: `--character <id>` explicit, else inferred from
+`--business` then `--surface` (game surface → bold-game; blog →
+editorial; clinic business → clean-clinical). `--allow-loud` and
+`--override` are the recorded escape hatches; an explicit user colour
+always wins. Richness floor per character: dull all-grey is a defect,
+balanced against loud caps for serious tools.

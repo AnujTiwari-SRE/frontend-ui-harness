@@ -38,7 +38,7 @@ export function StickyScrollReveal({
             ref={(node) => {
               itemRefs.current[i] = node
             }}
-            className={cn("min-h-64 rounded-[var(--radius-card)] p-5 transition-opacity duration-300", active === i ? "opacity-100" : "opacity-40")}
+            className={cn("min-h-64 rounded-[var(--radius-card)] p-5 transition-opacity duration-300 motion-reduce:transition-none", active === i ? "opacity-100" : "opacity-40")}
           >
             <h3 className="font-sans text-xl font-semibold text-foreground">{item.title}</h3>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">{item.description}</p>

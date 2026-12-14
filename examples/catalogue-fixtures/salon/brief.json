@@ -1,0 +1,280 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "make a website for my salon, something nice",
+    "surface": "local-business",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "hair and beauty salon",
+      "primary_action": "book an appointment"
+    },
+    "inferred": {
+      "audience": "walk-in and returning local clients",
+      "primary_action": "book an appointment"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "business_name",
+        "value": "Rosewood Studio",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "content",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a2",
+        "field": "haircut_price_inr",
+        "value": 499,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a3",
+        "field": "colour_price_inr",
+        "value": 1499,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a4",
+        "field": "facial_price_inr",
+        "value": 899,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a5",
+        "field": "opening_time",
+        "value": "10 in the morning",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "hours",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a6",
+        "field": "area",
+        "value": "MG Road side street",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "location",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "salon",
+  "archetype_seed": "L4",
+  "palette_family": "rose",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "lora-karla",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-nav-html",
+      "family": "nav",
+      "section": "nav"
+    },
+    {
+      "catalogue_id": "vanilla-hero-html",
+      "family": "hero",
+      "section": "hero"
+    },
+    {
+      "catalogue_id": "sections-services-list",
+      "family": "services",
+      "section": "services"
+    },
+    {
+      "catalogue_id": "sections-before-after-slider",
+      "family": "before-after",
+      "section": "before-after"
+    },
+    {
+      "catalogue_id": "sections-team-grid-section",
+      "family": "team",
+      "section": "team"
+    },
+    {
+      "catalogue_id": "vanilla-booking-html",
+      "family": "booking",
+      "section": "booking"
+    },
+    {
+      "catalogue_id": "vanilla-footer-html",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "nav",
+    "hero",
+    "services",
+    "before-after",
+    "team",
+    "booking",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "nav",
+      "headline": "Rosewood Studio",
+      "copy": "Services, stylists and booking in one place.",
+      "assumed": true
+    },
+    {
+      "id": "hero",
+      "headline": "Hair that holds its shape past the weekend",
+      "copy": "Cuts, colour and care by stylists who ask how you actually wear it on a Tuesday.",
+      "assumed": true
+    },
+    {
+      "id": "services",
+      "headline": "Services and prices",
+      "copy": "Haircut \u20b9499. Full colour \u20b91499. Cleanup facial \u20b9899. Prices shown are sample content.",
+      "assumed": true
+    },
+    {
+      "id": "before-after",
+      "headline": "Before and after",
+      "copy": "Same chair, same light. Drag the handle to compare a sample transformation.",
+      "assumed": true
+    },
+    {
+      "id": "team",
+      "headline": "Meet the chairs",
+      "copy": "Sample stylist names stand in until the owner supplies the real team.",
+      "assumed": true
+    },
+    {
+      "id": "booking",
+      "headline": "Book a chair",
+      "copy": "Pick a service and a time. The studio confirms by phone before you come in.",
+      "assumed": true
+    },
+    {
+      "id": "footer",
+      "headline": "Find us",
+      "copy": "Sample address on a side street off MG Road. Doors open at 10 in the morning.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal",
+    "hover-lift"
+  ],
+  "imagery_direction": "Close crops of finished hair and hands at work, quiet backgrounds, true skin tones. No stock-photo gloss.",
+  "copy_voice": {
+    "tone": "plain, concrete, priced where it matters",
+    "examples": [
+      "Book a chair",
+      "Cuts priced before you sit down"
+    ],
+    "do": [
+      "name the thing and the price"
+    ],
+    "avoid": [
+      "hype adjectives without a mechanism"
+    ]
+  },
+  "constraints": [
+    "Assumed prices and names render with a visible Sample content badge",
+    "No ratings or testimonials until the owner supplies real ones"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L8",
+      "palette_family": "azure",
+      "font_pairing": "archivo-plex",
+      "component_ids": [
+        "vanilla-floating-dock-html",
+        "vanilla-command-palette-list-html",
+        "vanilla-stats-html",
+        "vanilla-magic-card-spotlight-html",
+        "sections-comparison-table",
+        "vanilla-timeline-html",
+        "vanilla-animation-transition-html"
+      ]
+    }
+  },
+  "fallback_reason": null,
+  "roll": {
+    "seed": 1000,
+    "palette": "bespoke-344",
+    "hue": 344,
+    "polarity": "light",
+    "voice": "Warm Craft Serif"
+  },
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 6,
+      "assumed_used": [
+        {
+          "token": "\u20b9499",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "\u20b91499",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "\u20b9899",
+          "field": "sections[2].copy"
+        },
+        {
+          "token": "10",
+          "field": "sections[6].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "salon",
+    "typography_pairing": "lora-karla",
+    "palette_family": "rose",
+    "archetype": "L4",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 7,
+        "previous": 7,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 7,
+      "valid": 7,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

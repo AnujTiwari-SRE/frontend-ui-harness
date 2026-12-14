@@ -1,0 +1,261 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "website for appliance repair service, people should call us",
+    "surface": "local-business",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "home appliance repair service",
+      "primary_action": "request a repair visit"
+    },
+    "inferred": {
+      "audience": "homeowners with a broken appliance",
+      "primary_action": "request a repair visit"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "business_name",
+        "value": "FixRight Home Repair",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "content",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a2",
+        "field": "visit_charge_inr",
+        "value": 299,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "price",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a3",
+        "field": "warranty_days",
+        "value": 90,
+        "source": "agent-assumed for acceptance fixture",
+        "category": "policy",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      },
+      {
+        "id": "a4",
+        "field": "service_area",
+        "value": "within the city ring road",
+        "source": "agent-assumed for acceptance fixture",
+        "category": "location",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "repair-service",
+  "archetype_seed": "L4",
+  "palette_family": "azure",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "outfit-dm-sans",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-floating-dock-html",
+      "family": "nav",
+      "section": "nav"
+    },
+    {
+      "catalogue_id": "sections-services-grid",
+      "family": "services",
+      "section": "services"
+    },
+    {
+      "catalogue_id": "vanilla-features-html",
+      "family": "features",
+      "section": "how-it-works"
+    },
+    {
+      "catalogue_id": "sections-comparison-table",
+      "family": "comparison",
+      "section": "compare"
+    },
+    {
+      "catalogue_id": "vanilla-faq-html",
+      "family": "faq",
+      "section": "faq"
+    },
+    {
+      "catalogue_id": "sections-booking-panel",
+      "family": "booking",
+      "section": "book-visit"
+    },
+    {
+      "catalogue_id": "vanilla-map-hours-html",
+      "family": "map-hours",
+      "section": "coverage"
+    },
+    {
+      "catalogue_id": "vanilla-footer-html",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "nav",
+    "services",
+    "how-it-works",
+    "compare",
+    "faq",
+    "book-visit",
+    "coverage",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "nav",
+      "headline": "FixRight",
+      "copy": "Appliance repair with the price said first.",
+      "assumed": true
+    },
+    {
+      "id": "services",
+      "headline": "What we fix",
+      "copy": "Fridges, washing machines, AC units and geysers, repaired at home.",
+      "assumed": true
+    },
+    {
+      "id": "how-it-works",
+      "headline": "How a visit runs",
+      "copy": "You describe the fault, a technician arrives with common spares, you approve the quote before work starts.",
+      "assumed": true
+    },
+    {
+      "id": "compare",
+      "headline": "Repair or replace",
+      "copy": "An honest table for when a repair stops making sense.",
+      "assumed": true
+    },
+    {
+      "id": "faq",
+      "headline": "Before you call",
+      "copy": "Visit charge \u20b9299, adjusted against the repair bill. Sample figure.",
+      "assumed": true
+    },
+    {
+      "id": "book-visit",
+      "headline": "Book a visit",
+      "copy": "Tell us the appliance and the fault. We call back with a time slot.",
+      "assumed": true
+    },
+    {
+      "id": "coverage",
+      "headline": "Where we go",
+      "copy": "Sample coverage within the city ring road, to be confirmed by the owner.",
+      "assumed": true
+    },
+    {
+      "id": "footer",
+      "headline": "FixRight Home Repair",
+      "copy": "Sample content. Warranty terms shown are assumed.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Technician hands, open panels, labelled spares. Real workbenches, no call-centre stock photos.",
+  "copy_voice": {
+    "tone": "plain, concrete, priced where it matters",
+    "examples": [
+      "Price said before the screwdriver comes out",
+      "Quote approved by you, then work starts"
+    ],
+    "do": [
+      "name the thing and the price"
+    ],
+    "avoid": [
+      "hype adjectives without a mechanism"
+    ]
+  },
+  "constraints": [
+    "Visit charge and warranty are assumed and badged",
+    "No invented job counts or ratings"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L5",
+      "palette_family": "rose",
+      "font_pairing": "dm-serif-karla",
+      "component_ids": [
+        "vanilla-nav-html",
+        "vanilla-announcement-html",
+        "sections-product-grid",
+        "vanilla-gallery-html",
+        "sections-offer-banner",
+        "sections-sticky-cta-bar",
+        "sections-legal-grid-footer"
+      ]
+    }
+  },
+  "fallback_reason": null,
+  "roll": {
+    "seed": 1000,
+    "palette": "bespoke-224",
+    "hue": 224,
+    "polarity": "light",
+    "voice": "Approachable Consumer"
+  },
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 2,
+      "assumed": 4,
+      "assumed_used": [
+        {
+          "token": "\u20b9299",
+          "field": "sections[4].copy"
+        }
+      ],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "repair-service",
+    "typography_pairing": "outfit-dm-sans",
+    "palette_family": "azure",
+    "archetype": "L4",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 8,
+        "previous": 7,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 8,
+      "valid": 8,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "pass",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

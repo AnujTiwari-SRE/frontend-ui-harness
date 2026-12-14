@@ -32,7 +32,7 @@ export function GlowingStarsCard({
     [starCount],
   )
   const onMove = (event: React.PointerEvent) => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return
+    if (!(window.matchMedia("(hover: hover) and (pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return
     const rect = ref.current?.getBoundingClientRect()
     if (!rect) return
     setSpot({ x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100, on: true })
@@ -53,7 +53,7 @@ export function GlowingStarsCard({
           />
         ))}
         <span
-          className="absolute inset-0 transition-opacity duration-300"
+          className="absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none"
           style={{
             opacity: spot.on ? 1 : 0,
             background: `radial-gradient(circle 9rem at ${spot.x}% ${spot.y}%, color-mix(in oklch, var(--primary) 22%, transparent), transparent 70%)`,

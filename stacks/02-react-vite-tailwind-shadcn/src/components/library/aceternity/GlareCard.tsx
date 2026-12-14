@@ -11,7 +11,7 @@ export function GlareCard({
   const ref = React.useRef<HTMLDivElement>(null)
   const [glare, setGlare] = React.useState({ x: 50, y: 50, on: false })
   const onMove = (event: React.PointerEvent) => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return
+    if (!(window.matchMedia("(hover: hover) and (pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return
     const rect = ref.current?.getBoundingClientRect()
     if (!rect) return
     setGlare({ x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100, on: true })
@@ -25,7 +25,7 @@ export function GlareCard({
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none"
         style={{
           opacity: glare.on ? 1 : 0,
           mixBlendMode: "overlay",

@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "website for our heritage hotel, room bookings",
+    "surface": "commerce",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "business_type": "heritage hotel",
+      "primary_action": "check room availability"
+    },
+    "inferred": {
+      "primary_action": "check room availability"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "hotel name",
+        "value": "The Champagne Courtyard",
+        "source": "agent-assumed for palette-character fixture",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "real-estate",
+  "archetype_seed": "L1",
+  "palette_family": "amber",
+  "palette": "bespoke-78",
+  "hue": 78,
+  "seedHue": 78,
+  "primary_chroma": 0.144,
+  "combination": {
+    "id": "midnight-champagne",
+    "label": "Midnight + champagne"
+  },
+  "character": {
+    "class": "warm-local",
+    "source": "inferred",
+    "accentAreaBudgetPct": 8,
+    "chromaCap": {
+      "primary": 0.16,
+      "accent": 0.13
+    },
+    "richnessFloor": 0.11
+  },
+  "palette_rationale": "Champagne-gold primary over midnight-tinted neutrals (midnight-champagne): warm-local richness with a heritage register. Accent stays on availability actions and room prices inside the 8 percent budget.",
+  "typography_rationale": "Playfair Display with DM Sans body: heritage serif headlines, long room names wrap inside cards at 390px, rates in tabular figures.",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "playfair-dm-sans",
+  "component_plan": [
+    {
+      "catalogue_id": "vanilla-hero-html",
+      "family": "hero",
+      "section": "hero"
+    },
+    {
+      "catalogue_id": "sections-product-grid",
+      "family": "product",
+      "section": "rooms"
+    },
+    {
+      "catalogue_id": "sections-gallery-grid",
+      "family": "gallery",
+      "section": "courtyard"
+    },
+    {
+      "catalogue_id": "sections-booking-panel",
+      "family": "booking",
+      "section": "booking"
+    },
+    {
+      "catalogue_id": "vanilla-footer-html",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "hero",
+    "rooms",
+    "courtyard",
+    "booking",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "headline": "Heritage hotel",
+      "copy": "Sample content for the hotel palette character fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Token-colour panels and typography carry the fixture; no photography, no hotlinked imagery.",
+  "copy_voice": {
+    "tone": "Concrete and plain.",
+    "examples": [
+      "Book a visit.",
+      "See the rooms."
+    ]
+  },
+  "constraints": [
+    "Tokens only, no raw hex in components",
+    "Accent area inside the character budget",
+    "Long names wrap at 390px without clipping"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L5",
+      "palette_family": "chartreuse",
+      "font_pairing": "jakarta-inter",
+      "component_ids": [
+        "vanilla-hero-html",
+        "sections-stats-band",
+        "sections-services-grid",
+        "sections-pricing-toggle-section",
+        "sections-booking-panel"
+      ]
+    },
+    "difference": {
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.4
+    }
+  },
+  "fallback_reason": null,
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "real-estate",
+    "typography_pairing": "playfair-dm-sans",
+    "palette_family": "amber",
+    "palette_character": {
+      "class": "warm-local",
+      "fit": "pass",
+      "accent_budget_pct": 8,
+      "loud": false
+    },
+    "palette_rationale": "Champagne-gold primary over midnight-tinted neutrals (midnight-champagne): warm-local richness with a heritage register. Accent stays on availability actions and room prices inside the 8 percent budget.",
+    "typography_rationale": "Playfair Display with DM Sans body: heritage serif headlines, long room names wrap inside cards at 390px, rates in tabular figures.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 0.9,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0.4,
+      "pass": true
+    },
+    "archetype": "L1",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 2,
+        "current": 5,
+        "previous": 5,
+        "ratio": 0.4,
+        "jaccard": 0.25
+      }
+    },
+    "catalogue": {
+      "planned": 5,
+      "valid": 5,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "fail",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

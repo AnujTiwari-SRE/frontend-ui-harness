@@ -11,6 +11,9 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { loadKit, routeBlueprints } from './kit.mjs';
 import { verifyHtml, CHECKS } from './verify.mjs';
+import { validateBrief } from './brief-validate.mjs';
+
+const API_VERSION = '0.2.0';
 
 const env = process.env;
 const cfg = {
@@ -166,7 +169,83 @@ async function handle(req, res) {
 
   if (method === 'GET' && path === '/v1/version') {
     return sendJson(req, res, 200, { ...base(req), kit_sha: kit.kitSha, catalogue_hash: kit.catalogueHash,
-      kit_files_indexed: kit.fileCount, blueprints: kit.blueprints.size, components: kit.components.size, api_version: '0.1.1' }, { etag: true });
+      kit_files_indexed: kit.fileCount, blueprints: kit.blueprints.size, components: kit.components.size,
+      catalogue_total: kit.catalogue.total, catalogue_families: Object.keys(kit.catalogue.families).length,
+      catalogue_available: kit.catalogue.available,
+      business_themes: kit.businessThemes.entries.length, font_pairings: kit.fontPairings.entries.length,
+      palette_characters: kit.paletteCharacters.entries.length,
+      api_version: API_VERSION }, { etag: true });
+  }
+  if (method === 'GET' && path === '/v1/catalogue') {
+    if (!kit.catalogue.available) throw new ApiError(503, 'catalogue_unavailable', kit.catalogue.error || 'catalogue unavailable in mounted kit');
+    const q = url.searchParams;
+    const filters = { family: q.get('family'), source: q.get('source'), route: q.get('route') };
+    const wantsList = Object.values(filters).some(Boolean) || q.has('limit') || q.has('offset') || q.get('list') === '1';
+    const summary = { ...base(req), total: kit.catalogue.total, catalogue_kit_version: kit.catalogue.kitVersion,
+      families: kit.catalogue.families, sources: kit.catalogue.sources, routes: kit.catalogue.routes };
+    if (!wantsList) return sendJson(req, res, 200, summary, { etag: true });
+    const parsePage = (name, fallback, cap) => {
+      if (!q.has(name)) return fallback;
+      const n = Number(q.get(name));
+      if (!Number.isInteger(n) || n < 0) throw bad(`${name} must be a non-negative integer`);
+      return Math.min(n, cap);
+    };
+    const limit = parsePage('limit', 50, 200);
+    const offset = parsePage('offset', 0, kit.catalogue.total);
+    const matched = kit.catalogue.entries.filter(e =>
+      (!filters.family || e.family === filters.family) &&
+      (!filters.source || e.source === filters.source) &&
+      (!filters.route || e.route === filters.route));
+    const page = matched.slice(offset, offset + limit).map(e => ({
+      id: e.id, family: e.family, source: e.source, licence: e.licence,
+      route: e.route, path: e.path, frameworks: e.frameworks }));
+    return sendJson(req, res, 200, { ...summary, filters, matched: matched.length,
+      pagination: { limit, offset, returned: page.length, has_more: offset + page.length < matched.length },
+      components: page }, { etag: true });
+  }
+  let mCat = path.match(/^\/v1\/catalogue\/(.+)$/);
+  if (method === 'GET' && mCat) {
+    if (!kit.catalogue.available) throw new ApiError(503, 'catalogue_unavailable', kit.catalogue.error || 'catalogue unavailable in mounted kit');
+    const id = decodeURIComponent(mCat[1]);
+    const entry = kit.catalogue.byId.get(id);
+    if (!entry) throw new ApiError(404, 'not_found', `catalogue component ${id} not found (GET /v1/catalogue lists ids)`);
+    return sendJson(req, res, 200, { ...base(req), component: entry }, { etag: true });
+  }
+  if (method === 'GET' && path === '/v1/themes') {
+    if (!kit.businessThemes.available && !kit.fontPairings.available && !kit.paletteCharacters.available) {
+      throw new ApiError(503, 'themes_unavailable', [kit.businessThemes.error, kit.fontPairings.error, kit.paletteCharacters.error].filter(Boolean).join('; '));
+    }
+    const full = url.searchParams.get('full') === '1';
+    return sendJson(req, res, 200, { ...base(req),
+      business_themes_available: kit.businessThemes.available, font_pairings_available: kit.fontPairings.available,
+      palette_characters_available: kit.paletteCharacters.available,
+      ...(kit.businessThemes.available ? {} : { business_themes_error: kit.businessThemes.error }),
+      ...(kit.fontPairings.available ? {} : { font_pairings_error: kit.fontPairings.error }),
+      ...(kit.paletteCharacters.available ? {} : { palette_characters_error: kit.paletteCharacters.error }),
+      counts: { business_themes: kit.businessThemes.entries.length, font_pairings: kit.fontPairings.entries.length,
+        palette_characters: kit.paletteCharacters.entries.length },
+      business_themes: full ? kit.businessThemes.entries
+        : kit.businessThemes.entries.map(t => ({ id: t.id, label: t.label ?? t.id, aliases: t.aliases ?? [] })),
+      font_pairings: full ? kit.fontPairings.entries
+        : kit.fontPairings.entries.map(p => ({ id: p.id, label: `${p.display} / ${p.body}`, display: p.display, body: p.body, mono: p.mono ?? null, voices: p.voices ?? [] })),
+      palette_characters: full ? kit.paletteCharacters.entries
+        : kit.paletteCharacters.entries.map(c => ({ id: c.id, label: c.label ?? c.id, serious: c.serious === true,
+            hue_bands: c.hueBands ?? null, chroma_cap: c.chromaCap ?? null,
+            richness_floor: c.richness?.chromaFloor ?? null,
+            accent_area_budget_pct: c.accentAreaBudgetPct ?? null,
+            saturation_character: c.saturationCharacter ?? null,
+            surfaces: c.surfaces ?? [], business_themes: c.businessThemes ?? [] })),
+      ...(full ? { registries: { business_themes: kit.businessThemes.raw, font_pairings: kit.fontPairings.raw,
+        palette_characters: kit.paletteCharacters.raw } } : {}) }, { etag: true });
+  }
+  if (method === 'POST' && path === '/v1/brief/validate') {
+    const b = await readBody();
+    if (!b || typeof b !== 'object' || Array.isArray(b) || !b.brief || typeof b.brief !== 'object' || Array.isArray(b.brief)) {
+      throw bad('body must be {brief:{...}, strict?:boolean}');
+    }
+    if (b.strict !== undefined && typeof b.strict !== 'boolean') throw bad('strict must be a boolean');
+    const report = validateBrief(b.brief, { strict: b.strict === true, kit });
+    return sendJson(req, res, report.verdict === 'pass' ? 200 : 422, { ...base(req), ...report });
   }
   if (method === 'POST' && path === '/v1/blueprints/route') {
     const b = await readBody();
@@ -242,7 +321,7 @@ async function handle(req, res) {
       const t0 = Date.now();
       const result = verifyHtml({ html: b.html, css: typeof b.css === 'string' ? b.css : '', checks: b.checks });
       return sendJson(req, res, 200, { ...base(req), ...result, duration_ms: Date.now() - t0,
-        tool_versions: { harness_api: '0.1.1', kit: kit.kitVersion, axe: kit.tooling.axe_vendored ? 'vendored-in-kit, not runnable stdlib-only' : 'absent' } });
+        tool_versions: { harness_api: API_VERSION, kit: kit.kitVersion, axe: kit.tooling.axe_vendored ? 'vendored-in-kit, not runnable stdlib-only' : 'absent' } });
     } finally { releaseVerify(); }
   }
   if (method === 'POST' && path === '/v1/screenshot') {

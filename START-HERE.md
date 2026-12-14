@@ -34,4 +34,12 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **29 stack & domain rulebooks** in `core/prompts/stacks/` (01-29), including 23 TanStack Start, 24 Motion Graphics, 25 Three.js/R3F, 26 Charts, 27 Mantine, 28 DaisyUI, 29 Base UI. The scaffolder copies only the one matching rulebook as `prompts/stack-rules.md`.
 - verify.mjs now also audits chart rendering and stuck-opacity motion failures (normal + reduced motion), recorded in verify-report.json.
 
+## v20 additions
+- **Component catalogue:** `core/components-library/catalogue.json` indexes 421 components / 26 families (shadcn, v0, Bolt, Aceternity, Magic UI, Skiper, 21st, Vengeance, sections, templates, vanilla twins, adapters) with source/licence/route per item; gates: `node scripts/build-catalogue.mjs --check`, `node scripts/check-catalogue.mjs`.
+- **enhance-brief skill (the eighth):** after Stage 0.5 prompt repair, author the brief and run `node scripts/enhance-brief.mjs validate <brief.json> --strict` — invented facts, slop copy, unknown catalogue ids and same-as-last-build repeats fail closed.
+- **Business themes + font pairings:** `node scripts/roll-brief.mjs --business salon` (12 themes in `core/business-themes.json`; 21 pairings in `core/font-pairings.json`).
+- **Palette character:** colour character is classified before colour rolls (`core/palette-characters.json`, 8 classes; chroma caps + richness floors + accent-area budgets; serious classes reject loud avoid-band palettes — explicit user colour / `allow_loud` overrides). `node scripts/roll-brief.mjs --character calm-professional` (else inferred from `--business`/`--surface`); stated character requires `palette_rationale` + `typography_rationale` in the brief (proof manifest, `--strict`).
+- **API 0.2.0:** `GET /v1/catalogue`, `GET /v1/catalogue/{id}`, `GET /v1/themes` (incl. palette-character summary), `POST /v1/brief/validate` join the existing `/v1` surface (see `api/API.md`).
+- References: 18 in `core/references/`.
+
 > Using an agent other than Claude Code - Cursor, Codex, Gemini, VS Code, Windsurf, Zed, Muse, or a browser chat? See **Install for your agent** in README.md. The same core works everywhere; only the adapter file changes.

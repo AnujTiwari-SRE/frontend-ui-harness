@@ -1,0 +1,611 @@
+{
+  "description": "Font pairing registry. Extends the 7 typographic voices in core/references/layout-and-diversity-matrix.md section 3: a voice is the register, a pairing is one concrete display/body/mono draw inside that register. scripts/roll-brief.mjs draws the pairing (seeded) after rolling the voice, so two builds in the same voice no longer automatically share the same fonts. Pairing rule from the matrix still holds: serif display + sans body, grotesque display + neutral sans body, mono for data/labels/indices only, never paragraphs. Max 2 families + 1 mono accent.",
+  "licenceNote": "Every family below is open-licensed and distributed via Google Fonts under the SIL Open Font License 1.1. Verify the licence file in the source you fetch from before shipping, as with any face. No commercial or Fontshare-only faces are registered here.",
+  "pairings": [
+    {
+      "body": "Inter",
+      "display": "Space Grotesk",
+      "fallbacks": {
+        "body": "\"Inter\", system-ui, -apple-system, sans-serif",
+        "display": "\"Space Grotesk\", \"Archivo\", system-ui, sans-serif",
+        "mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, monospace"
+      },
+      "googleFontsFamilies": [
+        "Space Grotesk",
+        "Inter",
+        "JetBrains Mono"
+      ],
+      "id": "space-grotesk-inter",
+      "industries": [
+        "devtools-saas",
+        "repair-service",
+        "real-estate",
+        "clothing-retail"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "JetBrains Mono",
+      "register": "engineered, exact; the canonical Swiss Precision draw",
+      "voices": [
+        "Swiss Precision"
+      ]
+    },
+    {
+      "body": "Plus Jakarta Sans",
+      "display": "Fraunces",
+      "fallbacks": {
+        "body": "\"Plus Jakarta Sans\", system-ui, sans-serif",
+        "display": "\"Fraunces\", Georgia, serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Fraunces",
+        "Plus Jakarta Sans",
+        "IBM Plex Mono"
+      ],
+      "id": "fraunces-jakarta",
+      "industries": [
+        "tea-cafe",
+        "bakery",
+        "restaurant",
+        "florist"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "handmade, warm; optical-size serif over a friendly grotesque",
+      "voices": [
+        "Warm Craft Serif"
+      ]
+    },
+    {
+      "body": "Manrope",
+      "display": "Instrument Serif",
+      "fallbacks": {
+        "body": "\"Manrope\", system-ui, sans-serif",
+        "display": "\"Instrument Serif\", Georgia, serif",
+        "mono": "\"JetBrains Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Instrument Serif",
+        "Manrope",
+        "JetBrains Mono"
+      ],
+      "id": "instrument-manrope",
+      "industries": [
+        "salon",
+        "clothing-retail",
+        "florist",
+        "law-firm"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "JetBrains Mono",
+      "register": "print, considered; light editorial serif, quiet sans body",
+      "voices": [
+        "Editorial Magazine"
+      ]
+    },
+    {
+      "body": "DM Sans",
+      "display": "Bricolage Grotesque",
+      "fallbacks": {
+        "body": "\"DM Sans\", system-ui, sans-serif",
+        "display": "\"Bricolage Grotesque\", \"Archivo\", system-ui, sans-serif",
+        "mono": "\"Space Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Bricolage Grotesque",
+        "DM Sans",
+        "Space Mono"
+      ],
+      "id": "bricolage-dm-sans",
+      "industries": [
+        "gym",
+        "clothing-retail",
+        "salon"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "Space Mono",
+      "register": "loud, cultural; irregular display energy, plain-spoken body",
+      "voices": [
+        "Expressive Modern"
+      ]
+    },
+    {
+      "body": "DM Sans",
+      "display": "Outfit",
+      "fallbacks": {
+        "body": "\"DM Sans\", system-ui, sans-serif",
+        "display": "\"Outfit\", system-ui, sans-serif",
+        "mono": "\"JetBrains Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Outfit",
+        "DM Sans",
+        "JetBrains Mono"
+      ],
+      "id": "outfit-dm-sans",
+      "industries": [
+        "clinic",
+        "bakery",
+        "repair-service",
+        "clothing-retail"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "JetBrains Mono",
+      "register": "friendly, clear; geometric display that stays legible at UI sizes",
+      "voices": [
+        "Approachable Consumer"
+      ]
+    },
+    {
+      "body": "IBM Plex Sans",
+      "display": "Archivo",
+      "fallbacks": {
+        "body": "\"IBM Plex Sans\", system-ui, sans-serif",
+        "display": "\"Archivo\", system-ui, sans-serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Archivo",
+        "IBM Plex Sans",
+        "IBM Plex Mono"
+      ],
+      "id": "archivo-plex",
+      "industries": [
+        "repair-service",
+        "gym",
+        "devtools-saas"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "spec-sheet, dense; grotesque display, institutional body and mono from one superfamily",
+      "voices": [
+        "Industrial Technical"
+      ]
+    },
+    {
+      "body": "Geist",
+      "display": "Geist",
+      "fallbacks": {
+        "body": "\"Geist\", \"Geist Sans\", \"Inter\", system-ui, sans-serif",
+        "display": "\"Geist\", \"Geist Sans\", \"Inter\", system-ui, sans-serif",
+        "mono": "\"Geist Mono\", ui-monospace, SFMono-Regular, monospace"
+      },
+      "googleFontsFamilies": [
+        "Geist",
+        "Geist Mono"
+      ],
+      "id": "geist-geist",
+      "industries": [
+        "devtools-saas"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "Geist Mono",
+      "register": "v0/Vercel register, telemetry-crisp; devtools surface only, never a default",
+      "voices": [
+        "Geist Precision"
+      ]
+    },
+    {
+      "body": "DM Sans",
+      "display": "Playfair Display",
+      "fallbacks": {
+        "body": "\"DM Sans\", system-ui, sans-serif",
+        "display": "\"Playfair Display\", Georgia, serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Playfair Display",
+        "DM Sans",
+        "IBM Plex Mono"
+      ],
+      "id": "playfair-dm-sans",
+      "industries": [
+        "salon",
+        "law-firm",
+        "restaurant",
+        "clothing-retail"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "high-contrast editorial serif; beauty and formal registers, display sizes only",
+      "voices": [
+        "Editorial Magazine"
+      ]
+    },
+    {
+      "body": "Karla",
+      "display": "DM Serif Display",
+      "fallbacks": {
+        "body": "\"Karla\", system-ui, sans-serif",
+        "display": "\"DM Serif Display\", Georgia, serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "DM Serif Display",
+        "Karla",
+        "IBM Plex Mono"
+      ],
+      "id": "dm-serif-karla",
+      "industries": [
+        "bakery",
+        "tea-cafe",
+        "florist"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "soft shopfront serif with an unpretentious grotesque body; neighbourhood register",
+      "voices": [
+        "Warm Craft Serif",
+        "Approachable Consumer"
+      ]
+    },
+    {
+      "body": "Work Sans",
+      "display": "Libre Franklin",
+      "fallbacks": {
+        "body": "\"Work Sans\", system-ui, sans-serif",
+        "display": "\"Libre Franklin\", \"Archivo\", system-ui, sans-serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Libre Franklin",
+        "Work Sans",
+        "IBM Plex Mono"
+      ],
+      "id": "libre-franklin-work-sans",
+      "industries": [
+        "law-firm",
+        "clinic",
+        "real-estate"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "institutional American grotesque; serious without going corporate-blue",
+      "voices": [
+        "Swiss Precision",
+        "Editorial Magazine"
+      ]
+    },
+    {
+      "body": "Manrope",
+      "display": "Sora",
+      "fallbacks": {
+        "body": "\"Manrope\", system-ui, sans-serif",
+        "display": "\"Sora\", system-ui, sans-serif",
+        "mono": "\"JetBrains Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Sora",
+        "Manrope",
+        "JetBrains Mono"
+      ],
+      "id": "sora-manrope",
+      "industries": [
+        "devtools-saas",
+        "gym",
+        "clinic"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "JetBrains Mono",
+      "register": "techno-geometric display, calm body; product-led SaaS and energetic services",
+      "voices": [
+        "Expressive Modern",
+        "Swiss Precision"
+      ]
+    },
+    {
+      "body": "Inter",
+      "display": "Newsreader",
+      "fallbacks": {
+        "body": "\"Inter\", system-ui, sans-serif",
+        "display": "\"Newsreader\", Georgia, serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Newsreader",
+        "Inter",
+        "IBM Plex Mono"
+      ],
+      "id": "newsreader-inter",
+      "industries": [
+        "law-firm",
+        "real-estate",
+        "tea-cafe"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "newspaper serif at display sizes, neutral UI body; long-form trust",
+      "voices": [
+        "Editorial Magazine"
+      ]
+    },
+    {
+      "body": "Work Sans",
+      "display": "Source Serif 4",
+      "fallbacks": {
+        "body": "\"Work Sans\", system-ui, sans-serif",
+        "display": "\"Source Serif 4\", Georgia, serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Source Serif 4",
+        "Work Sans",
+        "IBM Plex Mono"
+      ],
+      "id": "source-serif-work-sans",
+      "industries": [
+        "clinic",
+        "law-firm",
+        "real-estate"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "text-serif authority with a plain workhorse body; professional services",
+      "voices": [
+        "Editorial Magazine",
+        "Approachable Consumer"
+      ]
+    },
+    {
+      "body": "DM Sans",
+      "display": "Fraunces",
+      "fallbacks": {
+        "body": "\"DM Sans\", system-ui, sans-serif",
+        "display": "\"Fraunces\", Georgia, serif",
+        "mono": "\"Space Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Fraunces",
+        "DM Sans",
+        "Space Mono"
+      ],
+      "id": "fraunces-dm-sans",
+      "industries": [
+        "florist",
+        "tea-cafe",
+        "salon",
+        "bakery"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "Space Mono",
+      "register": "wonky-axis craft serif, plainer body than fraunces-jakarta; boutique retail",
+      "voices": [
+        "Warm Craft Serif"
+      ]
+    },
+    {
+      "body": "Inter",
+      "display": "Archivo",
+      "fallbacks": {
+        "body": "\"Inter\", system-ui, sans-serif",
+        "display": "\"Archivo\", system-ui, sans-serif",
+        "mono": "\"JetBrains Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Archivo",
+        "Inter",
+        "JetBrains Mono"
+      ],
+      "id": "archivo-inter",
+      "industries": [
+        "repair-service",
+        "gym",
+        "real-estate"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "JetBrains Mono",
+      "register": "condensed-capable grotesque display, maximum-legibility body; data-heavy services",
+      "voices": [
+        "Industrial Technical",
+        "Swiss Precision"
+      ]
+    },
+    {
+      "body": "Karla",
+      "display": "Lora",
+      "fallbacks": {
+        "body": "\"Karla\", system-ui, sans-serif",
+        "display": "\"Lora\", Georgia, serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Lora",
+        "Karla",
+        "IBM Plex Mono"
+      ],
+      "id": "lora-karla",
+      "industries": [
+        "salon",
+        "clinic",
+        "restaurant"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "calligraphic soft serif, conversational body; calm premium services",
+      "voices": [
+        "Warm Craft Serif",
+        "Editorial Magazine"
+      ]
+    },
+    {
+      "body": "Inter",
+      "display": "Plus Jakarta Sans",
+      "fallbacks": {
+        "body": "\"Inter\", system-ui, sans-serif",
+        "display": "\"Plus Jakarta Sans\", system-ui, sans-serif",
+        "mono": "\"JetBrains Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Plus Jakarta Sans",
+        "Inter",
+        "JetBrains Mono"
+      ],
+      "id": "jakarta-inter",
+      "industries": [
+        "clothing-retail",
+        "clinic",
+        "bakery"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "JetBrains Mono",
+      "register": "rounded grotesque display, neutral body; consumer commerce without cuteness",
+      "voices": [
+        "Approachable Consumer",
+        "Expressive Modern"
+      ]
+    },
+    {
+      "body": "IBM Plex Sans",
+      "display": "Space Grotesk",
+      "fallbacks": {
+        "body": "\"IBM Plex Sans\", system-ui, sans-serif",
+        "display": "\"Space Grotesk\", system-ui, sans-serif",
+        "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Space Grotesk",
+        "IBM Plex Sans",
+        "IBM Plex Mono"
+      ],
+      "id": "space-grotesk-plex",
+      "industries": [
+        "devtools-saas",
+        "repair-service"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "IBM Plex Mono",
+      "register": "engineered display, institutional body; infrastructure and trades-with-telemetry",
+      "voices": [
+        "Swiss Precision",
+        "Industrial Technical"
+      ]
+    },
+    {
+      "body": "DM Sans",
+      "display": "Instrument Serif",
+      "fallbacks": {
+        "body": "\"DM Sans\", system-ui, sans-serif",
+        "display": "\"Instrument Serif\", Georgia, serif",
+        "mono": "\"Space Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Instrument Serif",
+        "DM Sans",
+        "Space Mono"
+      ],
+      "id": "instrument-dm-sans",
+      "industries": [
+        "florist",
+        "salon",
+        "clothing-retail"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "Space Mono",
+      "register": "fashion-editorial serif with a casual body and playful mono accents",
+      "voices": [
+        "Editorial Magazine",
+        "Expressive Modern"
+      ]
+    },
+    {
+      "body": "Manrope",
+      "display": "Outfit",
+      "fallbacks": {
+        "body": "\"Manrope\", system-ui, sans-serif",
+        "display": "\"Outfit\", system-ui, sans-serif",
+        "mono": "\"JetBrains Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Outfit",
+        "Manrope",
+        "JetBrains Mono"
+      ],
+      "id": "outfit-manrope",
+      "industries": [
+        "gym",
+        "clinic",
+        "real-estate",
+        "clothing-retail"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "JetBrains Mono",
+      "register": "geometric display, softer body than outfit-dm-sans; friendly fitness and services",
+      "voices": [
+        "Approachable Consumer"
+      ]
+    },
+    {
+      "body": "Inter",
+      "display": "Geist",
+      "fallbacks": {
+        "body": "\"Inter\", system-ui, sans-serif",
+        "display": "\"Geist\", \"Geist Sans\", \"Inter\", system-ui, sans-serif",
+        "mono": "\"JetBrains Mono\", ui-monospace, monospace"
+      },
+      "googleFontsFamilies": [
+        "Geist",
+        "Inter",
+        "JetBrains Mono"
+      ],
+      "id": "geist-inter",
+      "industries": [
+        "devtools-saas"
+      ],
+      "licence": "OFL-1.1 via Google Fonts",
+      "mono": "JetBrains Mono",
+      "register": "Geist display register with a neutral body; devtools marketing that must still read long-form",
+      "voices": [
+        "Geist Precision",
+        "Swiss Precision"
+      ]
+    }
+  ],
+  "version": 1,
+  "voicePairings": {
+    "Approachable Consumer": [
+      "outfit-dm-sans",
+      "dm-serif-karla",
+      "source-serif-work-sans",
+      "jakarta-inter",
+      "outfit-manrope"
+    ],
+    "Editorial Magazine": [
+      "instrument-manrope",
+      "playfair-dm-sans",
+      "libre-franklin-work-sans",
+      "newsreader-inter",
+      "source-serif-work-sans",
+      "lora-karla",
+      "instrument-dm-sans"
+    ],
+    "Expressive Modern": [
+      "bricolage-dm-sans",
+      "sora-manrope",
+      "jakarta-inter",
+      "instrument-dm-sans"
+    ],
+    "Geist Precision": [
+      "geist-geist",
+      "geist-inter"
+    ],
+    "Industrial Technical": [
+      "archivo-plex",
+      "archivo-inter",
+      "space-grotesk-plex"
+    ],
+    "Swiss Precision": [
+      "space-grotesk-inter",
+      "libre-franklin-work-sans",
+      "sora-manrope",
+      "archivo-inter",
+      "space-grotesk-plex",
+      "geist-inter"
+    ],
+    "Warm Craft Serif": [
+      "fraunces-jakarta",
+      "dm-serif-karla",
+      "fraunces-dm-sans",
+      "lora-karla"
+    ]
+  }
+}

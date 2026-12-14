@@ -7,6 +7,7 @@ export function AnimatedList({ items, interval = 900, maxVisible = 6, loop = fal
   const [count, setCount] = useState(0);
   useEffect(() => {
     if (!items.length) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(items.length); return; }
     let idx = 0; let timer: ReturnType<typeof setInterval> | undefined;
     const start = setTimeout(() => {
       timer = setInterval(() => {
@@ -21,7 +22,7 @@ export function AnimatedList({ items, interval = 900, maxVisible = 6, loop = fal
   const visible = items.slice(0, count).slice(-maxVisible).reverse();
   return (
     <div className={cn("flex flex-col gap-3", className)} aria-live="polite">
-      <style>{`@keyframes list-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }`}</style>
+      <style>{`@keyframes list-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } } @media (prefers-reduced-motion: reduce) { @keyframes list-in { from { opacity: 1; } to { opacity: 1; } } }`}</style>
       {visible.map((item, i) => (<div key={`${count - i}`} style={i === 0 ? { animation: "list-in 350ms var(--ease-out) both" } : undefined}>{item}</div>))}
       {!visible.length ? <p className="text-sm text-muted-foreground">Nothing here yet.</p> : null}
     </div>

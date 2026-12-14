@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "source": "agent",
+  "request": {
+    "raw": "blog for long essays on design and craft",
+    "surface": "editorial",
+    "stack": "html"
+  },
+  "facts_ledger": {
+    "known": {
+      "publication_type": "essay blog",
+      "primary_action": "read the latest essay"
+    },
+    "inferred": {
+      "primary_action": "read the latest essay"
+    },
+    "assumed": [
+      {
+        "id": "a1",
+        "field": "publication name",
+        "value": "The Margin Notes",
+        "source": "agent-assumed for palette-character fixture",
+        "rendered": true,
+        "replaceWith": "owner-supplied fact before launch"
+      }
+    ]
+  },
+  "business_theme": "law-firm",
+  "archetype_seed": "L4",
+  "palette_family": "orange",
+  "palette": "bespoke-38",
+  "hue": 38,
+  "seedHue": 38,
+  "primary_chroma": 0.135,
+  "combination": {
+    "id": "terracotta-olive",
+    "label": "Terracotta + olive"
+  },
+  "character": {
+    "class": "editorial",
+    "source": "inferred",
+    "accentAreaBudgetPct": 5,
+    "chromaCap": {
+      "primary": 0.15,
+      "accent": 0.12
+    },
+    "richnessFloor": 0.09
+  },
+  "palette_rationale": "Terracotta primary with olive accent on warm paper (terracotta-olive): editorial richness, ink-led, no magenta shout. Accent marks links and rules inside the 5 percent budget.",
+  "typography_rationale": "Newsreader serif display and body accents with Inter for UI labels: print register, generous line-height, long essay titles wrap without orphans at 390px.",
+  "palette_roles": {
+    "background": "--background",
+    "surface": "--surface",
+    "card": "--card",
+    "foreground": "--foreground",
+    "primary": "--primary",
+    "accent": "--accent",
+    "border": "--border"
+  },
+  "typography_pairing": "newsreader-inter",
+  "component_plan": [
+    {
+      "catalogue_id": "sections-hero-centered-statement",
+      "family": "hero",
+      "section": "masthead"
+    },
+    {
+      "catalogue_id": "sections-services-list",
+      "family": "services",
+      "section": "essays"
+    },
+    {
+      "catalogue_id": "vanilla-cta-html",
+      "family": "cta",
+      "section": "subscribe"
+    },
+    {
+      "catalogue_id": "vanilla-footer-html",
+      "family": "footer",
+      "section": "footer"
+    }
+  ],
+  "section_order": [
+    "masthead",
+    "essays",
+    "subscribe",
+    "footer"
+  ],
+  "sections": [
+    {
+      "id": "masthead",
+      "headline": "Design notes blog",
+      "copy": "Sample content for the blog palette character fixture.",
+      "assumed": true
+    }
+  ],
+  "motion_presets": [
+    "tier-1-reveal"
+  ],
+  "imagery_direction": "Token-colour panels and typography carry the fixture; no photography, no hotlinked imagery.",
+  "copy_voice": {
+    "tone": "Concrete and plain.",
+    "examples": [
+      "Book a visit.",
+      "See the rooms."
+    ]
+  },
+  "constraints": [
+    "Tokens only, no raw hex in components",
+    "Accent area inside the character budget",
+    "Long names wrap at 390px without clipping"
+  ],
+  "diversity_baton": {
+    "previous": {
+      "archetype": "L2",
+      "palette_family": "red",
+      "font_pairing": "sora-manrope",
+      "component_ids": [
+        "vanilla-hero-html",
+        "sections-stats-band",
+        "sections-feature-alternating-rows",
+        "sections-cta-band"
+      ]
+    },
+    "difference": {
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0
+    }
+  },
+  "fallback_reason": null,
+  "brief_audit": {
+    "source": "agent",
+    "facts": {
+      "known": 2,
+      "inferred": 1,
+      "assumed": 1,
+      "assumed_used": [],
+      "invented": []
+    },
+    "slop_hits": [],
+    "theme": "law-firm",
+    "typography_pairing": "newsreader-inter",
+    "palette_family": "orange",
+    "palette_character": {
+      "class": "editorial",
+      "fit": "pass",
+      "accent_budget_pct": 5,
+      "loud": false
+    },
+    "palette_rationale": "Terracotta primary with olive accent on warm paper (terracotta-olive): editorial richness, ink-led, no magenta shout. Accent marks links and rules inside the 5 percent budget.",
+    "typography_rationale": "Newsreader serif display and body accents with Inter for UI labels: print register, generous line-height, long essay titles wrap without orphans at 390px.",
+    "diversity_distance": {
+      "measured": true,
+      "score": 1,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap_ratio": 0,
+      "pass": true
+    },
+    "archetype": "L4",
+    "diversity": {
+      "measured": true,
+      "previous_source": "diversity_baton.previous",
+      "pass": true,
+      "archetype_differs": true,
+      "palette_family_differs": true,
+      "font_pairing_differs": true,
+      "component_overlap": {
+        "shared": 0,
+        "current": 4,
+        "previous": 4,
+        "ratio": 0,
+        "jaccard": 0
+      }
+    },
+    "catalogue": {
+      "planned": 4,
+      "valid": 4,
+      "unknown": [],
+      "family_mismatches": []
+    },
+    "verdict": "fail",
+    "fallback_reason": null,
+    "repairs": []
+  }
+}

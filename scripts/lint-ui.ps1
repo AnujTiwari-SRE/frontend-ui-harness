@@ -170,6 +170,43 @@ if ($HookStdin) {
     $rootIndex = Join-Path $Target "index.html"
     if (Test-Path $rootIndex) { $resolvedIndex = (Resolve-Path $rootIndex).Path; if ($files -notcontains $resolvedIndex) { $files += $resolvedIndex } }
     foreach ($f in $files) { Scan-File $f }
+    # v20 catalogue gate (mirror of lint-ui.sh, simplified): when a
+    # components-library catalogue is present in the target, run the
+    # deterministic Node gate. Absent catalogue = unchanged behaviour.
+    # Node or the gate script missing = warn-skip, never silent.
+    # NOTE: untested on Windows (no pwsh in the kit CI image used to author
+    # this) - logic mirrors the .sh twin; verify on a Windows machine.
+    $catalogue = $null; $catRoot = $null
+    foreach ($cand in @("core/components-library/catalogue.json", "components-library/catalogue.json")) {
+      $p = Join-Path $Target $cand
+      if (Test-Path $p) {
+        $catalogue = $p
+        $catRoot = Split-Path (Split-Path $p -Parent) -Parent
+        if ((Split-Path $catRoot -Leaf) -eq "core") { $catRoot = Split-Path $catRoot -Parent }
+        break
+      }
+    }
+    # Registry-only catalogue.json (scaffold/install) has no library
+    # sources beside it: warn-skip, mirroring lint-ui.sh.
+    if ($catalogue) {
+      $libDir = Split-Path $catalogue -Parent
+      $src = Get-ChildItem -LiteralPath $libDir -Recurse -File -Include *.tsx, *.html, *.vue -ErrorAction SilentlyContinue | Select-Object -First 1
+      if (-not $src) { Warn "catalogue: $catalogue is a registry-only copy (no library sources beside it) - catalogue gate skipped; run it in the kit"; $catalogue = $null }
+    }
+    if ($catalogue) {
+      $check = $null
+      foreach ($cand in @((Join-Path $PSScriptRoot "check-catalogue.mjs"), (Join-Path $catRoot "scripts/check-catalogue.mjs"), (Join-Path $Target "scripts/check-catalogue.mjs"))) {
+        if (Test-Path $cand) { $check = $cand; break }
+      }
+      $node = Get-Command node -ErrorAction SilentlyContinue
+      if (-not $check) { Warn "catalogue: $catalogue present but scripts/check-catalogue.mjs not found - catalogue gate skipped" }
+      elseif (-not $node) { Warn "catalogue: node not found - catalogue gate skipped (install Node or run node scripts/check-catalogue.mjs elsewhere)" }
+      else {
+        $catOut = & node $check --root $catRoot --catalogue $catalogue --summary 2>&1
+        $catOut | ForEach-Object { Write-Output $_ }
+        if ($LASTEXITCODE -ne 0) { Note "catalogue: check-catalogue gate failed (see FAIL lines above)" }
+      }
+    }
     Invoke-Typecheck $Target
   }
 }
