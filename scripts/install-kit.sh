@@ -48,7 +48,7 @@ cp "$KIT/verification/vendor/axe.min.js" "$KIT/verification/vendor/README.md" "$
 cp "$KIT/core/content-packs/"*.md "$DIR/content-packs/" 2>/dev/null || true
 # v20 registries at validator/roll default paths (scripts/../core/...)
 mkdir -p "$DIR/core/components-library"
-cp "$KIT/core/business-themes.json" "$KIT/core/font-pairings.json" "$KIT/core/palette-characters.json" "$DIR/core/" 2>/dev/null || true
+cp "$KIT/core/business-themes.json" "$KIT/core/font-pairings.json" "$KIT/core/palette-characters.json" "$KIT/core/concepts.json" "$DIR/core/" 2>/dev/null || true
 cp "$KIT/core/components-library/catalogue.json" "$DIR/core/components-library/" 2>/dev/null || true
 # v13: self-improvement memory seeds land only when absent (learned state belongs to the user)
 if [ ! -d "$DIR/memory" ]; then mkdir -p "$DIR/memory"; cp "$KIT/memory/"*.json "$KIT/memory/"*.md "$DIR/memory/" 2>/dev/null || true; fi

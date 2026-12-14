@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery Masonry — Vanilla</title>
+<!--
+  id: vanilla-gallery-masonry-html
+  family: gallery
+  lineage: skiper — ParallaxColumnsGallery pattern (multi-column gallery with offset column rhythm)
+  licence route: clean-room (Skiper UI public pattern names/descriptions only) — original code, no upstream material
+  Masonry columns with varied tile heights and category filter buttons; token-panel placeholders stand in for real imagery.
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.2.0;
+  no upstream code, copy, assets or trade dress. Self-contained section
+  snippet: token names mirror core/tokens.css (delete the local :root
+  fallback and import tokens.css in production). Sample copy is marked
+  data-assumed — replace before launch.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  a{color:var(--primary)} .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9} .btn-ghost{background:var(--card);color:var(--foreground);border-color:var(--border)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm)}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  .filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.5rem}
+  .filters button{min-height:2.75rem;padding:.5rem 1.125rem;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font:inherit;font-size:.875rem;font-weight:500;cursor:pointer}
+  .filters button:hover{color:var(--foreground);border-color:var(--border-strong)}
+  .filters button[aria-pressed="true"]{background:var(--primary);border-color:transparent;color:var(--primary-foreground)}
+  .masonry{columns:1;column-gap:1rem} @media(min-width:640px){.masonry{columns:2}} @media(min-width:960px){.masonry{columns:3}}
+  .tile{break-inside:avoid;margin:0 0 1rem}
+  .tile[hidden]{display:none}
+  .ph{border:1px solid var(--border);border-radius:var(--radius-card);height:calc(var(--h) * 4.5rem)}
+  .ph-0{background:linear-gradient(150deg,var(--primary-subtle),var(--surface))}
+  .ph-1{background:linear-gradient(150deg,var(--success-subtle),var(--surface))}
+  .ph-2{background:linear-gradient(150deg,var(--accent),var(--muted))}
+  .tile figcaption{padding:.5rem .25rem 0;font-size:.875rem;font-weight:500}
+  .empty{border:1px dashed var(--border-strong);border-radius:var(--radius-card);padding:2rem;text-align:center;color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-gallery-masonry-html" data-assumed="gallery-images" aria-labelledby="gallery-masonry-title">
+  <h1 id="gallery-masonry-title">Gallery</h1>
+  <p class="lede">Token panels stand in for real photography. <span class="badge">Sample content</span></p>
+  <div class="filters" role="group" aria-label="Filter gallery by category" data-filters>
+    <button type="button" aria-pressed="true" data-filter="all">All</button>
+    <button type="button" aria-pressed="false" data-filter="work">Work</button>
+    <button type="button" aria-pressed="false" data-filter="spaces">Spaces</button>
+    <button type="button" aria-pressed="false" data-filter="objects">Objects</button>
+  </div>
+  <div class="masonry" data-masonry><figure class="tile" data-cat="work" style="--h:3"><div class="ph ph-0" role="img" aria-label="Sample image placeholder: Studio corner"></div><figcaption>Studio corner <span class="muted">· Work</span></figcaption></figure><figure class="tile" data-cat="spaces" style="--h:4"><div class="ph ph-1" role="img" aria-label="Sample image placeholder: Morning light"></div><figcaption>Morning light <span class="muted">· Spaces</span></figcaption></figure><figure class="tile" data-cat="work" style="--h:2"><div class="ph ph-2" role="img" aria-label="Sample image placeholder: Workshop bench"></div><figcaption>Workshop bench <span class="muted">· Work</span></figcaption></figure><figure class="tile" data-cat="spaces" style="--h:3"><div class="ph ph-0" role="img" aria-label="Sample image placeholder: Courtyard"></div><figcaption>Courtyard <span class="muted">· Spaces</span></figcaption></figure><figure class="tile" data-cat="objects" style="--h:4"><div class="ph ph-1" role="img" aria-label="Sample image placeholder: Detail, brass"></div><figcaption>Detail, brass <span class="muted">· Objects</span></figcaption></figure><figure class="tile" data-cat="spaces" style="--h:2"><div class="ph ph-2" role="img" aria-label="Sample image placeholder: Reading nook"></div><figcaption>Reading nook <span class="muted">· Spaces</span></figcaption></figure><figure class="tile" data-cat="work" style="--h:3"><div class="ph ph-0" role="img" aria-label="Sample image placeholder: Team table"></div><figcaption>Team table <span class="muted">· Work</span></figcaption></figure><figure class="tile" data-cat="objects" style="--h:3"><div class="ph ph-1" role="img" aria-label="Sample image placeholder: Ceramic set"></div><figcaption>Ceramic set <span class="muted">· Objects</span></figcaption></figure><figure class="tile" data-cat="spaces" style="--h:4"><div class="ph ph-2" role="img" aria-label="Sample image placeholder: Stairwell"></div><figcaption>Stairwell <span class="muted">· Spaces</span></figcaption></figure></div>
+  <p class="empty" data-gallery-empty hidden>Nothing in this category yet. <button type="button" class="btn btn-ghost" data-filter-reset>Show everything</button></p>
+  <p class="sr-only" aria-live="polite" data-gallery-status></p>
+</section>
+<script>
+(function(){var btns=[].slice.call(document.querySelectorAll('[data-filter]')),tiles=[].slice.call(document.querySelectorAll('.tile')),
+empty=document.querySelector('[data-gallery-empty]'),status=document.querySelector('[data-gallery-status]');if(!btns.length)return;
+function apply(cat,focusBtn){var shown=0;
+btns.forEach(function(b){var on=b.dataset.filter===cat;b.setAttribute('aria-pressed',String(on));if(on&&focusBtn)b.focus();});
+tiles.forEach(function(t){var show=cat==='all'||t.dataset.cat===cat;t.hidden=!show;if(show)shown++;});
+empty.hidden=shown>0;status.textContent=shown+' of '+tiles.length+' images shown.';}
+btns.forEach(function(b,i){b.addEventListener('click',function(){apply(b.dataset.filter,false);});
+b.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();var n=btns[(i+(e.key==='ArrowRight'?1:btns.length-1))%btns.length];apply(n.dataset.filter,true);}});});
+document.querySelector('[data-filter-reset]').addEventListener('click',function(){apply('all',true);});})();
+</script>
+</body>
+</html>

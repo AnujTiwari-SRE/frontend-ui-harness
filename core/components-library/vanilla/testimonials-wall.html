@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testimonials Wall — Vanilla</title>
+<!--
+  id: vanilla-testimonials-wall-html
+  family: testimonials
+  lineage: twentyfirst — TestimonialMasonryWall pattern (masonry wall of quote cards with ratings)
+  licence route: clean-room (21st.dev category pattern) — original code, no upstream material
+  CSS-columns masonry wall; varied quote lengths create the staggered rhythm; initials avatars, token-dot ratings.
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.2.0;
+  no upstream code, copy, assets or trade dress. Self-contained section
+  snippet: token names mirror core/tokens.css (delete the local :root
+  fallback and import tokens.css in production). Sample copy is marked
+  data-assumed — replace before launch.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  a{color:var(--primary)} .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9} .btn-ghost{background:var(--card);color:var(--foreground);border-color:var(--border)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm)}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  .wall-head{text-align:center;max-width:42rem;margin:0 auto 2rem}.wall-head .lede{margin:0 auto}
+  .wall{columns:1;column-gap:1rem;list-style:none;margin:0;padding:0}
+  @media(min-width:640px){.wall{columns:2}} @media(min-width:960px){.wall{columns:3}}
+  .wall li{break-inside:avoid;margin-bottom:1rem}
+  .quote{margin:0} .quote blockquote{margin:.75rem 0 0;font-size:.9375rem}
+  .stars{display:flex;gap:.25rem;margin:0}
+  .dot{width:.625rem;height:.625rem;border-radius:999px;background:var(--primary)}
+  .dot.off{background:var(--muted);border:1px solid var(--border)}
+  .quote figcaption{display:flex;align-items:center;gap:.75rem;margin-top:1rem}
+  .avatar{display:flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:999px;background:var(--primary-subtle);color:var(--primary);font-size:.75rem;font-weight:700;flex:none}
+  .who{display:block;font-size:.875rem;font-weight:600} .role{display:block;font-size:.75rem;color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-testimonials-wall-html" data-assumed="testimonials" aria-labelledby="testimonials-wall-title">
+  <div class="wall-head"><h1 id="testimonials-wall-title">What customers say</h1>
+  <p class="lede">Sample quotes for layout only — never ship invented proof. <span class="badge">Sample content — replace before launch</span></p></div>
+  <ul class="wall"><li><figure class="card quote">
+      <p class="stars" role="img" aria-label="Rated 5 out of 5"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></p>
+      <blockquote>It replaced three tools and a spreadsheet. The team was live the same afternoon.</blockquote>
+      <figcaption><span class="avatar" aria-hidden="true">AO</span><span><span class="who">Amara Osei</span><span class="role">Ops lead, sample company</span></span></figcaption>
+    </figure></li><li><figure class="card quote">
+      <p class="stars" role="img" aria-label="Rated 5 out of 5"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></p>
+      <blockquote>Support answered in minutes, with the fix already written.</blockquote>
+      <figcaption><span class="avatar" aria-hidden="true">JB</span><span><span class="who">Jonas Berg</span><span class="role">Founder, sample studio</span></span></figcaption>
+    </figure></li><li><figure class="card quote">
+      <p class="stars" role="img" aria-label="Rated 4 out of 5"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot off"></span></p>
+      <blockquote>We tried the alternatives first. This is the one people actually open every morning.</blockquote>
+      <figcaption><span class="avatar" aria-hidden="true">PN</span><span><span class="who">Priya Nair</span><span class="role">Product manager, sample team</span></span></figcaption>
+    </figure></li><li><figure class="card quote">
+      <p class="stars" role="img" aria-label="Rated 5 out of 5"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></p>
+      <blockquote>Reporting that used to take a day now takes ten minutes, and the numbers finally agree.</blockquote>
+      <figcaption><span class="avatar" aria-hidden="true">TR</span><span><span class="who">Tomás Rivera</span><span class="role">Finance lead, sample firm</span></span></figcaption>
+    </figure></li><li><figure class="card quote">
+      <p class="stars" role="img" aria-label="Rated 5 out of 5"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></p>
+      <blockquote>Setup was boring in the best way: import, invite, done.</blockquote>
+      <figcaption><span class="avatar" aria-hidden="true">GL</span><span><span class="who">Grace Liu</span><span class="role">Admin, sample clinic</span></span></figcaption>
+    </figure></li><li><figure class="card quote">
+      <p class="stars" role="img" aria-label="Rated 4 out of 5"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot off"></span></p>
+      <blockquote>The first tool our whole team agreed on without a meeting about it.</blockquote>
+      <figcaption><span class="avatar" aria-hidden="true">SW</span><span><span class="who">Sam Whitfield</span><span class="role">Engineering lead, sample startup</span></span></figcaption>
+    </figure></li></ul>
+</section>
+
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
-  "kit_version": "20.1.0",
+  "kit_version": "20.2.0",
   "generated_from": "core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)",
   "families": [
     "hero",
@@ -36,38 +36,38 @@
     "core/components-library/twentyfirst/index.ts"
   ],
   "totals": {
-    "components": 421,
+    "components": 449,
     "by_family": {
-      "hero": 18,
+      "hero": 22,
       "nav": 26,
-      "marquee": 4,
+      "marquee": 5,
       "stats": 15,
       "features": 53,
-      "bento": 9,
+      "bento": 10,
       "services": 3,
       "menu": 2,
       "product": 6,
-      "gallery": 29,
+      "gallery": 33,
       "before-after": 3,
-      "testimonials": 9,
+      "testimonials": 13,
       "logos": 7,
-      "pricing": 9,
+      "pricing": 13,
       "booking": 4,
-      "faq": 10,
-      "cta": 7,
-      "footer": 13,
+      "faq": 11,
+      "cta": 11,
+      "footer": 14,
       "sticky": 2,
       "announcement": 7,
       "map-hours": 2,
       "team": 7,
       "timeline": 4,
-      "comparison": 3,
+      "comparison": 7,
       "offer": 2,
       "animation-transition": 167
     },
     "by_source": {
       "aceternity": 50,
-      "adapters": 12,
+      "adapters": 30,
       "bolt": 9,
       "magicui": 41,
       "sections": 32,
@@ -77,14 +77,14 @@
       "templates/magicui": 3,
       "twentyfirst": 62,
       "v0": 8,
-      "vanilla": 30,
+      "vanilla": 40,
       "vengeance": 89
     },
     "by_route": {
-      "adapted": 102,
-      "clean-room": 131,
+      "adapted": 106,
+      "clean-room": 137,
       "distilled-archetype": 18,
-      "original": 73,
+      "original": 91,
       "remix": 97
     }
   },
@@ -1349,6 +1349,168 @@
       ]
     },
     {
+      "id": "adapters-comparison-table-section-astro",
+      "version": "1.0.0",
+      "family": "comparison",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/ComparisonTableSection.astro",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": true,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content"
+      ]
+    },
+    {
+      "id": "adapters-comparison-table-section-svelte",
+      "version": "1.0.0",
+      "family": "comparison",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/ComparisonTableSection.svelte",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": true,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content"
+      ]
+    },
+    {
+      "id": "adapters-comparison-table-section-vue",
+      "version": "1.0.0",
+      "family": "comparison",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/ComparisonTableSection.vue",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": true,
+        "svelte": false,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content"
+      ]
+    },
+    {
+      "id": "adapters-cta-band-section-astro",
+      "version": "1.0.0",
+      "family": "cta",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/CtaBandSection.astro",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": true,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [
+        "card",
+        "primary",
+        "surface"
+      ],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-cta-band-section-svelte",
+      "version": "1.0.0",
+      "family": "cta",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/CtaBandSection.svelte",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": true,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [
+        "card",
+        "primary",
+        "surface"
+      ],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-cta-band-section-vue",
+      "version": "1.0.0",
+      "family": "cta",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/CtaBandSection.vue",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": true,
+        "svelte": false,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [
+        "card",
+        "primary",
+        "surface"
+      ],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
       "id": "adapters-faq-accordion-section-astro",
       "version": "1.0.0",
       "family": "faq",
@@ -1421,6 +1583,159 @@
       "states": [
         "focus-visible",
         "expanded",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-gallery-grid-section-astro",
+      "version": "1.0.0",
+      "family": "gallery",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/GalleryGridSection.astro",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": true,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content",
+        "empty"
+      ]
+    },
+    {
+      "id": "adapters-gallery-grid-section-svelte",
+      "version": "1.0.0",
+      "family": "gallery",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/GalleryGridSection.svelte",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": true,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content",
+        "empty"
+      ]
+    },
+    {
+      "id": "adapters-gallery-grid-section-vue",
+      "version": "1.0.0",
+      "family": "gallery",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/GalleryGridSection.vue",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": true,
+        "svelte": false,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content",
+        "empty"
+      ]
+    },
+    {
+      "id": "adapters-hero-section-astro",
+      "version": "1.0.0",
+      "family": "hero",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/HeroSection.astro",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": true,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-hero-section-svelte",
+      "version": "1.0.0",
+      "family": "hero",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/HeroSection.svelte",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": true,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-hero-section-vue",
+      "version": "1.0.0",
+      "family": "hero",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/HeroSection.vue",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": true,
+        "svelte": false,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
         "assumed-content",
         "reduced-motion"
       ]
@@ -1504,6 +1819,84 @@
       ]
     },
     {
+      "id": "adapters-pricing-toggle-section-astro",
+      "version": "1.0.0",
+      "family": "pricing",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/PricingToggleSection.astro",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": true,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-pricing-toggle-section-svelte",
+      "version": "1.0.0",
+      "family": "pricing",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/PricingToggleSection.svelte",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": true,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-pricing-toggle-section-vue",
+      "version": "1.0.0",
+      "family": "pricing",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/PricingToggleSection.vue",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": true,
+        "svelte": false,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
       "id": "adapters-stats-band-astro",
       "version": "1.0.0",
       "family": "stats",
@@ -1569,6 +1962,81 @@
       "tokens_only": true,
       "variants": [],
       "states": [
+        "assumed-content"
+      ]
+    },
+    {
+      "id": "adapters-testimonials-wall-section-astro",
+      "version": "1.0.0",
+      "family": "testimonials",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/TestimonialsWallSection.astro",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": true,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content"
+      ]
+    },
+    {
+      "id": "adapters-testimonials-wall-section-svelte",
+      "version": "1.0.0",
+      "family": "testimonials",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/TestimonialsWallSection.svelte",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": true,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "assumed-content"
+      ]
+    },
+    {
+      "id": "adapters-testimonials-wall-section-vue",
+      "version": "1.0.0",
+      "family": "testimonials",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/TestimonialsWallSection.vue",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": true,
+        "svelte": false,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
         "assumed-content"
       ]
     },
@@ -3322,9 +3790,9 @@
       "frameworks": {
         "react": true,
         "next": true,
-        "vue": false,
-        "svelte": false,
-        "astro": false,
+        "vue": true,
+        "svelte": true,
+        "astro": true,
         "vanilla": true
       },
       "tokens_only": true,
@@ -4858,7 +5326,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -6027,7 +6495,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -6096,7 +6564,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -6238,7 +6706,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -6655,7 +7123,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -7111,7 +7579,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -7465,6 +7933,35 @@
       ]
     },
     {
+      "id": "vanilla-bento-expandable-html",
+      "version": "1.0.0",
+      "family": "bento",
+      "source": "vanilla",
+      "licence": "MIT",
+      "attribution": "Vanilla port of the Vengeance UI ExpandableBentoGrid pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.",
+      "route": "adapted",
+      "lineage": "vengeance",
+      "derived_from": "vengeance",
+      "derived_from_component": "vengeance/ExpandableBentoGrid.tsx",
+      "path": "core/components-library/vanilla/bento-expandable.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "expanded",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
       "id": "vanilla-bento-html",
       "version": "1.0.0",
       "family": "bento",
@@ -7565,6 +8062,35 @@
       ]
     },
     {
+      "id": "vanilla-comparison-table-html",
+      "version": "1.0.0",
+      "family": "comparison",
+      "source": "vanilla",
+      "licence": "Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets",
+      "attribution": "Vanilla port of the kit clean-room ComparisonTableSection pattern (21st.dev category); original vanilla code.",
+      "route": "clean-room",
+      "lineage": "twentyfirst",
+      "derived_from": "twentyfirst",
+      "derived_from_component": "twentyfirst/ComparisonTableSection.tsx",
+      "path": "core/components-library/vanilla/comparison-table.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "selected",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
       "id": "vanilla-comparison-html",
       "version": "1.0.0",
       "family": "comparison",
@@ -7573,6 +8099,34 @@
       "attribution": "Original vanilla HTML/CSS twin written for this kit.",
       "route": "original",
       "path": "core/components-library/vanilla/comparison.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "vanilla-cta-banner-html",
+      "version": "1.0.0",
+      "family": "cta",
+      "source": "vanilla",
+      "licence": "Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets",
+      "attribution": "Vanilla port of the kit clean-room CtaBannerPanel pattern (21st.dev category); original vanilla code.",
+      "route": "clean-room",
+      "lineage": "twentyfirst",
+      "derived_from": "twentyfirst",
+      "derived_from_component": "twentyfirst/CtaBannerPanel.tsx",
+      "path": "core/components-library/vanilla/cta-banner.html",
       "frameworks": {
         "react": false,
         "next": false,
@@ -7610,6 +8164,35 @@
       "variants": [],
       "states": [
         "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "vanilla-faq-two-column-html",
+      "version": "1.0.0",
+      "family": "faq",
+      "source": "vanilla",
+      "licence": "Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets",
+      "attribution": "Vanilla port of the kit clean-room FaqTwoColumn pattern (21st.dev category); original vanilla code.",
+      "route": "clean-room",
+      "lineage": "twentyfirst",
+      "derived_from": "twentyfirst",
+      "derived_from_component": "twentyfirst/FaqTwoColumn.tsx",
+      "path": "core/components-library/vanilla/faq-two-column.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "expanded",
         "assumed-content",
         "reduced-motion"
       ]
@@ -7690,6 +8273,34 @@
       ]
     },
     {
+      "id": "vanilla-footer-giant-wordmark-html",
+      "version": "1.0.0",
+      "family": "footer",
+      "source": "vanilla",
+      "licence": "MIT",
+      "attribution": "Vanilla port of the Vengeance UI AnimatedFooter pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.",
+      "route": "adapted",
+      "lineage": "vengeance",
+      "derived_from": "vengeance",
+      "derived_from_component": "vengeance/AnimatedFooter.tsx",
+      "path": "core/components-library/vanilla/footer-giant-wordmark.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
       "id": "vanilla-footer-html",
       "version": "1.0.0",
       "family": "footer",
@@ -7715,6 +8326,35 @@
       ]
     },
     {
+      "id": "vanilla-gallery-masonry-html",
+      "version": "1.0.0",
+      "family": "gallery",
+      "source": "vanilla",
+      "licence": "Clean-room original — upstream terms restrict redistribution; no upstream code, text or assets",
+      "attribution": "Vanilla port of the kit clean-room ParallaxColumnsGallery pattern (Skiper UI public docs, names/descriptions only); original vanilla code.",
+      "route": "clean-room",
+      "lineage": "skiper",
+      "derived_from": "skiper",
+      "derived_from_component": "skiper/ParallaxColumnsGallery.tsx",
+      "path": "core/components-library/vanilla/gallery-masonry.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "selected",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
       "id": "vanilla-gallery-html",
       "version": "1.0.0",
       "family": "gallery",
@@ -7723,6 +8363,34 @@
       "attribution": "Original vanilla HTML/CSS twin written for this kit.",
       "route": "original",
       "path": "core/components-library/vanilla/gallery.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "vanilla-hero-spotlight-html",
+      "version": "1.0.0",
+      "family": "hero",
+      "source": "vanilla",
+      "licence": "MIT",
+      "attribution": "Vanilla port of the Vengeance UI AuroraHero pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.",
+      "route": "adapted",
+      "lineage": "vengeance",
+      "derived_from": "vengeance",
+      "derived_from_component": "vengeance/AuroraHero.tsx",
+      "path": "core/components-library/vanilla/hero-spotlight.html",
       "frameworks": {
         "react": false,
         "next": false,
@@ -7839,6 +8507,35 @@
       ]
     },
     {
+      "id": "vanilla-marquee-logo-rail-html",
+      "version": "1.0.0",
+      "family": "marquee",
+      "source": "vanilla",
+      "licence": "MIT",
+      "attribution": "Vanilla port of the Vengeance UI LogoSlider pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.",
+      "route": "adapted",
+      "lineage": "vengeance",
+      "derived_from": "vengeance",
+      "derived_from_component": "vengeance/LogoSlider.tsx",
+      "path": "core/components-library/vanilla/marquee-logo-rail.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "selected",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
       "id": "vanilla-marquee-html",
       "version": "1.0.0",
       "family": "marquee",
@@ -7932,6 +8629,35 @@
       "variants": [],
       "states": [
         "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "vanilla-pricing-toggle-html",
+      "version": "1.0.0",
+      "family": "pricing",
+      "source": "vanilla",
+      "licence": "Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets",
+      "attribution": "Vanilla port of the kit clean-room PricingToggleCards pattern (21st.dev category); original vanilla code.",
+      "route": "clean-room",
+      "lineage": "twentyfirst",
+      "derived_from": "twentyfirst",
+      "derived_from_component": "twentyfirst/PricingToggleCards.tsx",
+      "path": "core/components-library/vanilla/pricing-toggle.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "selected",
         "assumed-content",
         "reduced-motion"
       ]
@@ -8087,6 +8813,34 @@
       ]
     },
     {
+      "id": "vanilla-testimonials-wall-html",
+      "version": "1.0.0",
+      "family": "testimonials",
+      "source": "vanilla",
+      "licence": "Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets",
+      "attribution": "Vanilla port of the kit clean-room TestimonialMasonryWall pattern (21st.dev category); original vanilla code.",
+      "route": "clean-room",
+      "lineage": "twentyfirst",
+      "derived_from": "twentyfirst",
+      "derived_from_component": "twentyfirst/TestimonialMasonryWall.tsx",
+      "path": "core/components-library/vanilla/testimonials-wall.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
       "id": "vanilla-testimonials-html",
       "version": "1.0.0",
       "family": "testimonials",
@@ -8201,7 +8955,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -8320,7 +9074,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -8646,7 +9400,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],
@@ -9359,7 +10113,7 @@
         "vue": false,
         "svelte": false,
         "astro": false,
-        "vanilla": false
+        "vanilla": true
       },
       "tokens_only": true,
       "variants": [],

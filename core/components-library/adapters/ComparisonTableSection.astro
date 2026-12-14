@@ -1,0 +1,45 @@
+---
+// Adapter: sections/ComparisonTable.tsx pattern -> Astro (ComparisonTableSection). Fully static, zero JS.
+// Real table semantics; scrolls horizontally at 390px in a labelled, focusable region.
+type ComparisonValue = boolean | string;
+interface ComparisonRow { label: string; values: ComparisonValue[]; note?: string }
+interface Props { heading: string; subcopy?: string; columns: string[]; rows: ComparisonRow[]; highlightColumn?: number; caption?: string; assumed?: boolean }
+const { heading, subcopy, columns, rows, highlightColumn, caption, assumed = false } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 9);
+---
+<section aria-labelledby={`comparison-${uid}`} data-assumed={assumed ? "comparison" : undefined} class="bg-background text-foreground">
+  <div class="mx-auto w-full max-w-[var(--container-content)] px-[var(--container-gutter)] py-[var(--space-section-lg)]">
+    <h2 id={`comparison-${uid}`} class="font-[family-name:var(--font-display)] text-[length:var(--text-h1)] font-bold tracking-tight">{heading}</h2>
+    {subcopy && <p class="max-w-2xl pt-3 leading-7 text-muted-foreground">{subcopy}</p>}
+    {assumed && <div class="pt-4"><span data-assumed-badge class="inline-block rounded-full border border-warning-border bg-warning-subtle px-3 py-1 text-xs font-medium text-foreground">Sample content — replace before launch</span></div>}
+    <div class="mt-10 overflow-x-auto rounded-[var(--radius-card)] border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" tabindex="0" role="region" aria-label={`${heading} table, scrollable`}>
+      <table class="w-full min-w-[36rem] border-collapse bg-card text-left text-sm">
+        {caption && <caption class="px-5 pt-4 text-left text-sm text-muted-foreground">{caption}</caption>}
+        <thead>
+          <tr class="border-b border-border">
+            <th scope="col" class="px-5 py-4 font-semibold"><span class="sr-only">Feature</span></th>
+            {columns.map((c, i) => <th scope="col" class={`px-5 py-4 font-semibold ${i === highlightColumn ? "bg-primary-subtle" : ""}`}>{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr class="border-b border-border last:border-b-0">
+              <th scope="row" class="px-5 py-4 font-medium">{row.label}{row.note && <span class="block pt-0.5 text-xs font-normal text-muted-foreground">{row.note}</span>}</th>
+              {columns.map((c, i) => {
+                const value = row.values[i] ?? "—";
+                return (
+                  <td class={`px-5 py-4 ${i === highlightColumn ? "bg-primary-subtle" : ""}`}>
+                    {value === true ? <span class="inline-flex items-center gap-1 font-medium"><span aria-hidden="true" class="font-semibold text-success">&check;</span><span class="sr-only">Included</span></span>
+                      : value === false ? <span class="inline-flex items-center gap-1 text-muted-foreground"><span aria-hidden="true">&times;</span><span class="sr-only">Not included</span></span>
+                      : value === "—" || value === "-" ? <span class="inline-flex items-center text-muted-foreground"><span aria-hidden="true">&minus;</span><span class="sr-only">Not applicable</span></span>
+                      : <span>{value}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

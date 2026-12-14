@@ -1,0 +1,30 @@
+---
+// Adapter: sections/GalleryGrid.tsx pattern -> Astro (GalleryGridSection). Fully static, zero JS.
+// Media node becomes src/alt props; no src renders an empty token surface (no placeholder imagery ships).
+interface GalleryItem { caption: string; src?: string; alt?: string; href?: string; wide?: boolean }
+interface Props { heading: string; subcopy?: string; items: GalleryItem[]; assumed?: boolean }
+const { heading, subcopy, items, assumed = false } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 9);
+---
+<section aria-labelledby={`gallery-${uid}`} data-assumed={assumed ? "gallery" : undefined} class="bg-background text-foreground">
+  <div class="mx-auto w-full max-w-[var(--container-content)] px-[var(--container-gutter)] py-[var(--space-section-lg)]">
+    <h2 id={`gallery-${uid}`} class="font-[family-name:var(--font-display)] text-[length:var(--text-h1)] font-bold tracking-tight">{heading}</h2>
+    {subcopy && <p class="max-w-2xl pt-3 leading-7 text-muted-foreground">{subcopy}</p>}
+    {assumed && <div class="pt-4"><span data-assumed-badge class="inline-block rounded-full border border-warning-border bg-warning-subtle px-3 py-1 text-xs font-medium text-foreground">Sample content — replace before launch</span></div>}
+    {items.length === 0 ? <p class="mt-8 text-muted-foreground">Photos will appear here once supplied.</p> : (
+      <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => {
+          const figure = (
+            <figure class="overflow-hidden rounded-[var(--radius-card)] border border-border bg-card">
+              <div class={`bg-surface ${item.wide ? "aspect-[16/9]" : "aspect-[4/3]"}`}>
+                {item.src && <img src={item.src} alt={item.alt ?? ""} loading="lazy" class="h-full w-full object-cover" />}
+              </div>
+              <figcaption class="p-4 text-sm text-muted-foreground">{item.caption}</figcaption>
+            </figure>
+          );
+          return <li class={item.wide ? "sm:col-span-2" : undefined}>{item.href ? <a href={item.href} class="block rounded-[var(--radius-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{figure}</a> : figure}</li>;
+        })}
+      </ul>
+    )}
+  </div>
+</section>

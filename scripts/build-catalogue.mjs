@@ -88,6 +88,17 @@ const OVERRIDES = {
   'vanilla/code-preview-card.html': 'features',
   'vanilla/command-palette-list.html': 'nav',
   'vanilla/magic-card-spotlight.html': 'bento',
+  // v20.2.0 vanilla ports (Workstream B) — explicit family per port.
+  'vanilla/hero-spotlight.html': 'hero',
+  'vanilla/marquee-logo-rail.html': 'marquee',
+  'vanilla/pricing-toggle.html': 'pricing',
+  'vanilla/faq-two-column.html': 'faq',
+  'vanilla/cta-banner.html': 'cta',
+  'vanilla/footer-giant-wordmark.html': 'footer',
+  'vanilla/testimonials-wall.html': 'testimonials',
+  'vanilla/gallery-masonry.html': 'gallery',
+  'vanilla/comparison-table.html': 'comparison',
+  'vanilla/bento-expandable.html': 'bento',
   'skiper/FeatureShowcaseBlock.tsx': 'features',
   'twentyfirst/FeatureTabsShowcase.tsx': 'features',
   'templates/aceternity/AceternityProductLaunchPage.tsx': 'hero',
@@ -106,6 +117,25 @@ const OVERRIDES = {
   'adapters/LegalGridFooter.vue': 'footer',
   'adapters/LegalGridFooter.svelte': 'footer',
   'adapters/LegalGridFooter.astro': 'footer',
+}
+
+// Lineage for vanilla ports of React-suite patterns (v20.2.0, Workstream B).
+// Mapped files only gain lineage/derived_from fields in the catalogue
+// (backward compatible: unmapped entries are unchanged). derived_from is
+// the source library slug; derived_from_component names the React pattern
+// component the port follows. Route/licence/attribution are overridden to
+// the source library's terms so a port never claims plain "original".
+const VANILLA_LINEAGE = {
+  'vanilla/hero-spotlight.html': { lineage: 'vengeance', derived_from: 'vengeance', derived_from_component: 'vengeance/AuroraHero.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla port of the Vengeance UI AuroraHero pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.' },
+  'vanilla/marquee-logo-rail.html': { lineage: 'vengeance', derived_from: 'vengeance', derived_from_component: 'vengeance/LogoSlider.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla port of the Vengeance UI LogoSlider pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.' },
+  'vanilla/footer-giant-wordmark.html': { lineage: 'vengeance', derived_from: 'vengeance', derived_from_component: 'vengeance/AnimatedFooter.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla port of the Vengeance UI AnimatedFooter pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.' },
+  'vanilla/bento-expandable.html': { lineage: 'vengeance', derived_from: 'vengeance', derived_from_component: 'vengeance/ExpandableBentoGrid.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla port of the Vengeance UI ExpandableBentoGrid pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.' },
+  'vanilla/pricing-toggle.html': { lineage: 'twentyfirst', derived_from: 'twentyfirst', derived_from_component: 'twentyfirst/PricingToggleCards.tsx', route: 'clean-room', licence: 'Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets', attribution: 'Vanilla port of the kit clean-room PricingToggleCards pattern (21st.dev category); original vanilla code.' },
+  'vanilla/faq-two-column.html': { lineage: 'twentyfirst', derived_from: 'twentyfirst', derived_from_component: 'twentyfirst/FaqTwoColumn.tsx', route: 'clean-room', licence: 'Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets', attribution: 'Vanilla port of the kit clean-room FaqTwoColumn pattern (21st.dev category); original vanilla code.' },
+  'vanilla/cta-banner.html': { lineage: 'twentyfirst', derived_from: 'twentyfirst', derived_from_component: 'twentyfirst/CtaBannerPanel.tsx', route: 'clean-room', licence: 'Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets', attribution: 'Vanilla port of the kit clean-room CtaBannerPanel pattern (21st.dev category); original vanilla code.' },
+  'vanilla/testimonials-wall.html': { lineage: 'twentyfirst', derived_from: 'twentyfirst', derived_from_component: 'twentyfirst/TestimonialMasonryWall.tsx', route: 'clean-room', licence: 'Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets', attribution: 'Vanilla port of the kit clean-room TestimonialMasonryWall pattern (21st.dev category); original vanilla code.' },
+  'vanilla/comparison-table.html': { lineage: 'twentyfirst', derived_from: 'twentyfirst', derived_from_component: 'twentyfirst/ComparisonTableSection.tsx', route: 'clean-room', licence: 'Clean-room original — per-author upstream terms; no upstream code, prompts, text or assets', attribution: 'Vanilla port of the kit clean-room ComparisonTableSection pattern (21st.dev category); original vanilla code.' },
+  'vanilla/gallery-masonry.html': { lineage: 'skiper', derived_from: 'skiper', derived_from_component: 'skiper/ParallaxColumnsGallery.tsx', route: 'clean-room', licence: 'Clean-room original — upstream terms restrict redistribution; no upstream code, text or assets', attribution: 'Vanilla port of the kit clean-room ParallaxColumnsGallery pattern (Skiper UI public docs, names/descriptions only); original vanilla code.' },
 }
 
 // Ordered keyword rules on the lower-cased file basename (no extension).
@@ -257,6 +287,16 @@ const VANILLA_TWINS = {
   'sections/PricingToggleSection.tsx': 'vanilla/pricing.html',
   'sections/CtaBand.tsx': 'vanilla/cta.html',
   'sections/FeatureAlternatingRows.tsx': 'vanilla/features.html',
+  'vengeance/AuroraHero.tsx': 'vanilla/hero-spotlight.html',
+  'vengeance/LogoSlider.tsx': 'vanilla/marquee-logo-rail.html',
+  'vengeance/AnimatedFooter.tsx': 'vanilla/footer-giant-wordmark.html',
+  'vengeance/ExpandableBentoGrid.tsx': 'vanilla/bento-expandable.html',
+  'twentyfirst/PricingToggleCards.tsx': 'vanilla/pricing-toggle.html',
+  'twentyfirst/FaqTwoColumn.tsx': 'vanilla/faq-two-column.html',
+  'twentyfirst/CtaBannerPanel.tsx': 'vanilla/cta-banner.html',
+  'twentyfirst/TestimonialMasonryWall.tsx': 'vanilla/testimonials-wall.html',
+  'twentyfirst/ComparisonTableSection.tsx': 'vanilla/comparison-table.html',
+  'skiper/ParallaxColumnsGallery.tsx': 'vanilla/gallery-masonry.html',
 }
 const adapterBases = new Set(indexed.filter((r) => r.startsWith('adapters/')).map((r) => basename(r, extname(r))))
 
@@ -271,6 +311,12 @@ const components = indexed.map((rel) => {
     info.attribution = 'Original gap-fill section written for this kit (v20).'
   }
   if (folder === 'templates') info.source = `templates/${parts[1]}`
+  const lineage = VANILLA_LINEAGE[rel]
+  if (lineage) {
+    info.route = lineage.route
+    info.licence = lineage.licence
+    info.attribution = lineage.attribution
+  }
   const text = readFileSync(join(LIB, rel), 'utf8')
   const { variants, states } = variantsAndStates(text)
   const isReact = ext === '.tsx' || ext === '.ts'
@@ -283,6 +329,13 @@ const components = indexed.map((rel) => {
     licence: info.licence,
     attribution: info.attribution,
     route: info.route,
+    ...(lineage
+      ? {
+          lineage: lineage.lineage,
+          derived_from: lineage.derived_from,
+          derived_from_component: lineage.derived_from_component,
+        }
+      : {}),
     path: `core/components-library/${rel}`,
     frameworks: {
       react: isReact,
@@ -327,7 +380,7 @@ const countBy = (key) => {
 }
 
 const catalogue = {
-  kit_version: '20.1.0',
+  kit_version: '20.2.0',
   generated_from: 'core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)',
   families: FAMILIES,
   exclusions: exclusions.map((rel) => `core/components-library/${rel}`),

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bento Expandable — Vanilla</title>
+<!--
+  id: vanilla-bento-expandable-html
+  family: bento
+  lineage: vengeance — ExpandableBentoGrid pattern (bento panel expands to span the row)
+  licence route: adapted (Vengeance UI, MIT) — original vanilla code, re-tokenised
+  Two-column bento; the open panel spans the full row and reveals its detail. One open at a time, buttons fully labelled.
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.2.0;
+  no upstream code, copy, assets or trade dress. Self-contained section
+  snippet: token names mirror core/tokens.css (delete the local :root
+  fallback and import tokens.css in production). Sample copy is marked
+  data-assumed — replace before launch.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  a{color:var(--primary)} .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9} .btn-ghost{background:var(--card);color:var(--foreground);border-color:var(--border)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm)}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  .bento{display:grid;gap:1rem} @media(min-width:640px){.bento{grid-template-columns:repeat(2,1fr)}.panel.open{grid-column:span 2}}
+  .panel{border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);padding:1.25rem;box-shadow:var(--shadow-sm);transition:border-color var(--duration-normal) var(--ease-out),background var(--duration-normal) var(--ease-out)}
+  .panel:hover{border-color:var(--border-strong)}
+  .panel.open{border-color:var(--primary-border);background:var(--primary-subtle)}
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+  .expand{flex:none;width:2.75rem;height:2.75rem;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--foreground);font:inherit;font-size:1.25rem;line-height:1;cursor:pointer;transition:transform var(--duration-normal) var(--ease-out),border-color var(--duration-fast) var(--ease-out)}
+  .expand:hover{border-color:var(--border-strong)}
+  .panel.open .expand{transform:rotate(45deg)}
+  .detail p{margin:.75rem 0 0;line-height:1.7}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-bento-expandable-html" data-assumed="bento-copy" aria-labelledby="bento-expandable-title">
+  <h1 id="bento-expandable-title">Everything, in one grid</h1>
+  <p class="lede">Open a panel to see the detail. <span class="badge">Sample content</span></p>
+  <div class="bento"><section class="panel open" data-panel>
+      <div class="panel-head"><div><h2>Overview</h2><p class="muted" style="margin:0">The whole picture at a glance.</p></div>
+      <button type="button" class="expand" aria-expanded="true" aria-controls="bento-detail-0" aria-label="Collapse Overview" data-expand><span aria-hidden="true">+</span></button></div>
+      <div class="detail" id="bento-detail-0"><p>Expand any panel to read the full story without leaving the grid — detail, numbers and next steps live here.</p></div>
+    </section><section class="panel" data-panel>
+      <div class="panel-head"><div><h2>Performance</h2><p class="muted" style="margin:0">Fast where it matters.</p></div>
+      <button type="button" class="expand" aria-expanded="false" aria-controls="bento-detail-1" aria-label="Expand Performance" data-expand><span aria-hidden="true">+</span></button></div>
+      <div class="detail" id="bento-detail-1" hidden><p>Budgets are enforced per route, so regressions surface in review, not in production.</p></div>
+    </section><section class="panel" data-panel>
+      <div class="panel-head"><div><h2>Security</h2><p class="muted" style="margin:0">Safe by default.</p></div>
+      <button type="button" class="expand" aria-expanded="false" aria-controls="bento-detail-2" aria-label="Expand Security" data-expand><span aria-hidden="true">+</span></button></div>
+      <div class="detail" id="bento-detail-2" hidden><p>Scoped secrets, audit trails and least-privilege access on every surface.</p></div>
+    </section><section class="panel" data-panel>
+      <div class="panel-head"><div><h2>Support</h2><p class="muted" style="margin:0">Humans when you need them.</p></div>
+      <button type="button" class="expand" aria-expanded="false" aria-controls="bento-detail-3" aria-label="Expand Support" data-expand><span aria-hidden="true">+</span></button></div>
+      <div class="detail" id="bento-detail-3" hidden><p>Real engineers answer, with the full context of your workspace attached.</p></div>
+    </section></div>
+</section>
+<script>
+(function(){var panels=[].slice.call(document.querySelectorAll('[data-panel]'));if(!panels.length)return;
+panels.forEach(function(panel){var btn=panel.querySelector('[data-expand]'),detail=panel.querySelector('.detail');
+btn.addEventListener('click',function(){var wasOpen=panel.classList.contains('open');
+panels.forEach(function(p){p.classList.remove('open');p.querySelector('.detail').hidden=true;
+var b=p.querySelector('[data-expand]');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label',b.getAttribute('aria-label').replace('Collapse','Expand'));});
+if(!wasOpen){panel.classList.add('open');detail.hidden=false;btn.setAttribute('aria-expanded','true');
+btn.setAttribute('aria-label',btn.getAttribute('aria-label').replace('Expand','Collapse'));}});});})();
+</script>
+</body>
+</html>

@@ -57,7 +57,7 @@ const NON_COPY_KEY = /(^|_)(id|ids|url|uri|href|src|path|seed|version|hash|sha|c
 // copy_voice.avoid (a ban list — naming slop there is not using it).
 // palette_rationale/typography_rationale are the proof manifest (design
 // reasoning, e.g. "390px", "4 percent budget"), not customer copy.
-const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale']);
+const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale']);
 
 function walkCopy(value, field, out) {
   if (typeof value === 'string') { out.push({ field, text: value }); return; }
@@ -268,6 +268,55 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     warn('diversity_unchecked', 'diversity_baton.previous', 'previous baton present but fewer than 2 comparable axes on the brief');
   }
 
+  // Stack picker + concept + source-mix (v20.2 mirror).
+  const STACKS = ['not-specified','html-css-js','react-tailwind','nextjs','vue','astro','svelte'];
+  const ALIASES = { react:'react-tailwind', next:'nextjs', html:'html-css-js' };
+  const rawStack = firstString(brief,['stack']) || (isObj(brief.request)?firstString(brief.request,['stack']):null);
+  const stack = rawStack ? (ALIASES[rawStack.toLowerCase()] || rawStack.toLowerCase()) : 'not-specified';
+  if (rawStack && !STACKS.includes(stack)) err('invalid_enum','stack',`stack must be one of ${STACKS.join(', ')}`);
+  const resolvedStack = stack === 'not-specified' ? 'react-tailwind' : stack;
+  if (!rawStack) warn('stack_missing','stack','brief.stack missing; resolved to react-tailwind (not-specified default)');
+  if (resolvedStack !== 'react-tailwind' && !firstString(brief,['stack_reason','stackReason']))
+    warn('stack_reason_missing','stack_reason','non-default stack requires stack_reason');
+  const rawConcept = brief.concept;
+  const concept = isObj(rawConcept)
+    ? { id: firstString(rawConcept,['id'])?.toLowerCase().replace(/[^a-z0-9]+/g,'-') || null,
+        metaphor: firstString(rawConcept,['metaphor']), scene: firstString(rawConcept,['scene']) }
+    : (typeof rawConcept === 'string' && rawConcept.trim()
+        ? { id: rawConcept.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'), metaphor: rawConcept.trim(), scene: null } : null);
+  if (!concept || !concept.id) warn('concept_missing','concept','brief.concept {id,metaphor,scene} required (strict)');
+  const NEW_LIBS = new Set(['vengeance','skiper','twentyfirst']);
+  const planIds = [...new Set(ids)];
+  let sourceMix = { total: planIds.length, new_library: 0, share: null, shadcn: 0, exceptions: [] };
+  if (kit && kit.catalogue.available && planIds.length) {
+    const entries = planIds.map(id => kit.catalogue.byId.get(id)).filter(Boolean);
+    const isNew = e => NEW_LIBS.has(e.source) || NEW_LIBS.has(e.lineage) || NEW_LIBS.has(e.derived_from);
+    sourceMix.new_library = entries.filter(isNew).length;
+    sourceMix.shadcn = entries.filter(e => e.source === 'shadcn').length;
+    sourceMix.share = entries.length ? Math.round(sourceMix.new_library/entries.length*1000)/1000 : null;
+    const exc = Array.isArray(brief.source_mix_exceptions) ? brief.source_mix_exceptions : [];
+    sourceMix.exceptions = exc;
+    const hasExc = rule => exc.some(e => isObj(e) && e.rule === rule && typeof e.reason === 'string' && e.reason.trim());
+    if (exc.some(e => !isObj(e) || !e.reason)) err('source_mix_exception_reason','source_mix_exceptions','every source_mix exception needs a reason');
+    if (planIds.length >= 3 && sourceMix.share !== null && sourceMix.share < 0.4 && !hasExc('source-mix-quota'))
+      err('source-mix-quota','component_plan',`source-mix quota: ${sourceMix.new_library}/${entries.length} planned components from vengeance/skiper/twentyfirst (<40%)`);
+    const INTERACTIVE = new Set(['nav','faq','pricing','booking','cta','menu','comparison']);
+    if (entries.some(e => INTERACTIVE.has(e.family)) && sourceMix.shadcn === 0 && !hasExc('shadcn-interactive') && !hasExc('shadcn-primitive'))
+      err('shadcn-primitive','component_plan','interactive families planned but no shadcn primitive in plan');
+  }
+  let conceptRepeat = { status: 'none' };
+  if (concept?.id) {
+    for (const prev of previousList) {
+      const pc = isObj(prev?.concept) ? prev.concept.id : (typeof prev?.concept === 'string' ? prev.concept : prev?.conceptId);
+      if (pc && String(pc).toLowerCase() === concept.id) {
+        const sameProject = prev.project && brief.project && prev.project === brief.project;
+        conceptRepeat = { status: sameProject ? 'fail' : 'warn', concept: concept.id };
+        if (sameProject) err('concept-repeat','concept','concept repeats previous build for same project — fresh concept roll required');
+        else warn('concept-repeat','concept','concept repeats a recent build');
+      }
+    }
+  }
+
   return {
     verdict: errors.length ? 'fail' : 'pass',
     strict,
@@ -279,6 +328,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       palette_rationale: paletteRationale,
       typography_rationale: typographyRationale,
       diversity: { previous_present: previousList.length > 0, checked: diversityChecked, repeated_axes: repeatedAxes, current },
+      stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix,
       catalogue: { available: kit ? kit.catalogue.available : null, checked_ids: ids, missing_ids: missingIds },
     },
     errors,

@@ -1,6 +1,6 @@
 ---
 name: enhance-brief
-description: Turn a raw UI request into a validated, machine-readable design brief (facts ledger, business theme, catalogue component plan, palette roles, typography pairing, diversity baton) and audit it deterministically before building — invented facts, anti-slop copy, unknown catalogue ids and same-as-last-build repeats fail closed. Use after Stage 0.5 prompt repair and before ui-architect/ui-builder for any new page or site, in any agent on macOS, Linux or Windows.
+description: Turn a raw UI request into a validated, machine-readable design brief (facts ledger, upfront stack pick, concept/motif, business theme, catalogue component plan under the source-mix quota, palette roles, typography pairing, diversity baton) and audit it deterministically before building — invented facts, anti-slop copy, unknown catalogue ids, source-mix shortfalls and same-as-last-build repeats fail closed. Use after Stage 0.5 prompt repair and before ui-architect/ui-builder for any new page or site, in any agent on macOS, Linux or Windows.
 ---
 
 # Enhance Brief
@@ -32,10 +32,23 @@ truth. Canonical detail + full schema:
    each section, imagery, motion, copy voice — subject only to the hard
    gates that always apply (contrast, geometry, responsive, a11y; DESIGN.md
    + ui-verify own those at build time).
-3. **Author `enhance-brief.json`** in the schema below. Plan components by
-   exact `catalogue_id` from `core/components-library/catalogue.json`
-   (421 components, 26 families) — browse the catalogue, never invent an
-   id. Palette roles carry **token names only** (`--primary`, not a hex).
+3. **Pick the stack upfront, then author `enhance-brief.json`** in the
+   schema below. Stack picker, exactly: Not specified (default Express + React + Tailwind + Postgres — backend recorded in brief constraints, harness targets React front end, no backend built), HTML/CSS/JS, React + Tailwind, Next.js, Vue, Astro, Svelte. Commit canonical
+   `stack` (`not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte`; legacy aliases normalised) + `stack_reason`
+   before planning components — routes depend on it. The pick applies
+   on regenerate and persists across concept re-rolls; changing it is
+   an explicit brief change. For `not-specified`, record the default
+   backend in `constraints` (`backend: Express + Postgres — recorded,
+   not built`); the harness targets the React front end. Roll the
+   concept/motif axis too: `concept{id, metaphor, scene}` from
+   `core/concepts.json` seeds or bespoke (seeds are not a ceiling);
+   a product-name metaphor is one candidate, never the default
+   (name-priming). Plan components by exact `catalogue_id` from
+   `core/components-library/catalogue.json` (421 components, 26
+   families) — pick by looking in `examples/catalogue-gallery/` or
+   browse the index, never invent an id — under the source-mix quota
+   (below). Palette roles carry **token names only** (`--primary`,
+   not a hex).
 4. **Validate:**
    `node scripts/enhance-brief.mjs validate enhance-brief.json [--previous <prev-brief.json>]`
    Fix every error in the brief (the agent fixes; the script does not
@@ -58,8 +71,13 @@ truth. Canonical detail + full schema:
   "schema_version": "1.0",
   "source": "agent | roll | override | preserve",
   "request": { "raw": "<user prompt verbatim>",
-               "surface": "workspace|dashboard|landing|commerce|local-business|portfolio|devtools|editorial",
-               "stack": "react|next|vue|svelte|astro|html" },
+               "surface": "workspace|dashboard|landing|commerce|local-business|portfolio|devtools|editorial" },
+  "stack": "not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte",
+  "stack_reason": "<why this stack; not-specified = none was specified>",
+  "concept": { "id": "<concepts.json seed id or bespoke id>",
+               "metaphor": "...", "scene": "<concrete rendered scene>" },
+  "source_mix_exceptions": [{ "rule": "source-mix-quota|shadcn-primitive",
+                               "reason": "..." }],
   "facts_ledger": { "known": {}, "inferred": {}, "assumed": [] },
   "business_theme": "<id from core/business-themes.json, or null>",
   "archetype_seed": "L3",
@@ -75,7 +93,7 @@ truth. Canonical detail + full schema:
   "motion_presets": ["tier-1-reveal"],
   "imagery_direction": "...",
   "copy_voice": { "tone": "...", "examples": ["..."] },
-  "constraints": ["..."],
+  "constraints": ["backend: Express + Postgres — recorded, not built (not-specified only)"],
   "diversity_baton": {
     "previous": { "archetype": "L1", "palette_family": "azure",
                   "font_pairing": "space-grotesk-inter", "component_ids": [] },
@@ -115,6 +133,15 @@ honest default. Any other value (`missing-facts`,
   `core/font-pairings.json`; `business_theme` in `core/business-themes.json`
   (aliases resolve). A component with no route for the brief's stack warns —
   port it clean-room or record `stack-constraint`, don't silently swap it.
+- **Source-mix quota (v20.2).** >=40% of planned ids from
+  vengeance/skiper/twentyfirst (or vanilla lineage thereof) and >=1
+  shadcn primitive when interactive families are planned. Shortfall
+  fails unless declared in `source_mix_exceptions[{rule, reason}]`,
+  which lands in `brief_audit` — audited, never silent.
+- **Concept anti-repeat (v20.2).** Same concept (id or metaphor) for
+  the same project inside the recent-build window fails; against
+  recent other projects it warns. "Make again" = fresh concept roll
+  on the same stack — the previous motif is never inherited.
 - **Diversity baton.** Against the previous build:
   (archetype **or** palette family differs) **and** font pairing differs
   **and** component overlap ≤ 50% of the current plan. Measured values land
@@ -127,15 +154,34 @@ honest default. Any other value (`missing-facts`,
   with `"__brand_hex": true` in `palette_roles` — and even then prefer a
   token that resolves to it.
 
-## Stack-agnostic notes
+## Stack law (v20.2 — picker, routes, evidence)
 
-The brief is stack-neutral until `request.stack`: the same brief shape
-serves react/next/vue/svelte/astro/html. Stack enters only through the
-catalogue `frameworks` route check (`html` maps to the catalogue's
-`vanilla` route) and the builder's stack rules. Palette roles, typography
-pairing, section order and copy voice transfer unchanged; a component with
-no route for the stack is a porting task recorded in the brief, not a
-reason to re-plan the page around whatever happens to exist.
+Chosen upfront from the picker (Workflow step 3), committed as
+`stack` + `stack_reason`, applied on regenerate: concept re-rolls
+and "make again" keep the stack; changing it is an explicit brief
+change (edit + re-validate + re-route the plan). Per-stack route +
+checker evidence (canonical table: reference §8A):
+
+- `not-specified` / `react-tailwind` — stack 02 React starter, real
+  catalogue `.tsx` imports; evidence = actual imports +
+  `data-component` markers. Not-specified also records Express +
+  Postgres in `constraints`; no backend is built.
+- `nextjs` — `.tsx` originals imported directly (`"use client"`
+  where needed); evidence = actual imports + markers.
+- `vue` / `svelte` — framework adapters (proof set) or recorded
+  clean-room ports; evidence = actual adapter/port imports + markers.
+- `astro` — adapters for static sections, React islands
+  (`client:*`) for interactive components; evidence = actual
+  adapter/island imports + markers.
+- `html-css-js` — vanilla twins included in the page (genuine
+  ports, behaviour included); evidence = twin inclusion + marker +
+  behaviour wired. Web-component wrappers: optional future route.
+
+Marker-only fails import verification on every stack. Palette
+roles, typography pairing, section order and copy voice transfer
+across stacks unchanged; a component with no route for the stack
+is a porting task recorded in the brief, not a reason to re-plan
+the page around whatever happens to exist.
 
 ## Consumption
 
@@ -145,5 +191,7 @@ reason to re-plan the page around whatever happens to exist.
   archetype, palette roles, pairing, component plan and section order are
   already committed; the architect plans deltas and states, it does not
   re-roll or re-pick.
-- **ui-builder** builds the plan as written; a component it cannot use
-  goes back through the brief (edit + re-validate), never a silent swap.
+- **ui-builder** builds the plan as written on the brief's stack —
+  real imports or included twins, concept scene rendered, markers
+  on every planned component; a component it cannot use goes back
+  through the brief (edit + re-validate), never a silent swap.

@@ -1,0 +1,63 @@
+---
+// Astro proof — BOTH Astro routes in one page (Frontend UI Harness v20.2.0):
+//   1. React island: embed a React catalogue component with a client directive.
+//   2. Native .astro adapter component (zero framework JS unless it ships an inline script).
+//
+// NOT toolchain-build-verified: no Astro toolchain was run against this file in the kit repo.
+// It is a reference proof to drop into a real Astro project (adjust import paths to where the
+// kit files live in that project). Requirements in the host project:
+//   - `npx astro add react` (installs @astrojs/react + react/react-dom) for the island route.
+//   - core/tokens.css imported once in the layout + the Tailwind semantic mapping, so the
+//     token classes (bg-card, text-muted-foreground, ring-ring, ...) resolve in both routes.
+//   - React catalogue components may import kit helpers (e.g. lib/utils `cn`, motion, lucide-react);
+//     keep those deps installed / aliased in the host project. Native adapters need none of that:
+//     they are standalone apart from tokens.css + Tailwind mapping (Astro adapters use text glyphs,
+//     no icon package).
+//
+// Client directive choice: client:load hydrates immediately (interactive above the fold);
+// prefer client:visible for below-the-fold islands and client:idle for low-priority ones.
+// Static React sections need no directive at all — Astro server-renders them with zero JS.
+import PricingToggleSection from "../../core/components-library/sections/PricingToggleSection.tsx";
+import StatsBand from "../../core/components-library/adapters/StatsBand.astro";
+import HeroSection from "../../core/components-library/adapters/HeroSection.astro";
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Astro proof — React island + native adapter</title>
+    <!-- Host project: import core/tokens.css + Tailwind semantic mapping in the layout. -->
+  </head>
+  <body>
+    <!-- Route 2: native .astro adapter (static, zero JS). Sample copy is marked assumed. -->
+    <HeroSection
+      eyebrow="Astro native adapter"
+      heading="Native .astro component, no island"
+      subcopy="This hero is adapters/HeroSection.astro — server-rendered, token classes only."
+      primaryCta={{ label: "See the island below", href: "#pricing" }}
+      assumed={true}
+    />
+    <StatsBand
+      heading="Native adapter, static values"
+      assumed={true}
+      stats={[
+        { display: "10", label: "adapter components", source: "adapters/ADAPTERS.md" },
+        { display: "3", label: "adapter frameworks (Vue, Svelte, Astro)" },
+        { display: "0", label: "JS shipped by this band" },
+      ]}
+    />
+    <!-- Route 1: React catalogue component as an island. Swap client:load for
+         client:visible / client:idle when the section sits below the fold. -->
+    <div id="pricing">
+      <PricingToggleSection
+        client:load
+        heading="React island inside Astro"
+        subcopy="sections/PricingToggleSection.tsx hydrated with client:load. Prices below are sample content."
+        assumed={true}
+        tiers={[
+          { name: "Starter", monthlyPrice: "—", annualPrice: "—", features: ["Sample tier — replace"], cta: { label: "Replace me", href: "#pricing" } },
+        ]}
+      />
+    </div>
+  </body>
+</html>

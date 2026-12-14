@@ -63,6 +63,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $Dir "core/components-libra
 Copy-Item (Join-Path $Kit "core/business-themes.json") (Join-Path $Dir "core/business-themes.json") -Force
 Copy-Item (Join-Path $Kit "core/font-pairings.json") (Join-Path $Dir "core/font-pairings.json") -Force
 Copy-Item (Join-Path $Kit "core/palette-characters.json") (Join-Path $Dir "core/palette-characters.json") -Force
+Copy-Item (Join-Path $Kit "core/concepts.json") (Join-Path $Dir "core/concepts.json") -Force
 Copy-Item (Join-Path $Kit "core/components-library/catalogue.json") (Join-Path $Dir "core/components-library/catalogue.json") -Force
 $pkg = Join-Path $Dir "package.json"
 if (Test-Path $pkg) { (Get-Content -Raw $pkg) -replace "lovable-harness-app", $Name | Set-Content $pkg }

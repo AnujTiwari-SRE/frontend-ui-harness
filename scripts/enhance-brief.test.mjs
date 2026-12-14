@@ -17,10 +17,18 @@ function validBrief() {
   return {
     schema_version: '1.0',
     source: 'agent',
+    project: 'studio-nine-salon',
+    stack: 'react-tailwind',
+    stack_reason: 'Component-rich booking surface; React front end with catalogue imports.',
+    concept: {
+      id: 'workshop-bench',
+      metaphor: 'The page is a workbench: services and prices laid out in reach order, booking in the middle.',
+      scene: 'Bench layout with the service list, finished-work gallery and booking panel centred.',
+    },
     request: {
       raw: 'website for my salon in Indiranagar, haircut 499, rated 4.9 from 212 reviews',
       surface: 'local-business',
-      stack: 'react',
+      stack: 'react-tailwind',
     },
     facts_ledger: {
       known: {
@@ -47,13 +55,16 @@ function validBrief() {
       accent: '--accent',
     },
     typography_pairing: 'instrument-manrope',
+    // Source-mix compliant: 3 of 5 coverable ids are vengeance/skiper/
+    // twentyfirst (services + map-hours have no new-library coverage and
+    // are auto-excepted in the audit), plus a shadcn booking primitive.
     component_plan: [
-      { catalogue_id: 'sections-hero-split-proof', family: 'hero', section: 'hero' },
+      { catalogue_id: 'vengeance-aurora-hero', family: 'hero', section: 'hero' },
       { catalogue_id: 'sections-services-grid', family: 'services', section: 'services' },
-      { catalogue_id: 'sections-gallery-grid', family: 'gallery', section: 'gallery' },
-      { catalogue_id: 'sections-booking-panel', family: 'booking', section: 'booking' },
+      { catalogue_id: 'skiper-coverflow-carousel', family: 'gallery', section: 'gallery' },
+      { catalogue_id: 'shadcn-date-picker', family: 'booking', section: 'booking' },
       { catalogue_id: 'sections-map-hours-panel', family: 'map-hours', section: 'map-hours' },
-      { catalogue_id: 'sections-cta-band', family: 'cta', section: 'cta' },
+      { catalogue_id: 'twentyfirst-cta-banner-panel', family: 'cta', section: 'cta' },
       { catalogue_id: 'sections-atmospheric-footer', family: 'footer', section: 'footer' },
     ],
     section_order: ['hero', 'services', 'gallery', 'booking', 'map-hours', 'cta', 'footer'],
@@ -90,6 +101,10 @@ function validBrief() {
       theme: 'salon',
       diversity: { measured: true, pass: true },
       catalogue: { planned: 7, valid: 7 },
+      stack: 'react-tailwind',
+      concept: { id: 'workshop-bench' },
+      source_mix: { total: 7 },
+      concept_repeat: { status: 'pass' },
       verdict: 'pass',
       fallback_reason: null,
     },
@@ -318,4 +333,229 @@ test('character without rationale no longer fails strict (rationale optional)', 
   assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
   assert.ok(!codes(report.warnings).includes('palette-rationale-missing'));
   assert.equal(report.brief_audit.palette_rationale, null);
+});
+
+// --- v20.2 stack picker, concept, source-mix quota ---
+
+function vanillaPlan() {
+  return [
+    { catalogue_id: 'vanilla-hero-spotlight-html', family: 'hero', section: 'hero' },
+    { catalogue_id: 'vanilla-services-html', family: 'services', section: 'services' },
+    { catalogue_id: 'vanilla-gallery-masonry-html', family: 'gallery', section: 'gallery' },
+    { catalogue_id: 'vanilla-pricing-toggle-html', family: 'pricing', section: 'pricing' },
+    { catalogue_id: 'vanilla-cta-banner-html', family: 'cta', section: 'cta' },
+  ];
+}
+function adapterPlan(suffix) {
+  return [
+    { catalogue_id: `adapters-announcement-bar-${suffix}`, family: 'announcement', section: 'hero' },
+    { catalogue_id: `adapters-faq-accordion-section-${suffix}`, family: 'faq', section: 'services' },
+    { catalogue_id: `adapters-stats-band-${suffix}`, family: 'stats', section: 'gallery' },
+    { catalogue_id: `adapters-legal-grid-footer-${suffix}`, family: 'footer', section: 'footer' },
+  ];
+}
+function withPlan(brief, plan) {
+  brief.component_plan = plan;
+  brief.section_order = [...new Set(plan.map((e) => e.section))];
+  return brief;
+}
+function runWithHistory(brief, builds, args = []) {
+  const dir = mkdtempSync(join(tmpdir(), 'enhance-brief-history-'));
+  try {
+    writeFileSync(join(dir, 'generation-history.json'), JSON.stringify({ version: 1, cap: 25, builds }));
+    writeFileSync(join(dir, 'diversity-state.json'), JSON.stringify({ diversityWindow: 3 }));
+    return run(brief, ['--memory-dir', dir, ...args]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('source-mix quota passes on the valid brief and is audited with auto-exceptions', () => {
+  const { status, report } = run(validBrief(), ['--strict']);
+  assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
+  const mix = report.brief_audit.source_mix;
+  assert.equal(mix.total, 7);
+  assert.equal(mix.coverable, 5); // services + map-hours: no new-library coverage
+  assert.equal(mix.new_library, 3);
+  assert.equal(mix.share, 0.6);
+  assert.equal(mix.shadcn, 1);
+  assert.ok(mix.exceptions.some((e) => e.auto && e.family === 'services' && e.reason));
+  assert.equal(report.brief_audit.stack, 'react-tailwind');
+  assert.equal(report.brief_audit.concept.id, 'workshop-bench');
+  assert.equal(report.brief_audit.concept.registered_seed, true);
+  assert.equal(report.brief_audit.concept_repeat.status, 'pass');
+});
+
+test('quota: plan of only sections/aceternity fails quota and shadcn rules', () => {
+  const brief = withPlan(validBrief(), [
+    { catalogue_id: 'sections-hero-split-proof', family: 'hero', section: 'hero' },
+    { catalogue_id: 'aceternity-bento-grid', family: 'bento', section: 'services' },
+    { catalogue_id: 'sections-gallery-grid', family: 'gallery', section: 'gallery' },
+    { catalogue_id: 'sections-cta-band', family: 'cta', section: 'cta' },
+  ]);
+  const { status, report } = run(brief);
+  assert.equal(status, 1);
+  assert.ok(codes(report.errors).includes('source-mix-quota'), JSON.stringify(report.errors));
+  assert.ok(codes(report.errors).includes('source-mix-shadcn'));
+  assert.equal(report.brief_audit.source_mix.share, 0);
+  assert.equal(report.brief_audit.source_mix.shadcn, 0);
+});
+
+test('quota exception with a reason passes and is audited; without a reason it fails', () => {
+  const plan = [
+    { catalogue_id: 'sections-hero-split-proof', family: 'hero', section: 'hero' },
+    { catalogue_id: 'aceternity-bento-grid', family: 'bento', section: 'services' },
+    { catalogue_id: 'sections-gallery-grid', family: 'gallery', section: 'gallery' },
+    { catalogue_id: 'sections-cta-band', family: 'cta', section: 'cta' },
+  ];
+  const excepted = withPlan(validBrief(), plan);
+  excepted.source_mix_exceptions = [
+    { rule: 'source-mix-quota', reason: 'Client supplied approved section designs for this rebuild.' },
+    { rule: 'shadcn-interactive', reason: 'Booking runs on the client widget, no shadcn primitive fits.' },
+  ];
+  const ok = run(excepted);
+  assert.equal(ok.status, 0, JSON.stringify(ok.report.errors));
+  const manual = ok.report.brief_audit.source_mix.exceptions.filter((e) => !e.auto);
+  assert.equal(manual.length, 2);
+  assert.ok(manual.every((e) => e.reason));
+
+  const silent = withPlan(validBrief(), plan);
+  silent.source_mix_exceptions = [{ rule: 'source-mix-quota' }];
+  const bad = run(silent);
+  assert.equal(bad.status, 1);
+  assert.ok(codes(bad.report.errors).includes('source-mix-exception'));
+});
+
+test('concept: strict mode requires it, plain string normalises to a slug id', () => {
+  const missing = validBrief();
+  delete missing.concept;
+  const relaxed = run(missing);
+  assert.equal(relaxed.status, 0, JSON.stringify(relaxed.report.errors));
+  assert.ok(codes(relaxed.report.warnings).includes('concept-missing'));
+  assert.equal(run(missing, ['--strict']).status, 1);
+
+  const plain = validBrief();
+  plain.concept = 'Workshop Bench';
+  const ok = run(plain, ['--strict']);
+  assert.equal(ok.status, 0, JSON.stringify(ok.report.errors) + JSON.stringify(ok.report.warnings));
+  assert.equal(ok.report.brief_audit.concept.id, 'workshop-bench');
+});
+
+test('concept repeat: same project in the window fails, different project warns', () => {
+  const same = runWithHistory(validBrief(),
+    [{ project: 'studio-nine-salon', concept: 'workshop-bench' }]);
+  assert.equal(same.status, 1);
+  assert.ok(codes(same.report.errors).includes('concept-repeat'));
+  assert.equal(same.report.brief_audit.concept_repeat.status, 'fail');
+
+  const other = runWithHistory(validBrief(),
+    [{ project: 'other-project', conceptId: 'workshop-bench' }]);
+  assert.equal(other.status, 0, JSON.stringify(other.report.errors));
+  assert.ok(codes(other.report.warnings).includes('concept-repeat'));
+  assert.equal(other.report.brief_audit.concept_repeat.status, 'warn');
+});
+
+test('concept name-priming is warned in the audit', () => {
+  const brief = validBrief();
+  brief.concept = {
+    id: 'salon-ledger',
+    metaphor: 'A salon ledger of chairs, prices and bookings.',
+    scene: 'Ledger entries for each service with running totals.',
+  };
+  const { status, report } = runWithHistory(brief, []);
+  assert.equal(status, 0, JSON.stringify(report.errors));
+  assert.ok(codes(report.warnings).includes('concept-name-priming'));
+  assert.equal(report.brief_audit.concept_name_priming.primed, true);
+  assert.ok(report.brief_audit.concept_name_priming.tokens.includes('salon'));
+});
+
+test('stack picker: every canonical value validates with its route plan', () => {
+  const cases = [
+    ['not-specified', null],
+    ['html-css-js', vanillaPlan()],
+    ['react-tailwind', null],
+    ['nextjs', null],
+    ['vue', adapterPlan('vue')],
+    ['astro', adapterPlan('astro')],
+    ['svelte', adapterPlan('svelte')],
+  ];
+  for (const [stack, plan] of cases) {
+    const brief = validBrief();
+    brief.stack = stack;
+    brief.request.stack = stack;
+    brief.stack_reason = 'Picker choice recorded for the ' + stack + ' route.';
+    if (plan) withPlan(brief, plan);
+    if (stack === 'not-specified') {
+      brief.constraints = [...brief.constraints,
+        'Backend: Express + Postgres recorded here; harness targets the React front end, no backend built.'];
+    }
+    const { status, report } = runWithHistory(brief, [], ['--strict']);
+    assert.equal(status, 0, stack + ': ' + JSON.stringify(report.errors) + JSON.stringify(report.warnings));
+    assert.equal(report.brief_audit.stack, stack);
+    assert.equal(report.brief_audit.resolved_stack,
+      stack === 'not-specified' ? 'react-tailwind' : stack);
+    if (stack === 'not-specified') {
+      assert.ok(report.brief_audit.backend_constraints.some((c) => /Express/.test(c)));
+      assert.ok(/not built/.test(report.brief_audit.stack_note));
+    }
+    if (stack === 'vue') {
+      // No new-library / shadcn coverage for this stack: quota computed
+      // over coverable ids (none) with auto-recorded exceptions.
+      assert.equal(report.brief_audit.source_mix.coverable, 0, stack);
+      assert.ok(report.brief_audit.source_mix.exceptions.some((e) => e.auto && e.reason), stack);
+    }
+  }
+});
+
+test('stack aliases normalise in the audit (react/next/html)', () => {
+  const react = validBrief();
+  react.stack = 'react'; react.request.stack = 'react';
+  const r1 = runWithHistory(react, [], ['--strict']);
+  assert.equal(r1.status, 0, JSON.stringify(r1.report.errors) + JSON.stringify(r1.report.warnings));
+  assert.equal(r1.report.brief_audit.stack, 'react-tailwind');
+  assert.equal(r1.report.brief_audit.stack_alias_from, 'react');
+
+  const next = validBrief();
+  next.stack = 'next'; next.request.stack = 'next';
+  next.stack_reason = 'Existing Next app router project.';
+  const r2 = runWithHistory(next, [], ['--strict']);
+  assert.equal(r2.status, 0, JSON.stringify(r2.report.errors) + JSON.stringify(r2.report.warnings));
+  assert.equal(r2.report.brief_audit.stack, 'nextjs');
+  assert.equal(r2.report.brief_audit.stack_alias_from, 'next');
+
+  const html = withPlan(validBrief(), vanillaPlan());
+  html.stack = 'html'; html.request.stack = 'html';
+  html.stack_reason = 'Static hosting only, no build step.';
+  const r3 = runWithHistory(html, [], ['--strict']);
+  assert.equal(r3.status, 0, JSON.stringify(r3.report.errors) + JSON.stringify(r3.report.warnings));
+  assert.equal(r3.report.brief_audit.stack, 'html-css-js');
+  assert.equal(r3.report.brief_audit.stack_alias_from, 'html');
+});
+
+test('missing stack warns (strict fails) and resolves to react-tailwind; html without stack_reason fails strict', () => {
+  const missing = validBrief();
+  delete missing.stack;
+  delete missing.request.stack;
+  const relaxed = runWithHistory(missing, []);
+  assert.equal(relaxed.status, 0, JSON.stringify(relaxed.report.errors));
+  assert.ok(codes(relaxed.report.warnings).includes('stack-missing'));
+  assert.equal(relaxed.report.brief_audit.stack, 'not-specified');
+  assert.equal(relaxed.report.brief_audit.resolved_stack, 'react-tailwind');
+  assert.equal(runWithHistory(missing, [], ['--strict']).status, 1);
+
+  const html = withPlan(validBrief(), vanillaPlan());
+  html.stack = 'html-css-js'; html.request.stack = 'html-css-js';
+  delete html.stack_reason;
+  const noReason = runWithHistory(html, []);
+  assert.ok(codes(noReason.report.warnings).includes('stack-reason-missing'));
+  assert.equal(runWithHistory(html, [], ['--strict']).status, 1);
+});
+
+test('unreadable catalogue warns in the audit and fails strict, never silently passes', () => {
+  const relaxed = run(validBrief(), ['--catalogue', '/nonexistent/catalogue.json']);
+  assert.equal(relaxed.status, 0, JSON.stringify(relaxed.report.errors));
+  assert.ok(codes(relaxed.report.warnings).includes('catalogue-unreadable'));
+  assert.equal(relaxed.report.brief_audit.source_mix.share, null);
+  assert.equal(relaxed.report.brief_audit.catalogue.readable, false);
+  assert.equal(run(validBrief(), ['--catalogue', '/nonexistent/catalogue.json', '--strict']).status, 1);
 });

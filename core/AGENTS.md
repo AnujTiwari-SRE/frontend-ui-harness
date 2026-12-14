@@ -36,7 +36,36 @@
     workspace; SplitWorkspace or AppShell for multi-column pages;
     composers pinned with data-sticky-composer. No raw <select> —
     the Select primitive only.
-14. Head contract (v11): title (10-65 chars), description (50-170),
+14. Stack + component law (v20.2): the stack is chosen upfront
+    from the picker — Not specified (default Express + React + Tailwind + Postgres — backend recorded in brief constraints, harness targets React front end, no backend built), HTML/CSS/JS, React + Tailwind, Next.js, Vue, Astro, Svelte — and committed in the brief as
+    `stack` (not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte; legacy aliases react/next/html
+    normalised) + `stack_reason`. It persists across
+    regenerate and concept re-rolls; changing it is an
+    explicit brief change, never a silent switch. Not
+    specified / React + Tailwind builds run on stack 02 (React
+    starter) with real catalogue imports; for not-specified
+    the Express + Postgres backend is recorded in brief
+    `constraints` and NOT built — the harness targets the
+    React front end. HTML/CSS/JS is first-class, built from
+    the catalogue vanilla twins (genuine ports, twin inclusion
+    verified) — never hand-rolled equivalents. Vue/Svelte use
+    the framework adapters, Astro uses adapters for static
+    sections + React islands for interactive catalogue
+    components. Planned ids must be actual imports (framework
+    stacks) or included twins (html-css-js): a
+    `data-component` marker alone FAILS import verification;
+    markers are still required. Per-stack route + checker
+    evidence: references/enhance-brief-and-brief-audit.md §8A. Source-mix quota: >=40% of planned ids from
+    vengeance/skiper/twentyfirst (or vanilla lineage thereof)
+    and >=1 shadcn primitive when interactive families are
+    planned; exceptions only via
+    `source_mix_exceptions[{rule,reason}]`, audited, never
+    silent. Concept/motif axis: brief commits
+    `concept{id,metaphor,scene}` (core/concepts.json seeds,
+    not a ceiling); same-project repeat in the recent window
+    FAILS, recent other-project repeat WARNs. Pick components
+    by looking: examples/catalogue-gallery/.
+15. Head contract (v11): title (10-65 chars), description (50-170),
     absolute canonical, OG set + JSON-LD, one h1, main landmark;
     robots.txt + sitemap.xml in the static root. lint seo-* +
     verify enforce. Starters ship https://your-domain.example/
@@ -58,8 +87,10 @@
    alongside). A vague prompt never stops the build and never
    licences invented proof as real. Detail: references/prompt-repair-and-content-packs.md.
    Then commit it with skills/enhance-brief: author the brief
-   (facts ledger, business theme, catalogue component plan,
-   palette roles, typography pairing, diversity baton) and run
+   (facts ledger, business theme, stack + stack_reason,
+   concept/motif, catalogue component plan meeting the
+   source-mix quota, palette roles, typography pairing,
+   diversity baton) and run
    scripts/enhance-brief.mjs validate --strict — invented facts,
    slop copy, unknown catalogue ids and same-as-last-build
    repeats fail closed before any code (v20).
@@ -78,7 +109,14 @@
    >=4.55:1, use primary.light/dark verbatim), never hand-picked;
    excludes the last diversityWindow (default 3) global tuples.
    Override only with a written reason in design-brief.json
-   (source: "override"); Preservation Mode bypasses the roll. A
+   (source: "override"); Preservation Mode bypasses the roll.
+   Concept rolls with the tuple: draw concept{id,metaphor,
+   scene} from core/concepts.json seeds or author a bespoke
+   one (seeds are not a ceiling). Name-priming warning: a
+   metaphor suggested by the product name (CoveStack ->
+   mountains) is one candidate, never the default. "Make
+   again" means a fresh concept roll — never edit-in-place
+   inheritance of the previous motif. A
    real brand instead: scripts/extract-brand.mjs (logo/URL/
    screenshot -> tokens; --brand kept, --primary solved
    separately). On request, or after 2 sameness strikes, present
@@ -108,13 +146,17 @@
    references/visual-asset-and-imagery-pipeline +
    scripts/generate-visuals.mjs. Zero placeholders, zero gradient
    blobs; real-business truthfulness rules are non-negotiable.
-4. BUILD in dependency order (component-plan law, v20.1): every
-   planned catalogue component lands with
-   data-component="<catalogue-id>" on its section/component root;
-   static HTML builds use the catalogue vanilla twins instead of
-   hand-rolling equivalents. Plan vs built is gated at Stage 5
-   (missing marker = FAIL, extra = WARN, overlap vs recent
-   builds >0.5 WARN / >0.8 FAIL). layout -> hover craft ->
+4. BUILD in dependency order (component-plan law, v20.2): every
+   planned catalogue component is really used — an actual
+   import on framework stacks (react/next/vue/svelte/astro,
+   adapters/islands included), an included vanilla twin on
+   html (twin markup/CSS/JS in the page, behaviour wired) —
+   and carries data-component="<catalogue-id>" on its
+   section/component root. Marker-only (marker present, no
+   import/twin) = FAIL. The brief's concept scene is built,
+   not just named. Plan vs built is gated at Stage 5
+   (missing marker or import/twin evidence = FAIL, extra =
+   WARN, overlap vs recent builds >0.5 WARN / >0.8 FAIL). layout -> hover craft ->
    parallax/motion (GPU-only) -> sparse-data + 5-state
    resilience. Content comes from the Stage 0.5 pack + ledger:
    assumed regions carry data-assumed="<ids>" plus ONE visible
@@ -176,9 +218,11 @@
   core/content-packs/ (5) copy to content-packs/.
 - core/components-library/catalogue.json (421/26 families;
   per-component source/licence/route) · core/business-themes.json
-  (12) · core/font-pairings.json (21) — registries the roll,
-  enhance-brief validator and API read. core/palette-
-  characters.json is seed guidance only since v20.1.
+  (12) · core/font-pairings.json (21) · core/concepts.json
+  (concept/motif seeds) — registries the roll, enhance-brief
+  validator and API read. core/palette-characters.json is
+  seed guidance only since v20.1. examples/catalogue-gallery/
+  — pick-by-looking component selection.
 - ~/.ui-harness/memory/ — GLOBAL self-improvement state (taste,
   history, lessons, diversity state) shared by all projects
   (Stages 0 + 6); project memory/ fallback; seeded when absent.
@@ -188,5 +232,7 @@ Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visu
 
 ## Bottom priority (re-read before finishing)
 Tokens only. Lucide only. Real copy (assumed = ledgered +
-badged). Errors surface. Five states. 2-4 files. Lint + component-plan + verify
-pass, or the task is not finished. No skipped gates (v20.1).
+badged). Errors surface. Five states. 2-4 files. Real imports
+or included twins, never marker-only. Lint + component-plan
+(import verification) + verify pass, or the task is not
+finished. No skipped gates (v20.1, retained v20.2).

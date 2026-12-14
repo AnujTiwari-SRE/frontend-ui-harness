@@ -76,6 +76,15 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
+## v20.2 — real component usage + concept axis
+Stack picker law (not-specified defaults to React + Tailwind front
+end; HTML/CSS/JS, Next.js, Vue, Astro, Svelte all first-class),
+import verification (marker-only fails), source-mix quota
+(>=40% Vengeance/Skiper/21st + shadcn primitive), concept/motif
+anti-repetition, 10 real vanilla lineage ports, adapters expanded
+to 10 components x Vue/Svelte/Astro, visual catalogue gallery at
+`examples/catalogue-gallery/`. Catalogue: 449 components.
+
 ## v20.1 — palette rollback + enforcement
 Palette selection is back to the v18 roll (curated presets + bespoke
 seed-hue; character registry is seed guidance only). Component-plan

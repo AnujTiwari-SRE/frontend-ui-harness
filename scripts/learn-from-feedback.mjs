@@ -9,6 +9,11 @@
 //   --record-build --project N --layout L4 --palette P --hue-family F
 //                  --typography T --motion-tier 1 --asset-mode M [--outcome O]
 //                  [--business <theme-id>] [--font-pairing <pairing-id>]
+//                  [--concept <concept-id>] [--stack <picker-value>]
+//                  (v20.2: concept/stack recorded only when supplied, so
+//                  older history entries keep their exact shape; stack
+//                  aliases react/next/html are normalised to the picker
+//                  values, an unknown stack is rejected)
 //                  (catalogue fields, optional: old entries without them
 //                  stay valid; roll-brief excludes recorded
 //                  palette+fontPairing combos inside the diversity window)
@@ -25,6 +30,8 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
+
+import { normaliseStack, slugify } from './lib/component-plan.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -135,7 +142,19 @@ if (has('record-build')) {
     ...(opt('font-pairing') ? { fontPairing: opt('font-pairing') } : {}),
     // v20.1: built catalogue component ids feed the overlap gate.
     ...(opt('components') ? { componentPlan: opt('components').split(',').map((x) => x.trim()).filter(Boolean), builtComponents: opt('components').split(',').map((x) => x.trim()).filter(Boolean) } : {}),
+    // v20.2: concept + stack feed concept anti-repetition and the
+    // per-stack checker evidence. Recorded only when supplied.
+    ...(opt('concept') ? { concept: slugify(opt('concept')), conceptId: slugify(opt('concept')) } : {}),
+    ...(opt('stack') ? { stack: normaliseStack(opt('stack')).stack } : {}),
   };
+  if (opt('stack') && !normaliseStack(opt('stack')).valid) {
+    console.error('record-build: --stack must be one of not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte (aliases react/next/html accepted), got "' + opt('stack') + '"');
+    process.exit(1);
+  }
+  if (opt('concept') && !slugify(opt('concept'))) {
+    console.error('record-build: --concept needs a concept id, e.g. --concept workshop-bench');
+    process.exit(1);
+  }
   if (!entry.project || !entry.layoutArchetype || !entry.palette) { console.error('record-build needs --project, --layout, --palette at minimum'); process.exit(1); }
   const appendBuild = (dir) => {
     const p = join(dir, 'generation-history.json');
@@ -146,7 +165,7 @@ if (has('record-build')) {
     return hist.builds.length;
   };
   const n = appendBuild(MEM);
-  console.log(`build recorded: ${entry.project} = ${entry.layoutArchetype} / ${entry.palette} / ${entry.typographyVoice}${entry.businessTheme ? ' / ' + entry.businessTheme : ''}${entry.fontPairing ? ' / ' + entry.fontPairing : ''} / tier ${entry.motionTier} / ${entry.assetMode} (history: ${n}/${25} in ${MEM})`);
+  console.log(`build recorded: ${entry.project} = ${entry.layoutArchetype} / ${entry.palette} / ${entry.typographyVoice}${entry.businessTheme ? ' / ' + entry.businessTheme : ''}${entry.fontPairing ? ' / ' + entry.fontPairing : ''}${entry.concept ? ' / concept ' + entry.concept : ''}${entry.stack ? ' / stack ' + entry.stack : ''} / tier ${entry.motionTier} / ${entry.assetMode} (history: ${n}/${25} in ${MEM})`);
   // v16: mirror into the project-local memory when recording globally from inside a project.
   if (MEM !== 'memory' && existsSync('memory')) { appendBuild('memory'); console.log('build mirrored to project memory/'); }
 } else if (has('feedback')) {

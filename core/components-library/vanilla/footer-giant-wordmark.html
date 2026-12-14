@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footer Giant Wordmark — Vanilla</title>
+<!--
+  id: vanilla-footer-giant-wordmark-html
+  family: footer
+  lineage: vengeance — AnimatedFooter pattern (reveal-on-scroll footer with cursor-lit glow and link columns)
+  licence route: adapted (Vengeance UI, MIT) — original vanilla code, re-tokenised
+  Dark footer: brand + link columns reveal on scroll, cursor glow follows the pointer, oversized wordmark anchors the base. Visible with no JS.
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.2.0;
+  no upstream code, copy, assets or trade dress. Self-contained section
+  snippet: token names mirror core/tokens.css (delete the local :root
+  fallback and import tokens.css in production). Sample copy is marked
+  data-assumed — replace before launch.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  a{color:var(--primary)} .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9} .btn-ghost{background:var(--card);color:var(--foreground);border-color:var(--border)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm)}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  .foot{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--foreground);color:var(--background)}
+  .glow{position:absolute;width:24rem;height:14rem;border-radius:999px;pointer-events:none;transform:translate(-50%,-50%);background:radial-gradient(ellipse,var(--primary) 0%,transparent 70%);opacity:0;transition:opacity 500ms var(--ease-out)}
+  .foot-grid{position:relative;display:grid;gap:2rem;padding:2.5rem clamp(1.25rem,5vw,3rem) 1rem}
+  @media(min-width:640px){.foot-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:960px){.foot-grid{grid-template-columns:2fr 1fr 1fr 1fr}}
+  .foot .brand{font-size:1.125rem;font-weight:700;margin:0 0 .5rem}
+  .foot .tag{color:color-mix(in oklch,var(--background) 70%,transparent);max-width:20rem;margin:0}
+  .foot h2{font-size:.8125rem;text-transform:uppercase;letter-spacing:.1em;color:color-mix(in oklch,var(--background) 60%,transparent)}
+  .foot ul{list-style:none;margin:0;padding:0} .foot li{padding:.3rem 0}
+  .foot a{color:var(--background);text-decoration:none} .foot a:hover{text-decoration:underline}
+  .wordmark{position:relative;margin:0;padding:0 clamp(.5rem,3vw,2rem);font-size:clamp(3.5rem,14vw,11rem);font-weight:800;line-height:.95;letter-spacing:-.04em;text-align:center;color:color-mix(in oklch,var(--background) 16%,transparent);white-space:nowrap;overflow:hidden;user-select:none}
+  .legal{position:relative;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;justify-content:space-between;padding:1rem clamp(1.25rem,5vw,3rem) 1.5rem;border-top:1px solid color-mix(in oklch,var(--background) 18%,transparent);font-size:.8125rem;color:color-mix(in oklch,var(--background) 65%,transparent)}
+  .js .reveal{opacity:0;transform:translateY(1.5rem);transition:opacity 700ms var(--ease-out),transform 700ms var(--ease-out)}
+  .js .foot[data-visible="true"] .reveal{opacity:1;transform:none}
+  .foot .badge{background:transparent;color:var(--background);border-color:color-mix(in oklch,var(--background) 40%,transparent)}
+</style>
+</head>
+<body>
+<div class="wrap" data-component="vanilla-footer-giant-wordmark-html" data-assumed="footer-copy">
+  <footer class="foot" data-foot aria-label="Site footer">
+    <div class="glow" aria-hidden="true" data-glow></div>
+    <div class="foot-grid">
+      <div class="reveal"><p class="brand">Brandname</p><p class="tag">One line on what the product does and who it serves. <span class="badge">Sample content</span></p></div>
+      <div class="reveal"><nav aria-label="Product"><h2>Product</h2><ul><li><a href="#features">Features</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#changelog">Changelog</a></li></ul></nav></div>
+      <div class="reveal"><nav aria-label="Company"><h2>Company</h2><ul><li><a href="#about">About</a></li><li><a href="#blog">Blog</a></li><li><a href="#careers">Careers</a></li></ul></nav></div>
+      <div class="reveal"><nav aria-label="Support"><h2>Support</h2><ul><li><a href="#docs">Docs</a></li><li><a href="#community">Community</a></li><li><a href="#contact">Contact</a></li></ul></nav></div>
+    </div>
+    <p class="wordmark" aria-hidden="true">BRANDNAME</p>
+    <div class="legal"><span>© 2026 Brandname. All rights reserved.</span><span><a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></span></div>
+  </footer>
+</div>
+<script>
+(function(){document.documentElement.classList.add('js');
+var foot=document.querySelector('[data-foot]'),glow=document.querySelector('[data-glow]');if(!foot)return;
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)){foot.dataset.visible='true';}
+else{var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){foot.dataset.visible='true';io.disconnect();}},{threshold:.2});io.observe(foot);}
+foot.addEventListener('pointermove',function(e){var r=foot.getBoundingClientRect();glow.style.left=(e.clientX-r.left)+'px';glow.style.top=(e.clientY-r.top)+'px';glow.style.opacity='.35';});
+foot.addEventListener('pointerleave',function(){glow.style.opacity='0';});})();
+</script>
+</body>
+</html>

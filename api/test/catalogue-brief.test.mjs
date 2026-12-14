@@ -106,6 +106,8 @@ const goodBrief = async () => {
     diversity_baton: { previous: { layout_archetype: 'L3', hue_family: 'rose', typography_voice: 'Warm Craft Serif' } },
     layout_archetype: 'L1', hue_family: 'amber', typography_voice: 'Editorial Magazine',
     fallback_reason: 'none',
+    stack: 'react-tailwind',
+    concept: { id: 'workshop-bench', metaphor: 'A working bench of chairs and tools', scene: 'Services laid out like tools on a bench' },
   };
 };
 

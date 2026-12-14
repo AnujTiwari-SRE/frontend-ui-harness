@@ -4,6 +4,38 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.2.0] — 2026-12-14
+### Added
+- **Stack picker law:** `brief.stack` is exactly the picker —
+  `not-specified` (default Express + React + Tailwind + Postgres;
+  backend recorded in brief constraints, harness targets the React
+  front end, no backend built) | `html-css-js` | `react-tailwind` |
+  `nextjs` | `vue` | `astro` | `svelte`. Chosen upfront, persists
+  across regenerate/concept re-rolls. Component-rich builds default
+  to the React starter with real catalogue imports.
+- **Import verification:** planned catalogue ids must be actual
+  imports (React/Next/Vue/Svelte/Astro islands) or verified vanilla
+  twin inclusion (HTML/CSS/JS) — marker-only claims FAIL in
+  `check-component-plan.mjs` and verify. Next.js interactive imports
+  in server files warn for `'use client'`.
+- **Source-mix quota:** >=40% of coverable planned components from
+  Vengeance/Skiper/21st (or vanilla ports with that lineage) + >=1
+  shadcn primitive when interactive families are planned;
+  exceptions only via reasoned `source_mix_exceptions`, audited.
+- **Concept/motif axis:** `brief.concept {id,metaphor,scene}`,
+  `core/concepts.json` seed registry, anti-repeat per project in
+  the diversity window (FAIL) / recent builds (WARN), name-priming
+  warning, "make again" = fresh concept roll, never edit-in-place
+  motif inheritance.
+- **Real vanilla ports:** 10 new lineage ports (vanilla 30 -> 40);
+  prioritised families now >=2 twins. Catalogue 421 -> 449
+  (adapters 12 -> 30: 10 components x Vue/Svelte/Astro).
+- **Visual catalogue gallery:** `examples/catalogue-gallery/`
+  searchable/filterable by family/source/picker-stack/route, live
+  vanilla previews, copy-id picking workflow. Astro React-island
+  proof included.
+- API brief-validate mirrors stack/concept/source-mix audit.
+
 ## [20.1.0] — 2026-12-14
 ### Changed
 - **Palette selection rolled back to v18 behaviour** (user ruling):

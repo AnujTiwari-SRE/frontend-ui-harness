@@ -38,7 +38,7 @@ cp "$KIT/core/content-packs/"*.md "$DIR/content-packs/"
 # v20 registries at the paths the validator/roll resolve by default
 # (scripts/../core/...): business themes, font pairings, catalogue index.
 mkdir -p "$DIR/core/components-library"
-cp "$KIT/core/business-themes.json" "$KIT/core/font-pairings.json" "$KIT/core/palette-characters.json" "$DIR/core/"
+cp "$KIT/core/business-themes.json" "$KIT/core/font-pairings.json" "$KIT/core/palette-characters.json" "$KIT/core/concepts.json" "$DIR/core/"
 cp "$KIT/core/components-library/catalogue.json" "$DIR/core/components-library/"
 cp "$KIT/core/prompts/architect-prompt.md" "$KIT/core/prompts/builder-prompt.md" "$KIT/core/prompts/review-prompt.md" "$DIR/prompts/"
 case "$STACK" in

@@ -15,6 +15,18 @@
 //   node scripts/enhance-brief.mjs validate <brief.json>
 //        [--facts <facts.json>] [--previous <prev-brief.json>]
 //        [--strict] [--repair] [--out <repaired-brief.json>]
+//        [--memory-dir <path>]  (diversity history for concept repeats;
+//        default: $UI_HARNESS_MEMORY_DIR > ~/.ui-harness/memory > ./memory)
+//
+// v20.2: brief.stack is a picker value (not-specified | html-css-js |
+// react-tailwind | nextjs | vue | astro | svelte; legacy aliases
+// react/next/html normalised, request.stack still read as fallback),
+// brief.concept {id, metaphor, scene} is required in strict mode, and
+// the component plan must meet the source-mix quota (>=40% of coverable
+// planned ids from vengeance/skiper/twentyfirst or vanilla lineage
+// thereof, >=1 shadcn when interactive families are planned; exceptions
+// only via source_mix_exceptions[{rule, reason}], audited). Shared logic
+// lives in scripts/lib/component-plan.mjs.
 //   node scripts/enhance-brief.mjs audit <brief.json> [same flags]
 //        (audit is an alias: identical checks, identical output)
 //   Registry overrides (installed projects / tests):
@@ -36,10 +48,15 @@
 import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
+import {
+  STACKS, STACK_ALIASES, STACK_FRAMEWORK, stackFromBrief, conceptFromBrief,
+  conceptNamePriming, evaluateConceptRepeat, evaluateSourceMix,
+} from './lib/component-plan.mjs';
 
 const KIT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const STACKS = ['react', 'next', 'vue', 'svelte', 'astro', 'html'];
+export { STACKS, STACK_ALIASES };
 export const SURFACES = [
   'workspace', 'dashboard', 'landing', 'commerce',
   'local-business', 'portfolio', 'devtools', 'editorial',
@@ -91,7 +108,12 @@ export function loadRegistries(overrides = {}) {
   const cat = loadJson(overrides.catalogue || join(KIT_ROOT, 'core/components-library/catalogue.json'), 'catalogue');
   const themes = loadJson(overrides.businessThemes || join(KIT_ROOT, 'core/business-themes.json'), 'business-themes');
   const fonts = loadJson(overrides.fontPairings || join(KIT_ROOT, 'core/font-pairings.json'), 'font-pairings');
-  const errors = [cat, themes, fonts].filter((r) => r.error).map((r) => r.error);
+  const conceptsReg = loadJson(overrides.concepts || join(KIT_ROOT, 'core/concepts.json'), 'concepts');
+  // A missing catalogue downgrades source-mix / catalogue checks to a
+  // recorded warning (strict mode fails on it) rather than a hard error:
+  // the audit must say the quota was not verified, never silently pass.
+  const errors = [themes, fonts].filter((r) => r.error).map((r) => r.error);
+  const catalogueError = cat.error || null;
   const components = new Map();
   for (const c of cat.data?.components || []) if (c?.id) components.set(c.id, c);
   const themeById = new Map();
@@ -102,7 +124,9 @@ export function loadRegistries(overrides = {}) {
   }
   const pairingById = new Map();
   for (const p of fonts.data?.pairings || []) if (p?.id) pairingById.set(p.id, p);
-  return { components, themeById, pairingById, errors };
+  const conceptSeeds = new Map();
+  for (const c of conceptsReg.data?.concepts || []) if (c?.id) conceptSeeds.set(c.id, c);
+  return { components, themeById, pairingById, conceptSeeds, catalogueError, errors };
 }
 
 // ---------- facts ledger ----------
@@ -234,7 +258,7 @@ function copyRoots(brief) {
 const SLOP_SKIP_PATHS = [/^request\.raw$/, /^facts_ledger(\.|$)/,
   /^brief_audit(\.|$)/, /^diversity_baton\.previous(\.|$)/, /^constraints(\.|$)/];
 const SLOP_SKIP_KEYS = new Set(['id', 'catalogue_id', 'family', 'stack',
-  'surface', 'business_theme', 'typography_pairing', 'fallback_reason',
+  'rule', 'surface', 'business_theme', 'typography_pairing', 'fallback_reason',
   'palette_family', 'archetype_seed', 'schema_version', 'source', 'character',
   'avoid', 'banned', 'do_not_use', 'assumed_ids', 'data_assumed', 'section']);
 
@@ -258,6 +282,35 @@ function scanSlop(node, path, hits) {
 }
 
 // ---------- diversity baton ----------
+// Diversity history resolution — same as check-component-plan / verify:
+// --memory-dir > $UI_HARNESS_MEMORY_DIR > ~/.ui-harness/memory (when it
+// exists) > ./memory. opts.history (array or {builds}) overrides the
+// file read; opts.history === null disables it (tests / first builds).
+function loadDiversityHistory(opts = {}) {
+  if (opts.history === null) return { builds: [], window: 3, source: 'disabled' };
+  if (opts.history !== undefined) {
+    const builds = Array.isArray(opts.history) ? opts.history : (opts.history?.builds || []);
+    return { builds, window: Math.max(1, Number(opts.diversityWindow) || 3), source: 'option' };
+  }
+  const mem = opts.memoryDir || process.env.UI_HARNESS_MEMORY_DIR ||
+    (existsSync(join(homedir(), '.ui-harness', 'memory'))
+      ? join(homedir(), '.ui-harness', 'memory') : 'memory');
+  const read = (file, dflt) => {
+    try {
+      const path = join(mem, file);
+      return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : dflt;
+    } catch { return dflt; }
+  };
+  const state = read('diversity-state.json', { diversityWindow: 3 });
+  const hist = read('generation-history.json', { builds: [] });
+  return {
+    builds: Array.isArray(hist.builds) ? hist.builds : [],
+    window: Math.max(1, Number(state.diversityWindow) || 3),
+    source: opts.memoryDir || process.env.UI_HARNESS_MEMORY_DIR ? 'memory-dir'
+      : mem === 'memory' ? 'project-memory' : 'global-memory',
+  };
+}
+
 function normalisePrevious(raw) {
   if (!isObj(raw)) return null;
   const ids = Array.isArray(raw.component_ids) ? raw.component_ids
@@ -265,6 +318,8 @@ function normalisePrevious(raw) {
       ? raw.component_plan.map((e) => (isObj(e) ? e.catalogue_id : e)).filter(Boolean)
       : [];
   const prev = {
+    project: raw.project ?? null,
+    concept: raw.concept ?? raw.conceptId ?? null,
     archetype: raw.archetype ?? raw.archetype_seed ?? null,
     palette_family: raw.palette_family ?? null,
     font_pairing: normId(raw.font_pairing ?? raw.typography_pairing) ?? null,
@@ -305,7 +360,18 @@ function measureDiversity(brief, previous, previousSource) {
 function repairBrief(brief, registries) {
   const repaired = JSON.parse(JSON.stringify(brief));
   const actions = [];
-  if (Array.isArray(repaired.component_plan)) {
+  const stackInfo = stackFromBrief(repaired);
+  if (stackInfo.valid && !stackInfo.missing && repaired.stack !== stackInfo.stack) {
+    actions.push({ action: 'normalise-stack', from: repaired.stack ?? repaired.request?.stack ?? null,
+      to: stackInfo.stack, ...(stackInfo.aliasFrom ? { alias_from: stackInfo.aliasFrom } : {}) });
+    repaired.stack = stackInfo.stack;
+  }
+  if (typeof repaired.concept === 'string' && repaired.concept.trim()) {
+    const concept = conceptFromBrief(repaired);
+    repaired.concept = { id: concept.id, metaphor: concept.metaphor, scene: concept.scene };
+    actions.push({ action: 'normalise-concept', to: concept.id });
+  }
+  if (Array.isArray(repaired.component_plan) && !registries.catalogueError) {
     const kept = [];
     for (const entry of repaired.component_plan) {
       const id = isObj(entry) ? entry.catalogue_id : null;
@@ -360,6 +426,11 @@ export function validateBrief(inputBrief, opts = {}) {
     brief = {};
   }
   for (const e of registries.errors) err('registry-missing', '(registry)', e + ' — failing closed, registry checks cannot run');
+  if (registries.catalogueError) {
+    warn('catalogue-unreadable', '(registry)',
+      registries.catalogueError + ' — catalogue, source-mix quota and family-coverage checks ' +
+      'cannot run and are recorded unverified in the audit (strict mode fails on this)');
+  }
 
   // --- schema shape / enums ---
   if (brief.schema_version !== SCHEMA_VERSION) {
@@ -370,7 +441,42 @@ export function validateBrief(inputBrief, opts = {}) {
   if (!isObj(brief.request)) err('schema', 'request', 'request {raw, surface, stack} is required');
   if (typeof req.raw !== 'string' || !req.raw.trim()) err('schema', 'request.raw', 'request.raw (the user prompt, verbatim) is required');
   if (!SURFACES.includes(req.surface)) err('enum', 'request.surface', `surface must be one of ${SURFACES.join('|')}, got ${JSON.stringify(req.surface ?? null)}`);
-  if (!STACKS.includes(req.stack)) err('enum', 'request.stack', `stack must be one of ${STACKS.join('|')}, got ${JSON.stringify(req.stack ?? null)}`);
+  // --- stack picker (v20.2) ---
+  const stackInfo = stackFromBrief(brief);
+  if (!stackInfo.valid) {
+    err('enum', 'stack',
+      `stack must be one of ${STACKS.join('|')} (legacy aliases ${Object.entries(STACK_ALIASES).map(([a, c]) => a + '->' + c).join(', ')} accepted), got ${JSON.stringify(stackInfo.raw ?? null)}`);
+  } else if (stackInfo.missing) {
+    warn('stack-missing', 'stack',
+      'brief.stack is missing; component-rich builds default to react-tailwind ' +
+      '(recorded as not-specified in the audit) — commit the picker value in the brief (strict mode fails on this)');
+  }
+  if (stackInfo.mismatch) {
+    err('stack-mismatch', 'stack',
+      `brief.stack "${stackInfo.mismatch.brief_stack}" disagrees with request.stack "${stackInfo.mismatch.request_stack}"; commit one stack`);
+  }
+  if (stackInfo.stack_reason_raw !== null && stackInfo.stack_reason_raw !== undefined &&
+      typeof stackInfo.stack_reason_raw !== 'string') {
+    err('schema', 'stack_reason', 'stack_reason must be a string');
+  } else if (stackInfo.valid && stackInfo.resolved !== 'react-tailwind' && !stackInfo.stack_reason) {
+    warn('stack-reason-missing', 'stack_reason',
+      `stack "${stackInfo.stack}" is not the react-tailwind default and carries no stack_reason — ` +
+      'state why this stack was chosen (strict mode fails on this)');
+  }
+  const backendConstraints = (Array.isArray(brief.constraints) ? brief.constraints : [])
+    .filter((c) => typeof c === 'string' && /express|postgres|backend/i.test(c));
+  // --- concept (v20.2) ---
+  const concept = conceptFromBrief(brief);
+  if (!concept) {
+    warn('concept-missing', 'concept',
+      'brief.concept {id, metaphor, scene} is missing — commit a concept/motif ' +
+      '(core/concepts.json seeds are a starting set, not a ceiling; strict mode fails on this)');
+  } else if (concept.invalid || !concept.id) {
+    err('schema', 'concept', 'concept must be {id, metaphor, scene} or a plain string naming the motif');
+  } else if (!concept.plain_string && (!concept.metaphor || !concept.scene)) {
+    warn('concept-incomplete', 'concept',
+      'concept needs both a metaphor and a scene (what the surface is, and the concrete scene the sections stage)');
+  }
 
   if (!isObj(brief.facts_ledger)) err('schema', 'facts_ledger', 'facts_ledger {known, inferred, assumed} is required');
   const ledger = mergeFacts(normaliseLedger(brief.facts_ledger), opts.facts, errors);
@@ -482,9 +588,10 @@ export function validateBrief(inputBrief, opts = {}) {
   }
 
   const plan = Array.isArray(brief.component_plan) ? brief.component_plan : [];
-  const catalogue = { planned: plan.length, valid: 0, unknown: [], family_mismatches: [] };
+  const catalogue = { planned: plan.length, valid: 0, unknown: [], family_mismatches: [],
+    readable: !registries.catalogueError };
   const seenIds = new Set();
-  const frameworkKey = req.stack === 'html' ? 'vanilla' : req.stack;
+  const frameworkKey = STACK_FRAMEWORK[stackInfo.resolved] || 'react';
   plan.forEach((entry, i) => {
     const field = `component_plan[${i}]`;
     if (!isObj(entry) || typeof entry.catalogue_id !== 'string') {
@@ -494,6 +601,12 @@ export function validateBrief(inputBrief, opts = {}) {
     if (seenIds.has(entry.catalogue_id)) warn('duplicate-component', field, `catalogue_id "${entry.catalogue_id}" planned twice`);
     seenIds.add(entry.catalogue_id);
     const comp = registries.components.get(entry.catalogue_id);
+    if (!comp && registries.catalogueError) {
+      if (typeof entry.section !== 'string' || !entry.section.trim()) {
+        err('schema', `${field}.section`, 'section is required (which section_order slot this fills)');
+      }
+      return; // catalogue unverifiable; warned once above, strict fails
+    }
     if (!comp) {
       catalogue.unknown.push(entry.catalogue_id);
       err('unknown-component', `${field}.catalogue_id`,
@@ -516,7 +629,7 @@ export function validateBrief(inputBrief, opts = {}) {
     if (comp.frameworks && frameworkKey && comp.frameworks[frameworkKey] === false &&
         brief.fallback_reason !== 'stack-constraint') {
       warn('stack-framework', field,
-        `"${entry.catalogue_id}" has no ${req.stack} route in the catalogue; port it clean-room or record fallback_reason "stack-constraint" with a note`);
+        `"${entry.catalogue_id}" has no ${stackInfo.resolved} route in the catalogue; port it clean-room or record fallback_reason "stack-constraint" with a note`);
     }
   });
 
@@ -530,6 +643,27 @@ export function validateBrief(inputBrief, opts = {}) {
     for (const s of plannedSections) {
       if (s && !ordered.includes(s)) warn('section-unordered', 'component_plan', `planned section "${s}" is not in section_order`);
     }
+  }
+
+  // --- source-mix quota (v20.2) ---
+  if (brief.source_mix_exceptions !== undefined && !Array.isArray(brief.source_mix_exceptions)) {
+    err('schema', 'source_mix_exceptions', 'source_mix_exceptions must be an array of {rule, reason}');
+  }
+  const sourceMix = evaluateSourceMix({
+    plan,
+    catalogue: registries.components,
+    resolvedStack: stackInfo.resolved || 'react-tailwind',
+    exceptions: Array.isArray(brief.source_mix_exceptions) ? brief.source_mix_exceptions : [],
+    catalogueReadable: !registries.catalogueError,
+  });
+  for (const f of sourceMix.failures) {
+    const code = f.includes('has no reason') ? 'source-mix-exception'
+      : f.includes('shadcn rule') ? 'source-mix-shadcn' : 'source-mix-quota';
+    err(code, 'component_plan', f);
+  }
+  for (const w of sourceMix.warnings) {
+    if (registries.catalogueError && w.includes('catalogue unreadable')) continue; // warned once above
+    warn('source-mix', 'source_mix_exceptions', w);
   }
 
   // --- facts: invented / unflagged-assumed claims in copy ---
@@ -625,8 +759,31 @@ export function validateBrief(inputBrief, opts = {}) {
     pass: diversity.pass,
   } : { measured: false, score: null, pass: null };
 
+  // --- concept anti-repetition + name-priming (v20.2) ---
+  const projectName = brief.project ?? brief.name ??
+    ledger.known.business_name ?? ledger.known.project_name ?? ledger.known.name ?? null;
+  const history = loadDiversityHistory(opts);
+  const conceptHistoryBuilds = history.builds.slice(-history.window);
+  if (previous?.concept) {
+    conceptHistoryBuilds.push({ project: previous.project ?? null, concept: previous.concept });
+  }
+  const conceptRepeat = {
+    ...evaluateConceptRepeat({ concept, project: projectName, recentBuilds: conceptHistoryBuilds }),
+    window: history.window,
+    history_source: history.source,
+  };
+  for (const f of conceptRepeat.failures) err('concept-repeat', 'concept', f);
+  for (const w of conceptRepeat.warnings) warn('concept-repeat', 'concept', w);
+  const namePriming = conceptNamePriming({
+    concept,
+    projectNames: [brief.project, brief.name, ledger.known.business_name,
+      ledger.known.project_name, ledger.known.name],
+  });
+  if (namePriming.primed) warn('concept-name-priming', 'concept', namePriming.note);
+
   // --- brief_audit completeness (validator-filled; strict fails closed) ---
-  const AUDIT_FIELDS = ['source', 'facts', 'slop_hits', 'theme', 'diversity', 'catalogue', 'verdict', 'fallback_reason'];
+  const AUDIT_FIELDS = ['source', 'facts', 'slop_hits', 'theme', 'diversity', 'catalogue',
+    'stack', 'concept', 'source_mix', 'concept_repeat', 'verdict', 'fallback_reason'];
   if (!isObj(brief.brief_audit)) {
     warn('audit-missing', 'brief_audit',
       'brief_audit not filled yet; paste report.brief_audit from this run into the brief before building');
@@ -663,6 +820,25 @@ export function validateBrief(inputBrief, opts = {}) {
     archetype: brief.archetype_seed ?? null,
     diversity,
     catalogue,
+    stack: stackInfo.stack,
+    resolved_stack: stackInfo.resolved,
+    stack_reason: stackInfo.stack_reason,
+    stack_alias_from: stackInfo.aliasFrom,
+    stack_note: stackInfo.stack === 'not-specified'
+      ? 'not-specified resolves to the react-tailwind front-end default' +
+        (backendConstraints.length
+          ? '; backend recorded in constraints (' + backendConstraints.join('; ') +
+            ') is not built by the harness — design/component work targets the React front end'
+          : '')
+      : null,
+    backend_constraints: backendConstraints,
+    concept: concept && concept.id ? {
+      id: concept.id, metaphor: concept.metaphor, scene: concept.scene,
+      registered_seed: Boolean(registries.conceptSeeds?.has(concept.id)),
+    } : null,
+    concept_name_priming: namePriming,
+    concept_repeat: conceptRepeat,
+    source_mix: sourceMix,
     verdict,
     fallback_reason: brief.fallback_reason === 'none' ? null : (brief.fallback_reason ?? null),
     repairs,
@@ -695,7 +871,7 @@ export function validateBrief(inputBrief, opts = {}) {
 
 // ---------- CLI ----------
 function usage() {
-  console.error('Usage: node scripts/enhance-brief.mjs validate|audit <brief.json> [--facts <facts.json>] [--previous <prev-brief.json>] [--strict] [--repair] [--out <file>]');
+  console.error('Usage: node scripts/enhance-brief.mjs validate|audit <brief.json> [--facts <facts.json>] [--previous <prev-brief.json>] [--strict] [--repair] [--out <file>] [--memory-dir <path>]');
 }
 
 function main(argv) {
@@ -717,9 +893,10 @@ function main(argv) {
   const opts = {
     strict: rest.includes('--strict'),
     repair: rest.includes('--repair'),
+    memoryDir: opt('memory-dir'),
     registryOverrides: {
       catalogue: opt('catalogue'), businessThemes: opt('business-themes'),
-      fontPairings: opt('font-pairings'),
+      fontPairings: opt('font-pairings'), concepts: opt('concepts'),
     },
   };
   if (opt('facts')) {

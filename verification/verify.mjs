@@ -19,11 +19,16 @@
 // v20.1 component-plan gate: brief component_plan ids must appear as
 // data-component markers in the rendered DOM (missing = FAIL, extra =
 // WARN); component overlap vs recent builds >0.5 WARN, >0.8 FAIL.
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
+// v20.2: markers alone no longer pass — the component-plan gate also
+// scans the project source for actual imports (react-tailwind/nextjs/
+// vue/svelte/astro per-stack evidence) or vanilla twin inclusion
+// (html-css-js), and the auto-recorded history entry carries concept +
+// stack (picker values, aliases normalised) alongside builtComponents.
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
-import { planIdsFromBrief, evaluateComponentPlan } from '../scripts/lib/component-plan.mjs'
+import { planIdsFromBrief, planEntriesFromBrief, evaluateComponentPlan, stackFromBrief, conceptFromBrief } from '../scripts/lib/component-plan.mjs'
 let chromium
 try {
   ;({ chromium } = await import('playwright'))
@@ -412,8 +417,12 @@ for (const route of routes) {
             report.sameness.push({ route, componentPlan, componentPlanSignature, builtComponents: ident.markers || [], repeatOf: hit ? (hit.project || hit.date || 'unknown') : null })
             if (hit) console.log('WARN ' + route + ' sameness component-plan: catalogue component sequence "' + componentPlanSignature + '" matches recent build "' + (hit.project || hit.date || 'unknown') + '" inside the diversity window (' + winN + ') — re-roll a section variant (diversity gate)')
           }
+          const briefStack = stackFromBrief(brief || {})
+          const briefConcept = conceptFromBrief(brief || {})
           const entry = {
             project: (brief && brief.project) || basename(process.cwd()), date: new Date().toISOString().slice(0, 10),
+            concept: briefConcept ? briefConcept.id : null, conceptId: briefConcept ? briefConcept.id : null,
+            stack: briefStack.stack, resolvedStack: briefStack.resolved,
             layoutArchetype: (brief && brief.layoutArchetype) || null, palette: (brief && brief.palette) || null,
             hueFamily: (brief && brief.hueFamily) || myBucket, typographyVoice: (brief && brief.typographyVoice) || null,
             motionTier: brief && brief.motionTier !== undefined ? brief.motionTier : null,
@@ -806,9 +815,13 @@ for (const route of routes) {
   }
 }
 
-// v20.1 component-plan gate: plan vs built markers (union over routes;
+// v20.2 component-plan gate: plan vs built markers (union over routes;
 // entries with a route field only count on that route), overlap vs the
-// diversity window excluding this project (verify auto-records itself).
+// diversity window excluding this project (verify auto-records itself),
+// plus per-stack import / vanilla-twin evidence from a project source
+// scan — a data-component marker alone FAILs. Concept repetition is
+// gated by enhance-brief + check-component-plan (this run auto-records
+// itself into history, so it cannot judge its own concept repeat).
 try {
   const brief = existsSync('design-brief.json') ? JSON.parse(readFileSync('design-brief.json', 'utf8')) : null
   const rawPlan = brief && (brief.component_plan || brief.componentPlan || brief.components)
@@ -830,11 +843,69 @@ try {
     const winN = Math.max(1, Number(dstate.diversityWindow) || 3)
     const project = (brief && brief.project) || basename(process.cwd())
     const recentBuilds = (ghist.builds || []).slice(-winN).filter((b) => b.project !== project)
-    const result = evaluateComponentPlan({ planned, built, recentBuilds })
+    const stackInfo = stackFromBrief(brief)
+    const concept = conceptFromBrief(brief)
+    // Catalogue from the kit tree (this script's parent), for import /
+    // twin resolution. Unreadable: warning recorded, markers still gate.
+    const kitRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+    let catalogue = null, catalogueReadable = true, catalogueWarning = null
+    try { catalogue = JSON.parse(readFileSync(join(kitRoot, 'core/components-library/catalogue.json'), 'utf8')) }
+    catch (e) { catalogueReadable = false; catalogueWarning = 'component-plan: catalogue unreadable (' + String(e.message).slice(0, 100) + ') — import/twin verification skipped, markers only' }
+    const catalogueById = new Map((catalogue?.components || []).filter((c) => c?.id).map((c) => [c.id, c]))
+    const twinSources = {}
+    if (stackInfo.resolved === 'html-css-js') {
+      for (const entry of planEntriesFromBrief(brief)) {
+        const comp = catalogueById.get(entry.catalogue_id)
+        if (!comp?.path) continue
+        try { twinSources[entry.catalogue_id] = readFileSync(join(kitRoot, comp.path), 'utf8') } catch {}
+      }
+    }
+    // Project source scan for import evidence (bounded; build output and
+    // dependencies excluded so bundled code cannot fake an import).
+    const sourceFiles = []
+    const SKIP_DIRS = new Set(['node_modules', '.git', '.verify-artifacts', 'dist', 'build', '.next', 'out', 'coverage', 'memory'])
+    const TEXT_EXT = /\.(html?|jsx?|tsx?|mts|cts|mjs|cjs|vue|svelte|astro|mdx?)$/i
+    const walk = (dir) => {
+      if (sourceFiles.length >= 3000) return
+      let entries = []
+      try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return }
+      for (const e of entries) {
+        if (sourceFiles.length >= 3000) return
+        if (e.name.startsWith('.') && e.name !== '.') continue
+        const path = join(dir, e.name)
+        if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(path) }
+        else if (TEXT_EXT.test(e.name)) {
+          try {
+            if (statSync(path).size > 1000000) continue
+            sourceFiles.push({ path, text: readFileSync(path, 'utf8') })
+          } catch {}
+        }
+      }
+    }
+    walk(process.cwd())
+    const result = evaluateComponentPlan({
+      planned, built, recentBuilds,
+      planEntries: planEntriesFromBrief(brief),
+      catalogue, catalogueReadable,
+      resolvedStack: stackInfo.resolved || 'react-tailwind',
+      sourceFiles,
+      exceptions: Array.isArray(brief.source_mix_exceptions) ? brief.source_mix_exceptions : [],
+      twinSources,
+    })
+    result.stack = stackInfo.stack
+    result.resolvedStack = stackInfo.resolved
+    result.concept = concept ? concept.id : null
+    result.sourceFilesScanned = sourceFiles.length
+    if (catalogueWarning) result.warnings.unshift(catalogueWarning)
+    if (stackInfo.missing) result.warnings.push('component-plan: brief.stack missing — resolved to react-tailwind default; commit the picker value')
+    if (stackInfo.valid && stackInfo.resolved !== 'react-tailwind' && !stackInfo.stack_reason) result.warnings.push('component-plan: stack "' + stackInfo.stack + '" has no stack_reason')
+    if (!concept) result.warnings.push('component-plan: brief.concept missing — commit concept {id, metaphor, scene}')
+    if (!stackInfo.valid) result.failures.push('component-plan: brief stack "' + stackInfo.raw + '" is not a picker value (not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte; aliases react/next/html accepted)')
     const routeMissing = rawPlan.filter((entry) => entry && typeof entry === 'object' && entry.route &&
       !(builtMarkersByRoute[entry.route] || []).includes(entry.catalogue_id || entry.catalogueId || entry.id || entry.component))
       .map((entry) => (entry.catalogue_id || entry.catalogueId || entry.id || entry.component) + ' @ ' + entry.route)
     if (routeMissing.length) result.failures.push('component-plan: planned components missing on their route: ' + routeMissing.join(', '))
+    if (result.failures.length) result.status = 'FAIL'
     report.componentPlan.push({ routes: Object.keys(builtMarkersByRoute), ...result })
     result.warnings.forEach((w) => console.log('WARN ' + w))
     result.failures.forEach((f) => console.log('FAIL ' + f))

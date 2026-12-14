@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero Spotlight — Vanilla</title>
+<!--
+  id: vanilla-hero-spotlight-html
+  family: hero
+  lineage: vengeance — AuroraHero pattern (drifting aurora bands behind a centred hero, with a calm/motion switch)
+  licence route: adapted (Vengeance UI, MIT) — original vanilla code, re-tokenised
+  Dark panel hero; token-coloured light bands drift behind fluted-glass stripes; switch calms the motion.
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.2.0;
+  no upstream code, copy, assets or trade dress. Self-contained section
+  snippet: token names mirror core/tokens.css (delete the local :root
+  fallback and import tokens.css in production). Sample copy is marked
+  data-assumed — replace before launch.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  a{color:var(--primary)} .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9} .btn-ghost{background:var(--card);color:var(--foreground);border-color:var(--border)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm)}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  .spot{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--foreground);color:var(--background);text-align:center;padding:4rem clamp(1rem,6vw,4rem)}
+  .band{position:absolute;inset:-40% -25% auto;height:120%;border-radius:999px;filter:blur(48px);pointer-events:none;transition:opacity 700ms var(--ease-out)}
+  .band-a{background:linear-gradient(100deg,transparent 10%,var(--primary) 38%,var(--chart-2) 58%,transparent 88%);opacity:.55;animation:drift-a 14s ease-in-out infinite}
+  .band-b{top:30%;background:linear-gradient(80deg,transparent 14%,var(--chart-3) 42%,var(--primary) 66%,transparent 90%);opacity:.4;animation:drift-b 18s ease-in-out infinite}
+  @keyframes drift-a{0%,100%{transform:translate(-10%,-5%) rotate(-8deg)}50%{transform:translate(9%,7%) rotate(6deg) scale(1.15)}}
+  @keyframes drift-b{0%,100%{transform:translate(12%,9%) rotate(10deg) scale(1.08)}50%{transform:translate(-9%,-7%) rotate(-6deg)}}
+  .flutes{position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(90deg,transparent 0 34px,color-mix(in oklch,var(--background) 14%,transparent) 34px 36px)}
+  .spot .inner{position:relative;max-width:42rem;margin:0 auto}
+  .spot .eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+  .spot p.lede{margin:0 auto 1.75rem;color:color-mix(in oklch,var(--background) 78%,transparent)}
+  .row{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center}
+  .spot .btn-ghost{background:transparent;color:var(--background);border-color:color-mix(in oklch,var(--background) 40%,transparent)}
+  .calm{margin-top:2.25rem;display:inline-flex;align-items:center;gap:.625rem;min-height:2.75rem;padding:.5rem 1rem;border-radius:999px;border:1px solid color-mix(in oklch,var(--background) 35%,transparent);background:color-mix(in oklch,var(--background) 10%,transparent);color:var(--background);font:inherit;font-size:.8125rem;font-weight:500;cursor:pointer}
+  .calm .track{position:relative;width:2.25rem;height:1.25rem;border-radius:999px;background:var(--primary);transition:background var(--duration-normal) var(--ease-out)}
+  .calm .thumb{position:absolute;top:.125rem;left:.125rem;width:1rem;height:1rem;border-radius:999px;background:var(--background);transition:transform var(--duration-normal) var(--ease-out)}
+  .spot[data-calm="true"] .band{animation:none;opacity:.14}
+  .spot[data-calm="true"] .calm .track{background:color-mix(in oklch,var(--background) 30%,transparent)}
+  .spot[data-calm="true"] .calm .thumb{transform:translateX(1rem)}
+  @media (prefers-reduced-motion: reduce){.band{animation:none}}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-hero-spotlight-html" data-assumed="hero-copy" aria-labelledby="hero-spotlight-title">
+  <div class="spot" data-spot>
+    <div class="band band-a" aria-hidden="true"></div><div class="band band-b" aria-hidden="true"></div><div class="flutes" aria-hidden="true"></div>
+    <div class="inner">
+      <p class="eyebrow">Sample eyebrow</p>
+      <h1 id="hero-spotlight-title">A clear promise, lit from behind</h1>
+      <p class="lede">One supporting sentence that says who this is for and what changes for them. <span class="badge">Sample content — replace before launch</span></p>
+      <div class="row"><a class="btn" href="#start">Get started</a><a class="btn btn-ghost" href="#how">See how it works</a></div>
+      <button type="button" class="calm" role="switch" aria-checked="true" aria-label="Background motion" data-calm-toggle>
+        <span class="track" aria-hidden="true"><span class="thumb"></span></span><span data-calm-label>Motion on</span>
+      </button>
+    </div>
+  </div>
+</section>
+<script>
+(function(){var spot=document.querySelector('[data-spot]'),btn=document.querySelector('[data-calm-toggle]'),label=document.querySelector('[data-calm-label]');
+if(!spot||!btn)return;
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){spot.dataset.calm='true';btn.setAttribute('aria-checked','false');label.textContent='Motion off';}
+btn.addEventListener('click',function(){var calm=spot.dataset.calm!=='true';spot.dataset.calm=String(calm);btn.setAttribute('aria-checked',String(!calm));label.textContent=calm?'Motion off':'Motion on';});})();
+</script>
+</body>
+</html>
