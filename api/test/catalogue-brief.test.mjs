@@ -195,37 +195,32 @@ test('themes carries palette-character summary (8 classes, caps/budgets) + full 
   assert.equal(v.json.palette_characters, 8);
 });
 
-test('brief validate palette character: loud serious rejected, calm + allow_loud pass, rationale required strict', async () => {
+test('brief validate palette: character never gates (v20.1 v18 selection)', async () => {
   const base = await goodBrief();
   const loud = { ...base, character: { class: 'calm-professional' }, hue: 330, primary_chroma: 0.2,
     palette_rationale: 'Magenta lead for the ops console.', typography_rationale: 'Archivo display, Inter body; long names wrap.' };
   const rLoud = await call('/v1/brief/validate', { method: 'POST', body: { brief: loud, strict: true } });
-  assert.equal(rLoud.status, 422, JSON.stringify(rLoud.json.errors));
-  assert.ok(rLoud.json.errors.some(e => e.code === 'palette_character_fit'));
-  assert.equal(rLoud.json.brief_audit.palette_character.fit, 'fail');
+  assert.equal(rLoud.status, 200, JSON.stringify(rLoud.json.errors));
+  assert.ok(!rLoud.json.errors.some(e => e.code === 'palette_character_fit'));
+  assert.equal(rLoud.json.brief_audit.palette_character.fit, 'pass');
+  assert.equal(rLoud.json.brief_audit.palette_character.selection, 'v18-roll');
 
   const calm = { ...base, character: { class: 'calm-professional' }, hue: 82, primary_chroma: 0.11,
-    palette_rationale: 'Deep ink neutrals, brass primary inside the calm cap, cobalt counter-accent.',
+    palette_rationale: 'Deep ink neutrals, brass primary, cobalt counter-accent.',
     typography_rationale: 'Archivo display, Inter body; long pipeline names wrap at 390px.' };
   const rCalm = await call('/v1/brief/validate', { method: 'POST', body: { brief: calm, strict: true } });
   assert.equal(rCalm.status, 200, JSON.stringify(rCalm.json.errors));
   assert.equal(rCalm.json.brief_audit.palette_character.class, 'calm-professional');
-  assert.equal(rCalm.json.brief_audit.palette_character.accent_budget_pct, 4);
+  assert.equal(rCalm.json.brief_audit.palette_character.accent_budget_pct, 8);
   assert.match(rCalm.json.brief_audit.palette_rationale, /brass/);
-
-  const override = { ...loud, allow_loud: true };
-  const rOver = await call('/v1/brief/validate', { method: 'POST', body: { brief: override, strict: true } });
-  assert.equal(rOver.status, 200, JSON.stringify(rOver.json.errors));
-  assert.equal(rOver.json.brief_audit.palette_character.allow_loud, true);
 
   const noRationale = { ...calm };
   delete noRationale.palette_rationale; delete noRationale.typography_rationale;
   const rStrict = await call('/v1/brief/validate', { method: 'POST', body: { brief: noRationale, strict: true } });
-  assert.equal(rStrict.status, 422);
-  assert.ok(rStrict.json.errors.some(e => e.code === 'palette_rationale_missing'));
+  assert.equal(rStrict.status, 200, JSON.stringify(rStrict.json.errors));
 
   const unknown = { ...calm, character: 'no-such-character' };
   const rUnknown = await call('/v1/brief/validate', { method: 'POST', body: { brief: unknown } });
-  assert.equal(rUnknown.status, 422);
-  assert.ok(rUnknown.json.errors.some(e => e.code === 'unknown_palette_character'));
+  assert.equal(rUnknown.status, 200, JSON.stringify(rUnknown.json.errors));
+  assert.equal(rUnknown.json.brief_audit.palette_character.class, 'no-such-character');
 });

@@ -50,10 +50,11 @@ Copy-Item (Join-Path $Kit "core/references/*.md") $RefDest -Force
 # v18: feature scripts + vendored axe + content packs ship into installs
 # the same way references do (learned memory below is never overwritten).
 New-Item -ItemType Directory -Force -Path (Join-Path $Dir "scripts/lib"), (Join-Path $Dir "verification/vendor"), (Join-Path $Dir "content-packs") | Out-Null
-foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs", "enhance-brief.mjs", "build-catalogue.mjs", "check-catalogue.mjs")) {
+foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs", "enhance-brief.mjs", "build-catalogue.mjs", "check-catalogue.mjs", "check-component-plan.mjs")) {
   Copy-Item (Join-Path $Kit "scripts/$s") (Join-Path $Dir "scripts/$s") -Force
 }
 Copy-Item (Join-Path $Kit "scripts/lib/color.mjs") (Join-Path $Dir "scripts/lib/color.mjs") -Force
+Copy-Item (Join-Path $Kit "scripts/lib/component-plan.mjs") (Join-Path $Dir "scripts/lib/component-plan.mjs") -Force
 foreach ($v in @("verify.mjs", "playwright.config.ts", "visual-checklist.md")) {
   Copy-Item (Join-Path $Kit "verification/$v") (Join-Path $Dir "verification/$v") -Force
 }

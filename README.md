@@ -76,6 +76,14 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
+## v20.1 — palette rollback + enforcement
+Palette selection is back to the v18 roll (curated presets + bespoke
+seed-hue; character registry is seed guidance only). Component-plan
+law: planned catalogue components carry `data-component` markers,
+gated by `scripts/check-component-plan.mjs` + verify (missing FAIL,
+overlap >0.5 WARN / >0.8 FAIL); static builds use vanilla twins.
+No skipped gates on any build, demos included.
+
 ## v20 additions — component catalogue, enhance-brief, business themes, palette character
 The library becomes a machine-readable catalogue, the brief becomes a
 validated contract, and local-business builds get first-class themes.

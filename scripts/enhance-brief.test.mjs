@@ -266,61 +266,48 @@ test('CLI runs when invoked through a symlinked path (main-guard realpath)', () 
   }
 });
 
-// --- v20 palette character ---
-test('loud dashboard brief is rejected for calm-professional character', () => {
+// --- v20.1 palette rollback: character never gates selection ---
+test('loud dashboard brief is NOT rejected by character (v18 palette selection)', () => {
   const brief = validBrief();
   brief.request.surface = 'dashboard';
   brief.business_theme = 'devtools-saas';
   brief.character = { class: 'calm-professional', source: 'inferred' };
   brief.palette_family = 'magenta';
-  const { status, report } = run(brief);
-  assert.equal(status, 1);
-  assert.ok(codes(report.errors).includes('palette-character-fit'), JSON.stringify(report.errors));
+  const { report } = run(brief);
+  assert.ok(!codes(report.errors).includes('palette-character-fit'), JSON.stringify(report.errors));
   assert.equal(report.brief_audit.palette_character.class, 'calm-professional');
-  assert.equal(report.brief_audit.palette_character.fit, 'fail');
-  assert.equal(report.brief_audit.palette_character.loud, true);
-  assert.equal(report.brief_audit.palette_character.accent_budget_pct, 4);
+  assert.equal(report.brief_audit.palette_character.fit, 'pass');
+  assert.equal(report.brief_audit.palette_character.loud, false);
+  assert.equal(report.brief_audit.palette_character.selection, 'v18-roll');
 });
 
-test('calm dashboard brief passes with palette_character audit', () => {
+test('dashboard brief passes strict with palette_character audit recorded', () => {
   const brief = validBrief();
   brief.request.surface = 'dashboard';
   brief.business_theme = 'devtools-saas';
   brief.character = { class: 'calm-professional', source: 'inferred' };
   brief.palette_family = 'azure';
-  brief.palette_rationale = 'Deep ink neutrals with a muted azure primary and brass counter-accent: rich inside the calm caps, accent held to the active nav and one CTA.';
-  brief.typography_rationale = 'Archivo display with Inter body reads as an instrument panel; headings wrap long product names at 390px without clipping.';
+  brief.palette_rationale = 'Deep ink neutrals with a muted azure primary and brass counter-accent.';
+  brief.typography_rationale = 'Archivo display with Inter body; headings wrap long product names at 390px without clipping.';
   brief.diversity_baton.previous.palette_family = 'amber';
   const { status, report } = run(brief, ['--strict']);
   assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
   assert.deepEqual(report.brief_audit.palette_character,
-    { class: 'calm-professional', fit: 'pass', accent_budget_pct: 4, loud: false });
+    { class: 'calm-professional', fit: 'pass', accent_budget_pct: 8, loud: false, selection: 'v18-roll' });
   assert.ok(report.brief_audit.palette_rationale.includes('brass'));
   assert.ok(report.brief_audit.typography_rationale.includes('390px'));
   assert.equal(report.brief_audit.diversity_distance.measured, true);
   assert.ok(report.brief_audit.diversity_distance.score > 0.5);
 });
 
-test('explicit allow_loud override lifts the character check', () => {
-  const brief = validBrief();
-  brief.request.surface = 'dashboard';
-  brief.business_theme = 'devtools-saas';
-  brief.character = { class: 'calm-professional', allowLoud: true };
-  brief.palette_family = 'magenta';
-  brief.diversity_baton.previous.palette_family = 'amber';
-  const { report } = run(brief);
-  assert.ok(!codes(report.errors).includes('palette-character-fit'), JSON.stringify(report.errors));
-  assert.equal(report.brief_audit.palette_character.loud, false);
-});
-
 test('brief without character audits as unclassified and still passes strict shape', () => {
   const { status, report } = run(validBrief());
   assert.equal(status, 0, JSON.stringify(report.errors));
   assert.deepEqual(report.brief_audit.palette_character,
-    { class: null, fit: 'pass', accent_budget_pct: 8, loud: false });
+    { class: null, fit: 'pass', accent_budget_pct: 8, loud: false, selection: 'v18-roll' });
 });
 
-test('character without rationale fails strict (proof manifest required)', () => {
+test('character without rationale no longer fails strict (rationale optional)', () => {
   const brief = validBrief();
   brief.request.surface = 'dashboard';
   brief.business_theme = 'devtools-saas';
@@ -328,8 +315,7 @@ test('character without rationale fails strict (proof manifest required)', () =>
   brief.palette_family = 'azure';
   brief.diversity_baton.previous.palette_family = 'amber';
   const { status, report } = run(brief, ['--strict']);
-  assert.equal(status, 1);
-  assert.ok(codes(report.warnings).includes('palette-rationale-missing'));
-  assert.ok(codes(report.warnings).includes('typography-rationale-missing'));
+  assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
+  assert.ok(!codes(report.warnings).includes('palette-rationale-missing'));
   assert.equal(report.brief_audit.palette_rationale, null);
 });

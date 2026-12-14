@@ -11,16 +11,19 @@
 // h1/h2 single-word-last-line (orphan) heuristic and records catalogue
 // component ids from design-brief.json component_plan into the sameness
 // signature (advisory, like the rest of sameness).
-// v20 palette character gates (core/palette-characters.json): measured
-// primary hue/chroma vs the brief character's caps (loud-for-serious
-// hard-fails), accent-area budget (visible primary/accent-brand
-// background area vs viewport, warn over budget, fail over 2x), and
-// chart --chart-1..5 pairwise OKLab distinction. All guarded: a
-// missing brief/registry degrades to accent-budget + chart only.
+// v20.1: palette SELECTION is the v18 roll again — no character-class
+// loud/dull gate. Kept sanity gates: accent-area budget (visible
+// primary/accent-brand background area vs viewport, warn over 8%,
+// fail over 2x — the 90/8/2 budget), chart --chart-1..5 pairwise
+// OKLab distinction, long-name heading clipping, token contrast AA.
+// v20.1 component-plan gate: brief component_plan ids must appear as
+// data-component markers in the rendered DOM (missing = FAIL, extra =
+// WARN); component overlap vs recent builds >0.5 WARN, >0.8 FAIL.
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join, basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
+import { planIdsFromBrief, evaluateComponentPlan } from '../scripts/lib/component-plan.mjs'
 let chromium
 try {
   ;({ chromium } = await import('playwright'))
@@ -40,8 +43,9 @@ const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [], componentPlan: [] }
 let failures = 0
+const builtMarkersByRoute = {}
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
 // last 3 builds in memory/generation-history.json (preservation mode bypasses).
 try {
@@ -126,28 +130,8 @@ try {
   report.a11y.push({ scope: 'token-contrast', status: 'error', detail: String(e).slice(0, 160) })
   console.log('WARN a11y token-contrast error: ' + String(e).slice(0, 160))
 }
-// v20 palette character context: brief character (string or
-// {class, accentAreaBudgetPct, chromaCap, allowLoud}) + registry caps.
-let characterCtx = null
-try {
-  const brief = existsSync('design-brief.json') ? JSON.parse(readFileSync('design-brief.json', 'utf8')) : null
-  const rawChar = brief && (brief.character ?? brief.palette_character)
-  const classId = typeof rawChar === 'string' ? rawChar : rawChar && (rawChar.class || rawChar.id)
-  const regPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'core', 'palette-characters.json')
-  const registry = existsSync(regPath) ? JSON.parse(readFileSync(regPath, 'utf8')) : null
-  const ch = classId && registry ? (registry.characters || []).find((c) => c.id === classId) : null
-  characterCtx = {
-    class: classId || null,
-    serious: ch ? ch.serious === true : false,
-    chromaCap: (rawChar && rawChar.chromaCap) || (ch && ch.chromaCap) || null,
-    avoidBands: ch ? ch.hueBands.avoid : [],
-    accentAreaBudgetPct: (rawChar && rawChar.accentAreaBudgetPct) || (ch && ch.accentAreaBudgetPct) || 8,
-    richnessFloor: (rawChar && rawChar.richnessFloor) || (ch && ch.richness && ch.richness.chromaFloor) || null,
-    allowLoud: brief?.allow_loud === true || (rawChar && rawChar.allowLoud === true),
-  }
-} catch (e) {
-  characterCtx = { class: null, serious: false, chromaCap: null, avoidBands: [], accentAreaBudgetPct: 8, allowLoud: false, error: String(e).slice(0, 120) }
-}
+// v20.1: fixed 90/8/2 accent-area budget (no character classes).
+const ACCENT_AREA_BUDGET_PCT = 8
 // sRGB (0-255) -> OKLCH, self-contained (Ottosson matrices) so the
 // palette gates never depend on scripts/lib being present.
 const rgbToOklch = (r, g, b) => {
@@ -328,6 +312,10 @@ for (const route of routes) {
         report.antiSlopCopy.push({ route, found: slop })
         if (slop.length) interactive.push('anti-slop copy found in rendered text: ' + slop.join(', '))
       }
+      // v20.1 component-plan markers (evaluated after all routes)
+      if (vname === 'desktop' && theme === 'light') {
+        try { builtMarkersByRoute[route] = await page.evaluate(() => [...document.querySelectorAll('[data-component]')].map((el) => el.getAttribute('data-component')).filter(Boolean)) } catch { builtMarkersByRoute[route] = [] }
+      }
       // v15 human-craft warnings (advisory — never fail the run): lexical cliches in rendered text + structural monotony
       if (vname === 'desktop' && theme === 'light') {
         const slopScan = await page.evaluate(() => {
@@ -383,7 +371,8 @@ for (const route of routes) {
               sigs.push(sig)
             })
             const layoutSignature = sigs.length ? sigs.map((x) => x || 'none').join(' | ') + ' :: ' + sigs.length + ' sections' : 'no-sections'
-            return { hues, primaryHue: primary ? primary.hue : null, layoutSignature }
+            const markers = [...document.querySelectorAll('[data-component]')].map((el) => el.getAttribute('data-component')).filter(Boolean)
+            return { hues, primaryHue: primary ? primary.hue : null, layoutSignature, markers }
           })
           const BUCKETS = ['red', 'orange', 'amber', 'chartreuse', 'green', 'emerald', 'cyan', 'azure', 'blue', 'violet', 'magenta', 'rose']
           const bucketOf = (hue) => hue === null || hue === undefined ? null : BUCKETS[Math.floor(((hue % 360) + 360) % 360 / 30)]
@@ -420,7 +409,7 @@ for (const route of routes) {
           const componentPlanSignature = componentPlan.length ? componentPlan.join(' > ') : null
           if (componentPlanSignature) {
             const hit = recentBuilds.find((b) => b.componentPlanSignature === componentPlanSignature)
-            report.sameness.push({ route, componentPlan, componentPlanSignature, repeatOf: hit ? (hit.project || hit.date || 'unknown') : null })
+            report.sameness.push({ route, componentPlan, componentPlanSignature, builtComponents: ident.markers || [], repeatOf: hit ? (hit.project || hit.date || 'unknown') : null })
             if (hit) console.log('WARN ' + route + ' sameness component-plan: catalogue component sequence "' + componentPlanSignature + '" matches recent build "' + (hit.project || hit.date || 'unknown') + '" inside the diversity window (' + winN + ') — re-roll a section variant (diversity gate)')
           }
           const entry = {
@@ -430,7 +419,7 @@ for (const route of routes) {
             motionTier: brief && brief.motionTier !== undefined ? brief.motionTier : null,
             source: 'verify-measured', route,
             primaryHue: ident.primaryHue, primaryHueBucket: myBucket, hues: ident.hues, layoutSignature: ident.layoutSignature,
-            componentPlan, componentPlanSignature,
+            componentPlan, componentPlanSignature, builtComponents: ident.markers || [],
             samenessSignature: ident.layoutSignature + (componentPlanSignature ? ' :: plan: ' + componentPlanSignature : ''),
             measuredAt: new Date().toISOString(),
           }
@@ -758,10 +747,10 @@ for (const route of routes) {
             })
             return { primary, accentBrand, chart, accentAreaPct: Math.round((accentPx / (vw * vh)) * 1000) / 10 }
           })
-          const budget = characterCtx.accentAreaBudgetPct
-          report.accentArea.push({ route, viewport: vname, theme, accentAreaPct: measured.accentAreaPct, budgetPct: budget, character: characterCtx.class })
-          if (measured.accentAreaPct > budget * 2) checks.push('accent-area ' + measured.accentAreaPct + '% of viewport > 2x the ' + budget + '% budget' + (characterCtx.class ? ' for ' + characterCtx.class : '') + ' — primary/accent is flooding the screen (90/8/2 budget); shrink accent fields to CTA/active/focus')
-          else if (measured.accentAreaPct > budget) console.log('WARN ' + route + ' [' + vname + '] accent-area ' + measured.accentAreaPct + '% of viewport over the ' + budget + '% budget' + (characterCtx.class ? ' for ' + characterCtx.class : '') + ' (accent budget, advisory)')
+          const budget = ACCENT_AREA_BUDGET_PCT
+          report.accentArea.push({ route, viewport: vname, theme, accentAreaPct: measured.accentAreaPct, budgetPct: budget })
+          if (measured.accentAreaPct > budget * 2) checks.push('accent-area ' + measured.accentAreaPct + '% of viewport > 2x the ' + budget + '% budget — primary/accent is flooding the screen (90/8/2 budget); shrink accent fields to CTA/active/focus')
+          else if (measured.accentAreaPct > budget) console.log('WARN ' + route + ' [' + vname + '] accent-area ' + measured.accentAreaPct + '% of viewport over the ' + budget + '% budget (accent budget, advisory)')
           // Long-name safety (v20 addon): headings carrying long
           // business names must wrap, never clip, at any viewport.
           try {
@@ -777,18 +766,9 @@ for (const route of routes) {
           } catch {}
           if (measured.primary) {
             const p = rgbToOklch(...measured.primary)
-            const accentP = measured.accentBrand ? rgbToOklch(...measured.accentBrand) : null
-            const richness = Math.max(p.c, accentP ? accentP.c : 0)
-            const dull = characterCtx.richnessFloor !== null && richness < characterCtx.richnessFloor && p.c >= 0.03
-            if (dull) console.log('WARN ' + route + ' [' + vname + '] palette dull for character ' + characterCtx.class + ': measured richness chroma ' + (Math.round(richness * 1000) / 1000) + ' < floor ' + characterCtx.richnessFloor + ' — richness is required within character, a grey safe default is a defect (advisory; gamut-limited hues may legitimately sit under the floor)')
-            const inAvoid = p.c >= 0.03 && (characterCtx.avoidBands || []).some(([lo, hi]) => p.h >= lo && p.h <= hi)
-            const overCap = characterCtx.chromaCap && p.c > characterCtx.chromaCap.primary + 0.005
-            const loud = !characterCtx.allowLoud && characterCtx.serious && (inAvoid || overCap)
-            report.paletteCharacter.push({ route, viewport: vname, theme, character: characterCtx.class, serious: characterCtx.serious,
-              primary: { hue: Math.round(p.h), chroma: Math.round(p.c * 1000) / 1000, lightness: Math.round(p.l * 1000) / 1000 },
-              chromaCap: characterCtx.chromaCap, inAvoidBand: inAvoid, loud,
-              richnessChroma: Math.round(richness * 1000) / 1000, richnessFloor: characterCtx.richnessFloor, dull })
-            if (loud) checks.push('palette-character: measured primary oklch hue ' + Math.round(p.h) + ' chroma ' + (Math.round(p.c * 1000) / 1000) + ' is loud for serious character ' + characterCtx.class + ' (cap ' + (characterCtx.chromaCap && characterCtx.chromaCap.primary) + ', avoid bands ' + JSON.stringify(characterCtx.avoidBands) + ') — re-roll inside the character bands or record an explicit user colour override')
+            // Recorded for the report only — v20.1 has no loud/dull gate.
+            report.paletteCharacter.push({ route, viewport: vname, theme, selection: 'v18-roll',
+              primary: { hue: Math.round(p.h), chroma: Math.round(p.c * 1000) / 1000, lightness: Math.round(p.l * 1000) / 1000 } })
           }
           const chartCols = measured.chart.filter(Boolean)
           if (chartCols.length === 5) {
@@ -806,7 +786,7 @@ for (const route of routes) {
           }
         } catch (e) {
           report.paletteCharacter.push({ route, viewport: vname, theme, status: 'error', error: String(e).slice(0, 140) })
-          console.log('WARN ' + route + ' [' + vname + '] palette-character gate error: ' + String(e).slice(0, 140))
+          console.log('WARN ' + route + ' [' + vname + '] accent/chart gate error: ' + String(e).slice(0, 140))
         }
       }
       // Final CLS read after the interactive theme-toggle test, so toggle-induced shift counts too
@@ -824,6 +804,49 @@ for (const route of routes) {
       await page.close()
     }
   }
+}
+
+// v20.1 component-plan gate: plan vs built markers (union over routes;
+// entries with a route field only count on that route), overlap vs the
+// diversity window excluding this project (verify auto-records itself).
+try {
+  const brief = existsSync('design-brief.json') ? JSON.parse(readFileSync('design-brief.json', 'utf8')) : null
+  const rawPlan = brief && (brief.component_plan || brief.componentPlan || brief.components)
+  if (Array.isArray(rawPlan) && rawPlan.length) {
+    const planned = []
+    for (const entry of rawPlan) {
+      const id = typeof entry === 'string' ? entry : entry && (entry.catalogue_id || entry.catalogueId || entry.id || entry.component)
+      if (!id) continue
+      const entryRoute = entry && typeof entry === 'object' ? entry.route : null
+      if (entryRoute && !(builtMarkersByRoute[entryRoute] || []).includes(id)) planned.push(id)
+      else if (!entryRoute) planned.push(id)
+      else planned.push(id) // present on its route; union check below still applies
+    }
+    const built = Object.values(builtMarkersByRoute).flat()
+    const gmem = process.env.UI_HARNESS_MEMORY_DIR || (existsSync(join(homedir(), '.ui-harness', 'memory')) ? join(homedir(), '.ui-harness', 'memory') : 'memory')
+    let ghist = { builds: [] }, dstate = { diversityWindow: 3 }
+    try { ghist = JSON.parse(readFileSync(join(gmem, 'generation-history.json'), 'utf8')) } catch {}
+    try { dstate = JSON.parse(readFileSync(join(gmem, 'diversity-state.json'), 'utf8')) } catch {}
+    const winN = Math.max(1, Number(dstate.diversityWindow) || 3)
+    const project = (brief && brief.project) || basename(process.cwd())
+    const recentBuilds = (ghist.builds || []).slice(-winN).filter((b) => b.project !== project)
+    const result = evaluateComponentPlan({ planned, built, recentBuilds })
+    const routeMissing = rawPlan.filter((entry) => entry && typeof entry === 'object' && entry.route &&
+      !(builtMarkersByRoute[entry.route] || []).includes(entry.catalogue_id || entry.catalogueId || entry.id || entry.component))
+      .map((entry) => (entry.catalogue_id || entry.catalogueId || entry.id || entry.component) + ' @ ' + entry.route)
+    if (routeMissing.length) result.failures.push('component-plan: planned components missing on their route: ' + routeMissing.join(', '))
+    report.componentPlan.push({ routes: Object.keys(builtMarkersByRoute), ...result })
+    result.warnings.forEach((w) => console.log('WARN ' + w))
+    result.failures.forEach((f) => console.log('FAIL ' + f))
+    if (result.failures.length) failures++
+    else console.log('PASS component-plan (' + result.planned.length + ' planned, ' + result.built.length + ' built unique, max overlap ' + result.maxOverlap + ')')
+  } else {
+    report.componentPlan.push({ status: 'no_plan' })
+    console.log('WARN component-plan: no component_plan in design-brief.json — v20.1 pipeline law requires a plan (enhance-brief); legacy builds warn, new builds must plan')
+  }
+} catch (e) {
+  report.componentPlan.push({ status: 'error', error: String(e).slice(0, 160) })
+  console.log('WARN component-plan gate error: ' + String(e).slice(0, 160))
 }
 
 // Chart render + motion/stuck-opacity audits per route (normal + reduced motion)

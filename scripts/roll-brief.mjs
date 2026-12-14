@@ -58,24 +58,16 @@
 //   node scripts/roll-brief.mjs --override --layout L4 --palette terracotta-linen
 //                               --hue-family orange --voice "Warm Craft Serif"
 //                               --reason "user asked for the v13 demo look"
-// v20 — palette character: colour character is classified BEFORE the
-// roll (core/palette-characters.json). --character <id> states it;
-// otherwise it is inferred from --business (theme mapping first: clinic
-// -> clean-clinical, devtools-saas -> calm-professional, ...) or from
-// --surface (dashboard/workspace/devtools -> calm-professional,
-// portfolio -> expressive-portfolio, game -> bold-game, editorial/blog
-// -> editorial, commerce -> commerce-trust, local-business ->
-// warm-local; landing alone stays unclassified). The curated pool is
-// filtered to character-fit palettes and bespoke hues are drawn only
-// from the character's preferred bands minus avoid bands, with bespoke
-// primary chroma capped per character (serious surfaces: <= ~0.14, no
-// magenta/pink loud hues). --allow-loud lifts the caps/bands for this
-// roll; an explicit user colour (--override/--palette) always wins.
-// No character/surface/business = legacy behaviour exactly, plus
-// character:null in the output. Surface/business rolls now draw from
-// character-filtered pools, so a given seed's tuple may differ from
-// pre-v20 surface rolls (legacy unrestricted seeds are unchanged).
-// Detail: core/references/palette-character-and-accent-budget.md.
+// v20.1 — palette selection rolled BACK to the v18 behaviour above
+// (curated presets + bespoke seed-hue, surface pools, purple-band shift,
+// anti-repetition). The v20 character-class selection (bands, chroma
+// caps, richness floors, rich combinations) is REMOVED as a roll
+// mechanism by user ruling 2026-12-14: the v18 system produced the
+// watch homepage (cobalt-gallery) and Mira story (nocturne-amber).
+// core/palette-characters.json remains as seed guidance only; it no
+// longer filters, caps, or gates any roll. --character/--allow-loud are
+// accepted and ignored (recorded as character:null) so old commands do
+// not break. Contrast AA gates are unchanged (check-palettes).
 //
 // Output: JSON on stdout, shaped to merge into design-brief.json.
 
@@ -104,9 +96,6 @@ function loadRegistry(rel) {
   catch (e) { console.error('roll-brief: ' + rel + ' is not valid JSON: ' + e.message); process.exit(2); }
 }
 const THEMES = loadRegistry('core/business-themes.json')?.themes || [];
-const CHARACTERS = loadRegistry('core/palette-characters.json')?.characters || [];
-const CURATED_FITS = loadRegistry('core/palette-characters.json')?.curatedPalettes || {};
-const COMBINATIONS = loadRegistry('core/palette-characters.json')?.richCombinations || [];
 const PAIRINGS = loadRegistry('core/font-pairings.json')?.pairings || [];
 
 if (has('help') || args.includes('-h')) {
@@ -116,9 +105,7 @@ if (has('help') || args.includes('-h')) {
     'Usage:',
     '  node scripts/roll-brief.mjs [--seed <n>] [--variants 3] [--memory-dir <path>] [--allow-purple]',
     '  node scripts/roll-brief.mjs --surface workspace|dashboard|landing|commerce|local-business|portfolio|devtools|editorial|game',
-    '  node scripts/roll-brief.mjs --character <id> [--allow-loud] [--surface <class>] [--business <id>]',
-    'Palette characters (--character; inferred from --business/--surface when omitted; --allow-loud lifts caps):',
-    '  ' + (CHARACTERS.map((c) => c.id).join(', ') || '(registry core/palette-characters.json not found)'),
+    'Palette: v18 selection (20 curated presets + bespoke seed-hue ~50/50, surface pools, purple-band shift). --character/--allow-loud are legacy no-ops (v20.1 rollback).',
     '  node scripts/roll-brief.mjs --business <id> [--surface <class>] [--seed <n>]',
     '  node scripts/roll-brief.mjs --preserve',
     '  node scripts/roll-brief.mjs --override --layout L4 --palette terracotta-linen --hue-family orange --voice "Warm Craft Serif" --reason "..."',
@@ -214,52 +201,10 @@ if (pairingRaw !== undefined) {
 }
 const POOL = surface ? SURFACES[surface] : null;
 
-// ---------- v20 palette character classification ----------
-// Explicit --character wins; else the business theme's character (the
-// registry's businessThemes mapping, so clinic is clinical even though
-// its surface is local-business); else the surface class. Landing
-// alone is deliberately unclassified (it says nothing about character)
-// and an unrestricted roll stays legacy with character:null.
-const SURFACE_CHARACTER = {
-  workspace: 'calm-professional', dashboard: 'calm-professional', devtools: 'calm-professional',
-  portfolio: 'expressive-portfolio', game: 'bold-game', editorial: 'editorial',
-  commerce: 'commerce-trust', 'local-business': 'warm-local',
-};
-const characterRaw = opt('character');
-const allowLoud = has('allow-loud');
-let character = null;
-let characterSource = null;
-if (characterRaw !== undefined) {
-  const norm = String(characterRaw).trim().toLowerCase().replace(/[\s_]+/g, '-');
-  character = CHARACTERS.find((c) => c.id === norm) || null;
-  if (!character) {
-    console.error('roll-brief: unknown --character "' + characterRaw + '". Characters: ' + CHARACTERS.map((c) => c.id).join(', ') + '.');
-    process.exit(2);
-  }
-  characterSource = 'explicit';
-} else if (theme) {
-  character = CHARACTERS.find((c) => (c.businessThemes || []).includes(theme.id)) || null;
-  if (character) characterSource = 'inferred';
-}
-if (!character && surface) {
-  // --surface clinic is an alias for local-business structurally, but
-  // its character is clinical, not warm-local.
-  const rawNorm = surfaceRaw ? String(surfaceRaw).trim().toLowerCase().replace(/[\s_]+/g, '-') : '';
-  const id = rawNorm === 'clinic' ? 'clean-clinical' : SURFACE_CHARACTER[surface];
-  character = CHARACTERS.find((c) => c.id === id) || null;
-  if (character) characterSource = 'inferred';
-}
-let characterFallback = null;
-const characterOut = () => (character ? {
-  character: {
-    class: character.id, source: characterSource,
-    accentAreaBudgetPct: character.accentAreaBudgetPct,
-    chromaCap: character.chromaCap,
-    richnessFloor: character.richness?.chromaFloor ?? null,
-    ...(allowLoud ? { allowLoud: true } : {}),
-    ...(characterFallback ? { fallback: characterFallback } : {}),
-  },
-} : { character: null });
+// v20.1: palette character classification removed (v18 palette
+// selection restored). Legacy --character/--allow-loud flags are
+// accepted and ignored; character is always recorded null.
+const characterOut = () => ({ character: null });
 
 if (has('preserve')) {
   console.log(JSON.stringify({ source: 'preservation', preservationMode: true, character: null, note: 'Homepage-Preservation Mode: the roll is bypassed — the frozen homepage dictates the tuple and tokens.' }, null, 2));
@@ -346,17 +291,6 @@ if (theme) {
   if (pd.lightLean === 'dark') BESPOKE_DARK_CHANCE = Math.max(BESPOKE_DARK_CHANCE, 0.75);
 }
 
-// Character filter (v20): curated pool narrows to palettes whose
-// computed characterFits (core/palette-characters.json) include this
-// character. Intersection-with-fallback like every other narrowing: an
-// empty result widens back to the pre-character pool and records why,
-// so the roll never deadlocks. --allow-loud skips the filter entirely.
-if (character && !allowLoud) {
-  const fit = EFF_CURATED.filter(([name]) => (CURATED_FITS[name]?.characterFits || []).includes(character.id));
-  if (fit.length) EFF_CURATED = fit;
-  else characterFallback = 'no curated palette in the surface/business pool fits ' + character.id + '; widened to the pre-character pool (bespoke draws still obey the character bands/caps)';
-}
-
 // ---------- bespoke primary contrast solver (v18) ----------
 // Inline OKLCH -> relative luminance (no imports: lib/color.mjs is owned
 // elsewhere and may not exist yet). OKLCH -> OKLab -> linear sRGB (Ottosson
@@ -388,18 +322,10 @@ function solvePrimary(startL, C, H) {
   while (L > 0.30 && contrastVsForeground(L, C, H) < 4.55) { L = Math.round((L - 0.005) * 1000) / 1000; }
   return { L, contrast: Math.round(contrastVsForeground(L, C, H) * 100) / 100 };
 }
-// Bespoke chroma (v20): legacy 0.15 light / 0.13 dark when no character
-// is classified. With a character, light chroma is drawn toward the
-// cap (90% of cap, floored at 0.13 for muted classes so the primary
-// still reads as colour) and never exceeds it; dark is light - 0.02.
-// Vivid characters therefore roll genuinely vivid bespoke primaries,
-// serious characters stay at or under ~0.14. --allow-loud lifts the
-// cap to a vivid 0.18. The lightness solver still guarantees >= 4.55:1.
+// Bespoke chroma (v18): fixed 0.15 light / 0.13 dark seed chroma; the
+// lightness solver below guarantees >= 4.55:1 vs the foreground.
 function bespokeChroma() {
-  if (!character) return { light: 0.15, dark: 0.13 };
-  if (allowLoud) return { light: 0.18, dark: 0.16 };
-  const light = Math.round(Math.min(character.chromaCap.primary, Math.max(0.13, character.chromaCap.primary * 0.9)) * 1000) / 1000;
-  return { light, dark: Math.round((light - 0.02) * 1000) / 1000 };
+  return { light: 0.15, dark: 0.13 };
 }
 function bespokePrimary(hue) {
   const chroma = bespokeChroma();
@@ -468,52 +394,23 @@ function drawPalette() {
   // ban below still wins over a theme that allowed violet).
   let hue;
   const pd = theme?.paletteDirection;
-  // Character bands (v20): bespoke hues come only from preferred minus
-  // avoid (unless --allow-loud), intersected with the business theme's
-  // hue families when both apply. Empty intersection widens to the
-  // character bands alone and records the fallback; the purple ban
-  // below still applies on top (it is a separate, older law).
-  const inBands = (h, bands) => (bands || []).some(([lo, hi]) => h >= lo && h <= hi);
   let allowed = null;
-  if (character && !allowLoud) {
-    allowed = [];
-    for (let h = 0; h < 360; h++) {
-      if (inBands(h, character.hueBands.preferred) && !inBands(h, character.hueBands.avoid)) allowed.push(h);
-    }
-  }
   if (pd?.hueFamilies?.length) {
     const themeAllowed = [];
     for (let h = 0; h < 360; h++) {
       const fam = bucketOf(h);
       if (pd.hueFamilies.includes(fam) && !(pd.avoid || []).includes(fam)) themeAllowed.push(h);
     }
-    if (allowed) {
-      const both = allowed.filter((h) => themeAllowed.includes(h));
-      if (both.length) allowed = both;
-      else if (!characterFallback) characterFallback = 'business theme hue families do not intersect ' + character.id + ' preferred bands; bespoke hues follow the character bands';
-    } else allowed = themeAllowed;
+    allowed = themeAllowed;
   }
   hue = allowed && allowed.length ? allowed[Math.floor(rnd() * allowed.length)] : Math.floor(rnd() * 360);
   if (!allowPurple && hue >= PURPLE[0] && hue <= PURPLE[1]) hue = (hue + 60) % 360; // shift out of the banned band deterministically
-  // The +60 purple shift must not land in a character avoid band
-  // (255-295 -> 315-355 is magenta: loud for serious characters).
-  // Remap deterministically into the allowed set instead.
-  if (allowed && allowed.length && !allowed.includes(hue)) hue = allowed[hue % allowed.length];
-  // Rich combination (v20 addon): bespoke generation is first-class and
-  // richness is required within character — the draw also picks a rich
-  // combination seed (ink-brass, deep-green-brass, plum-cream, ...)
-  // compatible with the character. Registry = seeds, not a ceiling:
-  // the agent may author its own combination in the brief rationale.
-  let combination = null;
-  if (character) {
-    const pool = COMBINATIONS.filter((c) => (c.characters || []).includes(character.id));
-    if (pool.length) combination = pool[Math.floor(rnd() * pool.length)];
-  }
-  return { palette: 'bespoke-' + hue, hue, hueFamily: bucketOf(hue), polarity: rnd() < 1 - BESPOKE_DARK_CHANCE ? 'light' : 'dark', bespoke: true, combination };
+  if (allowed && allowed.length && !allowed.includes(hue)) hue = allowed[hue % allowed.length]; // purple shift stays inside theme hue families
+  return { palette: 'bespoke-' + hue, hue, hueFamily: bucketOf(hue), polarity: rnd() < 1 - BESPOKE_DARK_CHANCE ? 'light' : 'dark', bespoke: true };
 }
 function drawTuple() {
   const p = drawPalette();
-  const t = { layoutArchetype: pick(EFF_ARCHETYPES), palette: p.palette, hue: p.hue, hueFamily: p.hueFamily, polarity: p.polarity, bespoke: p.bespoke, combination: p.combination || null, typographyVoice: pick(EFF_VOICES) };
+  const t = { layoutArchetype: pick(EFF_ARCHETYPES), palette: p.palette, hue: p.hue, hueFamily: p.hueFamily, polarity: p.polarity, bespoke: p.bespoke, typographyVoice: pick(EFF_VOICES) };
   t.fontPairing = drawPairing(t);
   return t;
 }
@@ -588,7 +485,6 @@ for (let i = 0; i < variants; i++) {
     layoutArchetype: t.layoutArchetype, palette: t.palette,
     ...(t.hue !== null && t.hue !== undefined ? { hue: t.hue } : {}),
     ...(t.bespoke ? { seedHue: t.hue, bespoke: true, primary: bespokePrimary(t.hue) } : {}),
-    ...(t.combination ? { combination: { id: t.combination.id, label: t.combination.label } } : {}),
     hueFamily: t.hueFamily, polarity: t.polarity, typographyVoice: t.typographyVoice,
     ...characterOut(),
     ...(t.fontPairing ? { fontPairing: pairingOut(t.fontPairing) } : {}),

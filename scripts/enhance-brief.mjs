@@ -598,84 +598,22 @@ export function validateBrief(inputBrief, opts = {}) {
       'supplied difference disagrees with the measured difference; the audit values are authoritative (--repair recomputes)');
   }
 
-  // --- palette character (v20) ---
-  // Optional brief.character (id string or {class, allowLoud}) from
-  // core/palette-characters.json. When present and the class is
-  // serious, a palette_family/hue in the avoid bands — or a stated
-  // primary chroma over the cap — fails closed: a loud pink dashboard
-  // brief is rejected before code, not after screenshots. An explicit
-  // user colour override (allow_loud / character.allowLoud, recorded
-  // in the brief) lifts the check. Absent character = legacy brief,
-  // audited as unclassified, never warned (strict stays passable).
+  // --- palette (v20.1 rollback) ---
+  // Palette SELECTION is the v18 roll (curated presets + bespoke
+  // seed-hue, surface pools, anti-repetition). The v20 character-class
+  // gate is removed: a stated character is recorded in the audit as
+  // historical seed guidance only and never rejects a brief. Palette
+  // role tokens above remain required; contrast AA is gated by
+  // check-palettes / verify, not by character fit.
   const paletteCharacter = (() => {
     const rawChar = brief.character ?? brief.palette_character ?? null;
     const classId = lower(isObj(rawChar) ? (rawChar.class ?? rawChar.id) : rawChar) || null;
-    const allowLoud = brief.allow_loud === true || (isObj(rawChar) && rawChar.allowLoud === true);
-    if (!classId) return { class: null, fit: 'pass', accent_budget_pct: 8, loud: false };
-    let registry = null;
-    try {
-      const regPath = join(KIT_ROOT, 'core/palette-characters.json');
-      if (existsSync(regPath)) registry = JSON.parse(readFileSync(regPath, 'utf8'));
-    } catch { registry = null; }
-    const ch = (registry?.characters || []).find((c) => c.id === classId);
-    if (!ch) {
-      err('unknown-palette-character', 'character',
-        `"${classId}" is not in core/palette-characters.json (${(registry?.characters || []).map((c) => c.id).join(', ') || 'registry missing'})`);
-      return { class: classId, fit: 'fail', accent_budget_pct: 8, loud: false };
-    }
-    // Hue evidence, strongest first: numeric hue/seedHue, curated
-    // palette name in the registry, palette_family bucket centre.
-    const BUCKET_CENTRE = { red: 15, orange: 45, amber: 75, chartreuse: 105, green: 135,
-      emerald: 165, cyan: 195, azure: 225, blue: 255, violet: 285, magenta: 315, rose: 345 };
-    let hue = null, chroma = null;
-    if (typeof brief.hue === 'number') hue = brief.hue;
-    else if (typeof brief.seedHue === 'number') hue = brief.seedHue;
-    const curated = registry.curatedPalettes?.[lower(brief.palette)];
-    if (hue === null && curated && curated.primary.c >= 0.03) hue = curated.primary.h;
-    if (curated) chroma = curated.primary.c;
-    if (hue === null && BUCKET_CENTRE[lower(brief.palette_family)] !== undefined) {
-      hue = BUCKET_CENTRE[lower(brief.palette_family)];
-    }
-    if (typeof brief.primary_chroma === 'number') chroma = brief.primary_chroma;
-    if (isObj(rawChar) && typeof rawChar.primaryChroma === 'number') chroma = rawChar.primaryChroma;
-    const inBands = (h, bands) => (bands || []).some(([lo, hi]) => h >= lo && h <= hi);
-    let loud = false;
-    const reasons = [];
-    if (!allowLoud && ch.serious) {
-      if (hue !== null && inBands(hue, ch.hueBands.avoid)) {
-        loud = true;
-        reasons.push(`hue ${hue} is in ${ch.id} avoid bands ${JSON.stringify(ch.hueBands.avoid)}`);
-      }
-      if (chroma !== null && chroma > ch.chromaCap.primary) {
-        loud = true;
-        reasons.push(`primary chroma ${chroma} exceeds ${ch.id} cap ${ch.chromaCap.primary}`);
-      }
-    }
-    if (loud) {
-      err('palette-character-fit', 'character',
-        `palette is loud for character "${ch.id}": ${reasons.join('; ')} — re-roll inside the character bands/caps, or record an explicit user colour override (allow_loud: true)`);
-    }
-    return { class: ch.id, fit: loud ? 'fail' : 'pass',
-      accent_budget_pct: ch.accentAreaBudgetPct, loud,
-      ...(allowLoud ? { allow_loud: true } : {}) };
+    return { class: classId, fit: 'pass', accent_budget_pct: 8, loud: false, selection: 'v18-roll' };
   })();
-
-  // --- proof manifest (v20 addon) ---
-  // Palette + typography are AI-decided; registries are seeds. The
-  // decision must be recorded: when a character is stated, the brief
-  // carries palette_rationale + typography_rationale (why this colour
-  // combination / pairing fits the character, long-name behaviour
-  // included). Missing rationale warns, so --strict fails closed.
   const paletteRationale = typeof brief.palette_rationale === 'string' && brief.palette_rationale.trim()
     ? brief.palette_rationale.trim() : null;
   const typographyRationale = typeof brief.typography_rationale === 'string' && brief.typography_rationale.trim()
     ? brief.typography_rationale.trim() : null;
-  if (paletteCharacter.class) {
-    if (!paletteRationale) warn('palette-rationale-missing', 'palette_rationale',
-      'character is stated but palette_rationale is missing; record why this palette/combination fits the character (proof manifest, required under --strict)');
-    if (!typographyRationale) warn('typography-rationale-missing', 'typography_rationale',
-      'character is stated but typography_rationale is missing; record why this display/body pairing fits, incl. long-name behaviour at 390px (proof manifest, required under --strict)');
-  }
   const diversityDistance = diversity.measured ? {
     measured: true,
     score: Math.round((((diversity.archetype_differs ? 1 : 0) + (diversity.palette_family_differs ? 1 : 0) +

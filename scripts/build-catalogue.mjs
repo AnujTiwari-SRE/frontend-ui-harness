@@ -327,7 +327,7 @@ const countBy = (key) => {
 }
 
 const catalogue = {
-  kit_version: '20.0.0',
+  kit_version: '20.1.0',
   generated_from: 'core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)',
   families: FAMILIES,
   exclusions: exclusions.map((rel) => `core/components-library/${rel}`),

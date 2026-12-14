@@ -67,14 +67,13 @@
 1. DESIGNBRIEF (<=22 lines, before any code): ROLL, DON'T REACH
    (v16) — the (archetype, palette, voice) tuple is DRAWN by
    scripts/roll-brief.mjs --surface <class> / --business <id>
-   (v20: 12 business themes in core/business-themes.json, 21
+   (12 business themes in core/business-themes.json, 21
    font pairings in core/font-pairings.json drawn inside the
-   rolled voice; palette CHARACTER classified before colour
-   rolls — core/palette-characters.json (8 classes, chroma caps
-   + richness floors + accent-area budgets; serious classes
-   reject loud avoid-band hues, explicit user colour /
-   allow_loud overrides; reference
-   palette-character-and-accent-budget.md); v18 surface pools:
+   rolled voice; palette SELECTION is the v18 roll — 20 curated
+   presets + bespoke seed-hue ~50/50 (v20.1 rollback of v20
+   character-class selection by user ruling; palette-characters
+   registry is seed guidance only, never a filter/cap/gate;
+   explicit user colour overrides the roll); v18 surface pools:
    workspace/dashboard L8-only, Geist only on devtools, etc.;
    ~50% curated / ~50% bespoke seed-hue, primary contrast-solved
    >=4.55:1, use primary.light/dark verbatim), never hand-picked;
@@ -85,7 +84,8 @@
    screenshot -> tokens; --brand kept, --primary solved
    separately). On request, or after 2 sameness strikes, present
    3 rendered variants first (scripts/compare-variants.mjs, one
-   shared content.json) and let the user pick. Commit the other
+   shared content.json) and let the user pick — on request only,
+   never the default palette path (v20.1). Commit the other
    axes: Surface & persona; colour architecture from the rolled
    palette (NO unrequested purple/violet); Motion tier 0/1/2 +
    hover + assets. Save design-brief.json (incl. Stage 0.5
@@ -109,7 +109,13 @@
    references/visual-asset-and-imagery-pipeline +
    scripts/generate-visuals.mjs. Zero placeholders, zero gradient
    blobs; real-business truthfulness rules are non-negotiable.
-4. BUILD in dependency order: layout -> hover craft ->
+4. BUILD in dependency order (component-plan law, v20.1): every
+   planned catalogue component lands with
+   data-component="<catalogue-id>" on its section/component root;
+   static HTML builds use the catalogue vanilla twins instead of
+   hand-rolling equivalents. Plan vs built is gated at Stage 5
+   (missing marker = FAIL, extra = WARN, overlap vs recent
+   builds >0.5 WARN / >0.8 FAIL). layout -> hover craft ->
    parallax/motion (GPU-only) -> sparse-data + 5-state
    resilience. Content comes from the Stage 0.5 pack + ledger:
    assumed regions carry data-assumed="<ids>" plus ONE visible
@@ -120,7 +126,12 @@
    page only via scripts/reroll.mjs (token swap / section-variant
    swap; build.lock.json hashes prove the rest byte-stable) —
    never LLM-regenerate the page for one axis.
-5. VERIFY + HUMAN-CRAFT GATE: lint + verify.mjs at 1440x900 +
+5. VERIFY + HUMAN-CRAFT GATE (no skipped gates, v20.1): EVERY
+   build incl. demos runs enhance-brief validate --strict ->
+   lint -> check-component-plan (static) and/or verify.mjs
+   (rendered) before claiming done; the verify report +
+   brief_audit are recorded with the build. A skipped gate is
+   reported as skipped, never as passed. lint + verify.mjs at 1440x900 +
    375x812 — geometric gates, diversity check, reduced-motion
    pass, v16 sameness gate (WARN — re-roll the struck axis only),
    v17 scrollbar probe (WARN), and v18: quality (dead anchors +
@@ -146,6 +157,7 @@
 - Palettes:          node scripts/check-palettes.mjs
 - Catalogue:         node scripts/build-catalogue.mjs --check && node scripts/check-catalogue.mjs
 - Brief audit:       node scripts/enhance-brief.mjs validate <brief.json> --strict
+- Component plan:    node scripts/check-component-plan.mjs [--brief design-brief.json] <built-html-or-dir>
 
 ## Pointers (read on demand, not by default)
 - DESIGN.md (type/spacing/layout/anti-slop) · tokens.css (every
@@ -160,14 +172,14 @@
   magicui kits (v17 library), prompt-repair + content packs
   (Stage 0.5), craft-precision + elevation, brand-extraction +
   coherence (v18), enhance-brief + brief audit and industry
-  typography / font pairings and palette character + accent
-  budget (v20). Installers copy to references/;
+  typography / font pairings and palette accent budget
+  (v20, character selection rolled back v20.1). Installers copy to references/;
   core/content-packs/ (5) copy to content-packs/.
 - core/components-library/catalogue.json (421/26 families;
   per-component source/licence/route) · core/business-themes.json
-  (12) · core/font-pairings.json (21) · core/palette-characters.json
-  (8 classes) — registries the roll,
-  enhance-brief validator and API all read.
+  (12) · core/font-pairings.json (21) — registries the roll,
+  enhance-brief validator and API read. core/palette-
+  characters.json is seed guidance only since v20.1.
 - ~/.ui-harness/memory/ — GLOBAL self-improvement state (taste,
   history, lessons, diversity state) shared by all projects
   (Stages 0 + 6); project memory/ fallback; seeded when absent.
@@ -177,5 +189,5 @@ Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visu
 
 ## Bottom priority (re-read before finishing)
 Tokens only. Lucide only. Real copy (assumed = ledgered +
-badged). Errors surface. Five states. 2-4 files. Lint + verify
-pass, or the task is not finished.
+badged). Errors surface. Five states. 2-4 files. Lint + component-plan + verify
+pass, or the task is not finished. No skipped gates (v20.1).

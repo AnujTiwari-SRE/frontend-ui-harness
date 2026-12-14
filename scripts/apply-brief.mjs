@@ -18,7 +18,7 @@
 //                                [--dry-run]
 // Brief fields read: palette | seedHue/hue (+bespoke) | tokens/extractedTokens,
 // polarity, typographyVoice/voice, fonts {display, body, mono},
-// character {class, chromaCap} (v20: caps bespoke chroma + chart chroma).
+// v20.1: brief.character/combination are ignored (v18 palette selection).
 //
 // v20 role tokens: every derived theme also carries the full role set —
 // success/warning/destructive/info as subtle-tint + border pairs whose
@@ -366,28 +366,11 @@ function main() {
   const brief = JSON.parse(readFileSync(briefPath, 'utf8'))
 
   let themes, sourceDesc
-  // v20: a stated character caps bespoke + chart chroma (roll output
-  // carries character.chromaCap; primary.chroma is the exact draw).
-  const capPrimary = brief.character?.chromaCap?.primary
+  // v20.1 palette rollback: derivation uses v18 defaults only. A brief
+  // may still carry primary.chroma from the roll (0.15/0.13); character
+  // caps and rich-combination seeds no longer alter derivation.
   const deriveOpts = {
     ...(brief.primary?.chroma ? { chroma: brief.primary.chroma } : {}),
-    ...(typeof capPrimary === 'number' ? { chartChromaCap: Math.min(0.17, capPrimary) } : {}),
-    ...(typeof brief.character?.chromaCap?.accent === 'number' ? { accentChromaCap: brief.character.chromaCap.accent } : {}),
-  }
-  // Rich combination seed (brief.combination {id} from the roll, or an
-  // agent-authored combination object — registry is seeds, not ceiling).
-  const comboRaw = brief.combination || brief.paletteCombination
-  if (comboRaw) {
-    if (typeof comboRaw === 'object' && typeof comboRaw.accentHueOffset === 'number') deriveOpts.combination = comboRaw
-    else {
-      const comboId = typeof comboRaw === 'string' ? comboRaw : comboRaw.id
-      try {
-        const reg = JSON.parse(readFileSync(join(SCRIPT_DIR, '..', 'core', 'palette-characters.json'), 'utf8'))
-        const found = (reg.richCombinations || []).find((c) => c.id === comboId)
-        if (found) deriveOpts.combination = found
-        else console.log(`  note: combination "${comboId}" not in core/palette-characters.json — deriving without it`)
-      } catch { console.log('  note: palette-characters registry unreadable — deriving without combination') }
-    }
   }
   const extracted = brief.tokens || brief.extractedTokens
   if (extracted) {

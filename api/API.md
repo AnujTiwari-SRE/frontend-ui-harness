@@ -66,7 +66,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/ver
 ```
 
 ```json
-{ "api_version": "0.2.0", "kit_version": "20.0.0", "kit_sha": "…", "catalogue_hash": "…",
+{ "api_version": "0.2.0", "kit_version": "20.1.0", "kit_sha": "…", "catalogue_hash": "…",
   "blueprints": 33, "components": 0, "catalogue_total": 421, "catalogue_families": 26,
   "business_themes": 12, "font_pairings": 21, "request_id": "…uuid…" }
 ```
@@ -86,7 +86,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/ca
 ```
 
 ```json
-{ "total": 421, "catalogue_kit_version": "20.0.0",
+{ "total": 421, "catalogue_kit_version": "20.1.0",
   "families": { "hero": 18, "nav": 26 }, "sources": { "shadcn": 13 },
   "routes": { "adapted": 102, "clean-room": 131 },
   "filters": { "family": "hero", "source": null, "route": null },
@@ -94,7 +94,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/ca
   "components": [ { "id": "…", "family": "hero", "source": "…", "licence": "…",
                     "route": "adapted", "path": "core/components-library/…",
                     "frameworks": { "react": true } } ],
-  "request_id": "…uuid…", "kit_version": "20.0.0" }
+  "request_id": "…uuid…", "kit_version": "20.1.0" }
 ```
 
 If the mounted kit has no readable catalogue, this (and the by-id route)
@@ -115,7 +115,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/cat
     "family": "animation-transition", "source": "aceternity", "licence": "…",
     "attribution": "…", "route": "remix", "path": "core/components-library/…",
     "frameworks": { "react": true }, "tokens_only": true, "variants": [], "states": ["hover"] },
-  "request_id": "…uuid…", "kit_version": "20.0.0" }
+  "request_id": "…uuid…", "kit_version": "20.1.0" }
 ```
 
 ### GET /v1/themes
@@ -146,7 +146,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/th
   "business_themes": [ { "id": "salon", "label": "…", "aliases": ["beauty"] } ],
   "font_pairings": [ { "id": "fraunces-jakarta", "label": "Fraunces / Plus Jakarta Sans",
                        "display": "Fraunces", "body": "Plus Jakarta Sans", "mono": "…", "voices": [] } ],
-  "request_id": "…uuid…", "kit_version": "20.0.0" }
+  "request_id": "…uuid…", "kit_version": "20.1.0" }
 ```
 
 ### POST /v1/brief/validate
@@ -173,18 +173,11 @@ accepted as-is and agrees with the CLI validator on pass/reject, invented-number
 numbers in copy — ≥10, currency/%/+/×-marked, ratings, or next to a claim
 word — must appear in `brief.facts_ledger`), diversity repeat vs
 `brief.diversity_baton.previous` (same value on every compared axis:
-layout, hue, voice, theme, pairing), and palette character:
-`character`/`palette_character` (id or `{class, allowLoud}`) +
-`palette_rationale`/`typography_rationale` are accepted; a stated
-serious character rejects a loud avoid-band hue / over-cap
-`primary_chroma` (`palette_character_fit`, mirroring the CLI;
-`allow_loud: true` lifts it as a recorded user override), an unknown
-class fails (`unknown_palette_character`), and a stated character
-without the proof-manifest rationales warns (strict fails). The audit
-echoes `palette_character {class, fit, accent_budget_pct, loud}` +
-both rationales. `strict: true` promotes warnings (missing
-ledger/theme/business identity, unchecked diversity, missing
-rationales) to errors.
+layout, hue, voice, theme, pairing), and palette: `character`/`palette_character` + rationales are
+accepted and echoed in the audit (`selection: "v18-roll"`); since kit
+v20.1 character never rejects a brief (palette selection is the v18
+roll). `strict: true` promotes warnings (missing
+ledger/theme/business identity, unchecked diversity) to errors.
 
 Responses: `200` pass, `422` validation failed (report body, not the
 error shape), `400` malformed body.
@@ -208,13 +201,13 @@ curl -s -X POST http://127.0.0.1:8791/v1/brief/validate \
     "catalogue": { "available": true, "checked_ids": [], "missing_ids": [] } },
   "errors": [], "warnings": [], "validator": "api-mirror",
   "canonical_validator": "scripts/enhance-brief.mjs validate <brief.json> [--strict] …",
-  "request_id": "…uuid…", "kit_version": "20.0.0" }
+  "request_id": "…uuid…", "kit_version": "20.1.0" }
 ```
 
 On failure `errors[]` carries `{code, field, message}` entries
 (`invented_number`, `slop_phrase`, `unknown_component`, `unknown_theme`,
 `unknown_pairing`, `invalid_enum`, `diversity_repeat`,
-`palette_character_fit`, `unknown_palette_character`, …).
+…).
 
 ### POST /v1/blueprints/route
 

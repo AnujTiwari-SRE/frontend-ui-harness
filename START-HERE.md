@@ -34,6 +34,14 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **29 stack & domain rulebooks** in `core/prompts/stacks/` (01-29), including 23 TanStack Start, 24 Motion Graphics, 25 Three.js/R3F, 26 Charts, 27 Mantine, 28 DaisyUI, 29 Base UI. The scaffolder copies only the one matching rulebook as `prompts/stack-rules.md`.
 - verify.mjs now also audits chart rendering and stuck-opacity motion failures (normal + reduced motion), recorded in verify-report.json.
 
+## v20.1 — palette rollback + enforcement
+Palette selection is back to the v18 roll (curated presets + bespoke
+seed-hue; character registry is seed guidance only). Component-plan
+law: planned catalogue components carry `data-component` markers,
+gated by `scripts/check-component-plan.mjs` + verify (missing FAIL,
+overlap >0.5 WARN / >0.8 FAIL); static builds use vanilla twins.
+No skipped gates on any build, demos included.
+
 ## v20 additions
 - **Component catalogue:** `core/components-library/catalogue.json` indexes 421 components / 26 families (shadcn, v0, Bolt, Aceternity, Magic UI, Skiper, 21st, Vengeance, sections, templates, vanilla twins, adapters) with source/licence/route per item; gates: `node scripts/build-catalogue.mjs --check`, `node scripts/check-catalogue.mjs`.
 - **enhance-brief skill (the eighth):** after Stage 0.5 prompt repair, author the brief and run `node scripts/enhance-brief.mjs validate <brief.json> --strict` — invented facts, slop copy, unknown catalogue ids and same-as-last-build repeats fail closed.

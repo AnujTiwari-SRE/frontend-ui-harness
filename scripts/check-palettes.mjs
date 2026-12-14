@@ -11,8 +11,7 @@
 //   input/background               >= 3.0   (derived input, as apply-brief)
 //   dark background lightness      <= 0.165 (chalky ceiling, verify gate)
 //   border/background              warn < 1.5 (decorative)
-// v20 role matrix (both polarities, curated + bespoke + per-character
-// bespoke sweeps at character chroma caps):
+// Role matrix (both polarities, curated + bespoke):
 //   foreground/background >= 7 (ink/bg), muted-foreground >= 4.5,
 //   accent-foreground/accent >= 4.5, accent-brand-foreground/
 //   accent-brand >= 4.5, success|warning|destructive|info as text on
@@ -22,8 +21,8 @@
 //   (Machado et al. 2009 matrices on linear sRGB) ADJACENT categories
 //   must stay >= 0.05 apart (fail below — adjacent series are the ones
 //   compared side by side), non-adjacent pairs warn below 0.05.
-//   core/palette-characters.json is recomputed from the matrix
-//   (loudness + character fits) and fails on drift.
+// v20.1: palette selection is the v18 roll; character-class loudness/
+// richness sweeps are removed. Contrast AA + chart distinction remain.
 // Exit 1 on any failure. Plain Node; colour maths from scripts/lib/color.mjs,
 // derivation shared with scripts/apply-brief.mjs (single source of truth).
 //
@@ -41,7 +40,6 @@ const opt = (name, dflt) => { const i = args.indexOf('--' + name); return i >= 0
 const matrixPath = resolve(opt('matrix', join(SCRIPT_DIR, '..', 'core', 'references', 'layout-and-diversity-matrix.md')))
 const tokensPath = resolve(opt('tokens', join(SCRIPT_DIR, '..', 'core', 'tokens.css')))
 
-const charactersPath = resolve(opt('characters', join(SCRIPT_DIR, '..', 'core', 'palette-characters.json')))
 const failures = []
 const warnings = []
 const chartSimWarnings = []
@@ -183,92 +181,6 @@ if (existsSync(tokensPath)) {
   warnings.push(`core tokens not found at ${tokensPath} — skipped`)
 }
 
-// Richness is gamut-aware: cyan/green hues physically cap near chroma
-// 0.10 at button lightness, so a derived primary there is vivid even
-// under the nominal floor. Dull = below the floor AND below 85% of
-// what the sRGB gamut allows at that hue/lightness.
-function gamutMaxChroma(l, h) {
-  let lo = 0, hi = 0.37
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2
-    const mapped = gamutMapOklch({ l, c: mid, h })
-    if (mapped.c >= mid - 1e-4) lo = mid; else hi = mid
-  }
-  return lo
-}
-function isDull(theme, floor) {
-  const prim = parseOklch(theme.primary)
-  const acc = parseOklch(theme['accent-brand'])
-  const richness = Math.max(prim.c, acc ? acc.c : 0)
-  if (richness >= floor) return false
-  const achievable = Math.max(gamutMaxChroma(prim.l, prim.h), acc ? gamutMaxChroma(acc.l, acc.h) : 0)
-  return richness < Math.min(floor, achievable * 0.85)
-}
-
-// 4. Palette characters (v20): registry recomputed from the matrix,
-// then a bespoke sweep per character at its chroma cap over its
-// preferred bands — serious characters must never roll loud.
-let characterSweeps = 0
-if (existsSync(charactersPath)) {
-  const registry = JSON.parse(readFileSync(charactersPath, 'utf8'))
-  const inBands = (h, bands) => (bands || []).some(([lo, hi]) => h >= lo && h <= hi)
-  if ((registry.characters || []).length !== 8) failures.push(`palette-characters: ${(registry.characters || []).length} character classes (expected 8)`)
-  for (const palette of palettes.values()) {
-    const rec = registry.curatedPalettes?.[palette.name]
-    if (!rec) { failures.push(`palette-characters: curated palette ${palette.name} missing from registry`); continue }
-    const prim = parseOklch(palette.tokens.primary)
-    const acc = parseOklch(palette.tokens.accent || palette.tokens.primary)
-    const loudness = Math.min(100, Math.round((0.7 * prim.c + 0.3 * acc.c) / 0.22 * 100))
-    if (rec.loudness !== loudness) failures.push(`palette-characters: ${palette.name} loudness ${rec.loudness} != recomputed ${loudness} (registry drift)`)
-    for (const ch of registry.characters) {
-      const rich = prim.c < 0.03 || Math.max(prim.c, acc.c) >= (ch.richness?.chromaFloor ?? 0)
-      const fit = prim.c <= ch.chromaCap.primary && acc.c <= ch.chromaCap.accent && rich &&
-        (prim.c < 0.03 || (inBands(prim.h, ch.hueBands.preferred) && !inBands(prim.h, ch.hueBands.avoid)))
-      if (fit !== rec.characterFits.includes(ch.id)) failures.push(`palette-characters: ${palette.name} fit for ${ch.id} is ${rec.characterFits.includes(ch.id)} in registry, ${fit} recomputed`)
-    }
-  }
-  for (const ch of registry.characters || []) {
-    const lightC = Math.min(ch.chromaCap.primary, Math.max(0.13, ch.chromaCap.primary * 0.9))
-    const chroma = { light: Math.round(lightC * 1000) / 1000, dark: Math.round((lightC - 0.02) * 1000) / 1000 }
-    for (let hue = 0; hue < 360; hue += 15) {
-      if (!inBands(hue, ch.hueBands.preferred) || inBands(hue, ch.hueBands.avoid)) continue
-      const themes = deriveBespoke(hue, { chroma, accentChromaCap: ch.chromaCap.accent, chartChromaCap: Math.min(0.17, ch.chromaCap.primary) })
-      for (const polarity of ['light', 'dark']) {
-        checkTheme(`${ch.id} bespoke-${hue}`, polarity, themes[polarity])
-        characterSweeps++
-        const prim = parseOklch(themes[polarity].primary)
-        if (prim.c > ch.chromaCap.primary + 0.001) failures.push(`${ch.id} bespoke-${hue} ${polarity}: primary chroma ${prim.c} > cap ${ch.chromaCap.primary} (loud for character)`)
-        if (isDull(themes[polarity], ch.richness?.chromaFloor ?? 0)) failures.push(`${ch.id} bespoke-${hue} ${polarity}: dull for character — richness below floor ${ch.richness?.chromaFloor} and below gamut-achievable chroma (richness is required)`)
-      }
-    }
-  }
-  // Rich combinations: every seed combination, at a seed hue inside
-  // each of its characters' preferred bands, must derive a full role
-  // set that passes the same matrix (rich, never loud, never dull).
-  for (const combo of registry.richCombinations || []) {
-    for (const charId of combo.characters || []) {
-      const ch = registry.characters.find((c) => c.id === charId)
-      if (!ch) { failures.push(`richCombinations: ${combo.id} names unknown character ${charId}`); continue }
-      const seedHue = [45, 80, 125, 165, 215, 330].find((h) => inBands(h, ch.hueBands.preferred) && !inBands(h, ch.hueBands.avoid))
-      if (seedHue === undefined) continue
-      const lightC = Math.min(ch.chromaCap.primary, Math.max(0.13, ch.chromaCap.primary * 0.9))
-      const chroma = { light: Math.round(lightC * 1000) / 1000, dark: Math.round((lightC - 0.02) * 1000) / 1000 }
-      const themes = deriveBespoke(seedHue, { chroma, combination: combo, accentChromaCap: ch.chromaCap.accent, chartChromaCap: Math.min(0.17, ch.chromaCap.primary) })
-      for (const polarity of ['light', 'dark']) {
-        checkTheme(`${combo.id}/${charId} bespoke-${seedHue}`, polarity, themes[polarity])
-        characterSweeps++
-        const prim = parseOklch(themes[polarity].primary)
-        const accBrand = parseOklch(themes[polarity]['accent-brand'])
-        if (prim.c > ch.chromaCap.primary + 0.001) failures.push(`${combo.id}/${charId} ${polarity}: primary chroma ${prim.c} > cap ${ch.chromaCap.primary}`)
-        if (accBrand && accBrand.c > ch.chromaCap.accent + 0.02) failures.push(`${combo.id}/${charId} ${polarity}: accent chroma ${accBrand.c} > accent cap ${ch.chromaCap.accent} (+0.02 gamut tolerance)`)
-        if (isDull(themes[polarity], ch.richness?.chromaFloor ?? 0)) failures.push(`${combo.id}/${charId} ${polarity}: dull — richness below floor ${ch.richness?.chromaFloor} and below gamut-achievable chroma`)
-      }
-    }
-  }
-} else {
-  failures.push(`palette-characters registry not found at ${charactersPath}`)
-}
-
 if (chartSimWarnings.length) warnings.push(`chart colourblind simulation: ${chartSimWarnings.length} theme(s) have a non-adjacent category pair < 0.05 OKLab under deuteranopia/protanopia (worst: ${chartSimWarnings.slice(0, 4).join('; ')}) — direct labels required, never colour-only meaning`)
 for (const w of warnings) console.log('WARN ' + w)
 if (failures.length) {
@@ -276,4 +188,4 @@ if (failures.length) {
   console.log(`check-palettes: FAIL (${failures.length} failures, ${checked} theme blocks checked, ${warnings.length} warnings)`)
   process.exit(1)
 }
-console.log(`check-palettes: PASS (${palettes.size} curated palettes x2 themes + bespoke hues 0-345 x2 + core tokens + ${characterSweeps} per-character bespoke themes = ${checked} theme blocks incl. role matrix + chart distinction, ${warnings.length} warnings)`)
+console.log(`check-palettes: PASS (${palettes.size} curated palettes x2 themes + bespoke hues 0-345 x2 + core tokens = ${checked} theme blocks incl. role matrix + chart distinction, ${warnings.length} warnings)`)

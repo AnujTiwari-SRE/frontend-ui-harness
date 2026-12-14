@@ -133,6 +133,8 @@ if (has('record-build')) {
     // history entries keep their exact shape.
     ...(opt('business') || opt('business-theme') ? { businessTheme: opt('business') || opt('business-theme') } : {}),
     ...(opt('font-pairing') ? { fontPairing: opt('font-pairing') } : {}),
+    // v20.1: built catalogue component ids feed the overlap gate.
+    ...(opt('components') ? { componentPlan: opt('components').split(',').map((x) => x.trim()).filter(Boolean), builtComponents: opt('components').split(',').map((x) => x.trim()).filter(Boolean) } : {}),
   };
   if (!entry.project || !entry.layoutArchetype || !entry.palette) { console.error('record-build needs --project, --layout, --palette at minimum'); process.exit(1); }
   const appendBuild = (dir) => {

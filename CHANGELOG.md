@@ -4,6 +4,32 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.1.0] — 2026-12-14
+### Changed
+- **Palette selection rolled back to v18 behaviour** (user ruling):
+  curated presets (20) + bespoke seed-hue ~50/50, surface pools,
+  purple-band shift, anti-repetition. v20 character-class selection
+  (bands, chroma caps, richness floors, rich combinations, loud/dull
+  gates in roll/enhance-brief/verify/API) removed as a mechanism;
+  `core/palette-characters.json` remains seed guidance only.
+  `--character`/`--allow-loud` accepted and ignored. Contrast AA
+  gates kept (check-palettes 90 blocks); verify accent-area budget
+  fixed at 8% (warn) / 16% (fail). Rendered 3-variant palette
+  choice stays on-request only, never default.
+### Added
+- **Component-plan verification:** brief `component_plan` ids must
+  appear as `data-component="<catalogue-id>"` markers in built
+  markup. `scripts/check-component-plan.mjs` (static) +
+  verify.mjs rendered gate share `scripts/lib/component-plan.mjs`:
+  missing planned = FAIL, extra = WARN, overlap vs recent builds
+  >0.5 WARN / >0.8 FAIL. History records built component ids
+  (verify auto-record; `learn-from-feedback --components`).
+  Static builds use catalogue vanilla twins, not hand-rolled copies.
+- **No-skipped-gates pipeline law** in core/AGENTS.md + skills:
+  every build incl. demos runs enhance-brief validate --strict ->
+  lint -> check-component-plan and/or verify before claiming done;
+  verify report + brief_audit recorded.
+
 ## [20.0.0] — 2026-12-14
 ### Added
 - Component catalogue: `core/components-library/catalogue.json` +

@@ -3,6 +3,15 @@
 All notable changes to harness-api. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions are semver.
 
+## [0.2.1] - 2026-12-14
+
+### Changed
+
+- Brief validation palette character gate removed (kit v20.1 palette
+  rollback): stated character recorded in `brief_audit.palette_character`
+  with `selection: "v18-roll"`, never rejects; rationales optional.
+  `kit_version` reports 20.1.0 via catalogue.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

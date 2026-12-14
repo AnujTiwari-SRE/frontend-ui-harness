@@ -1,4 +1,17 @@
-# Palette character, richness and accent budget (v20)
+# Palette accent budget (v20.1: character selection rolled back)
+
+> **v20.1 ruling (2026-12-14):** palette SELECTION is the v18 roll
+> again — 20 curated presets + bespoke seed-hue ~50/50, surface
+> pools, purple-band shift, anti-repetition. The v20 character-class
+> system below (bands, chroma caps, richness floors, loud/dull
+> gates) is **historical seed guidance only**: it no longer filters,
+> caps, or gates any roll, brief, or verify run. What remains law:
+> contrast AA on role pairs (check-palettes, 90 blocks), the fixed
+> 90/8/2 accent-area budget in verify (warn >8%, fail >16%), chart
+> distinction, and explicit user colours overriding the roll.
+> Rendered 3-variant palette choice is on-request only, never default.
+
+---
 
 Colour character is classified **before** colour is rolled. The evidence:
 a LocalCI dashboard demo whose layout was loved and whose pink/magenta

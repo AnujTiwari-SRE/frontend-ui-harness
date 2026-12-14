@@ -236,68 +236,15 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   }
   if (!themeId && !pairingId) warn('missing_field', 'theme', 'brief picks no business theme or font pairing');
 
-  // Palette character (v20 mirror of scripts/enhance-brief.mjs): optional
-  // brief.character (id string or {class, allowLoud}); serious classes
-  // reject avoid-band hues / over-cap chroma; allow_loud lifts; stated
-  // character requires palette_rationale + typography_rationale.
+  // Palette (v20.1 rollback, mirror of scripts/enhance-brief.mjs):
+  // selection is the v18 roll; a stated character is recorded as
+  // historical seed guidance only and never rejects the brief.
   const rawChar = brief.character ?? brief.palette_character ?? null;
   const charClass = (isObj(rawChar) ? firstString(rawChar, ['class', 'id']) : firstString(brief, ['character', 'palette_character']))
     ?.toLowerCase() || null;
-  const allowLoud = brief.allow_loud === true || (isObj(rawChar) && rawChar.allowLoud === true);
   const paletteRationale = firstString(brief, ['palette_rationale', 'paletteRationale']);
   const typographyRationale = firstString(brief, ['typography_rationale', 'typographyRationale']);
-  let paletteCharacter = { class: null, fit: 'pass', accent_budget_pct: 8, loud: false };
-  if (charClass) {
-    const ch = kit?.paletteCharacters?.byId?.get(charClass) ?? null;
-    if (kit && !kit.paletteCharacters.available) {
-      err('themes_unavailable', 'character', `palette characters unavailable in mounted kit (${kit.paletteCharacters.error})`);
-      paletteCharacter = { class: charClass, fit: 'fail', accent_budget_pct: 8, loud: false };
-    } else if (kit && !ch) {
-      err('unknown_palette_character', 'character',
-        `"${charClass}" is not in core/palette-characters.json (${[...kit.paletteCharacters.byId.keys()].join(', ')})`);
-      paletteCharacter = { class: charClass, fit: 'fail', accent_budget_pct: 8, loud: false };
-    } else if (ch) {
-      const BUCKET_CENTRE = { red: 15, orange: 45, amber: 75, chartreuse: 105, green: 135,
-        emerald: 165, cyan: 195, azure: 225, blue: 255, violet: 285, magenta: 315, rose: 345 };
-      let hue = null, chroma = null;
-      if (typeof brief.hue === 'number') hue = brief.hue;
-      else if (typeof brief.seedHue === 'number') hue = brief.seedHue;
-      const curated = kit.paletteCharacters.curatedPalettes?.[String(brief.palette ?? '').toLowerCase()];
-      if (hue === null && curated?.primary?.c >= 0.03) hue = curated.primary.h;
-      if (curated?.primary) chroma = curated.primary.c;
-      if (hue === null && BUCKET_CENTRE[String(brief.palette_family ?? '').toLowerCase()] !== undefined) {
-        hue = BUCKET_CENTRE[String(brief.palette_family).toLowerCase()];
-      }
-      if (typeof brief.primary_chroma === 'number') chroma = brief.primary_chroma;
-      if (isObj(rawChar) && typeof rawChar.primaryChroma === 'number') chroma = rawChar.primaryChroma;
-      const inBands = (h, bands) => (bands || []).some(([lo, hi]) => h >= lo && h <= hi);
-      let loud = false;
-      const reasons = [];
-      if (!allowLoud && ch.serious) {
-        if (hue !== null && inBands(hue, ch.hueBands?.avoid)) {
-          loud = true;
-          reasons.push(`hue ${hue} is in ${ch.id} avoid bands ${JSON.stringify(ch.hueBands.avoid)}`);
-        }
-        if (chroma !== null && ch.chromaCap && chroma > ch.chromaCap.primary) {
-          loud = true;
-          reasons.push(`primary chroma ${chroma} exceeds ${ch.id} cap ${ch.chromaCap.primary}`);
-        }
-      }
-      if (loud) {
-        err('palette_character_fit', 'character',
-          `palette is loud for character "${ch.id}": ${reasons.join('; ')} — re-roll inside the character bands/caps, or record an explicit user colour override (allow_loud: true)`);
-      }
-      paletteCharacter = { class: ch.id, fit: loud ? 'fail' : 'pass',
-        accent_budget_pct: ch.accentAreaBudgetPct ?? 8, loud, ...(allowLoud ? { allow_loud: true } : {}) };
-    } else {
-      // No kit registries to check against: accept the stated character.
-      paletteCharacter = { class: charClass, fit: 'pass', accent_budget_pct: 8, loud: false, ...(allowLoud ? { allow_loud: true } : {}) };
-    }
-    if (!paletteRationale) warn('palette_rationale_missing', 'palette_rationale',
-      'character is stated but palette_rationale is missing; record why this palette/combination fits the character (proof manifest, required under strict)');
-    if (!typographyRationale) warn('typography_rationale_missing', 'typography_rationale',
-      'character is stated but typography_rationale is missing; record why this display/body pairing fits, incl. long-name behaviour at 390px (proof manifest, required under strict)');
-  }
+  const paletteCharacter = { class: charClass, fit: 'pass', accent_budget_pct: 8, loud: false, selection: 'v18-roll' };
 
   // Diversity vs previous baton.
   const baton = brief.diversity_baton ?? brief.diversityBaton;

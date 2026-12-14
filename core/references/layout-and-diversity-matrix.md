@@ -409,7 +409,13 @@ still governs every entry.
   new fields (pre-catalogue) remain valid and simply contribute no
   combo exclusion.
 
-## 5. Palette character tags (v20)
+## 5. Palette character tags (v20, historical since v20.1)
+
+> v20.1: palette selection is the v18 roll (curated presets +
+> bespoke seed-hue, surface pools, purple-band shift,
+> anti-repetition). The character tags below are seed guidance
+> only — no filter, cap, or gate reads them.
+
 
 Colour character is classified before the roll
 (`core/palette-characters.json`; full detail:
