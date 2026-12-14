@@ -58,6 +58,22 @@
    fact in design-brief.json assumed[] (facts ledger known/inferred
    alongside). A vague prompt never stops the build and never
    licences invented proof as real. Detail: references/prompt-repair-and-content-packs.md.
+   REFERENCE MODE (v19): user supplies a reference image/URL/code
+   ("make my site using this reference, not exact copy") -> extract
+   direction only (archetype, section order, palette re-derived
+   contrast-solved, voice, density) into reference-brief.json
+   (scripts/reference-brief.mjs validates; scripts/extract-design-md.mjs
+   for code/URL); NEVER copy text/images/logos/trade dress; content
+   is the user's business + ledger. Detail:
+   references/reference-mode-and-design-extraction.md.
+   REFERENCE MODE (v19): user supplies a reference image/URL/code
+   ("make my site using this reference, not exact copy") -> extract
+   direction only (archetype, section order, palette re-derived
+   contrast-solved, voice, density) into reference-brief.json
+   (scripts/reference-brief.mjs validates; scripts/extract-design-md.mjs
+   for code/URL); NEVER copy text/images/logos/trade dress; content
+   is the user's business + ledger. Detail:
+   references/reference-mode-and-design-extraction.md.
 1. DESIGNBRIEF (<=22 lines, before any code): ROLL, DON'T REACH
    (v16) — the (archetype, palette, voice) tuple is DRAWN by
    scripts/roll-brief.mjs --surface <class> (v18 surface pools:
@@ -66,7 +82,9 @@
    >=4.55:1, use primary.light/dark verbatim), never hand-picked;
    excludes the last diversityWindow (default 3) global tuples.
    Override only with a written reason in design-brief.json
-   (source: "override"); Preservation Mode bypasses the roll. A
+   (source: "override"); Preservation Mode bypasses the roll;
+   Reference Mode replaces the draw with the reference-brief
+   direction (source: "reference", v19). A
    real brand instead: scripts/extract-brand.mjs (logo/URL/
    screenshot -> tokens; --brand kept, --primary solved
    separately). On request, or after 2 sameness strikes, present
@@ -84,7 +102,8 @@
    leftover starter indigo; scripts/check-palettes.mjs gates
    every palette). The universal scrollbar layer (tokens.css) and
    the unified library (59 shadcn primitives + v0/Bolt/Aceternity/
-   Magic UI suites + templates, core/components-library) are part
+   Magic UI/Vengeance/Skiper/21st-snapshot suites + sections/
+   footers + templates, core/components-library) are part
    of the system: reuse, never re-roll. Multi-page sites: one
    site.brief.json governs (scripts/coherence.mjs audits drift).
 3. ASSETS: art-directed generation via
@@ -109,7 +128,7 @@
    example.com canonical HARD-FAIL; voids/icon-wells/unmarked
    proof stats warn), designLint (warn), HARD a11y gate (vendored
    axe-core; WCAG A/AA violations fail; token-pair contrast
-   matrix). Multi-page: coherence.mjs audit must pass. Then the
+   matrix; fix recipes: references/a11y-remediation-playbook.md). Multi-page: coherence.mjs audit must pass. Then the
    mandatory rendered review (references/human-craft-and-unslop-
    gate.md): screenshot both viewports, unslop + hallmark passes.
    Slop warnings fixed or recorded with a reason; the report
@@ -132,14 +151,16 @@
   token) · components-manifest.md (imports/props) · prompts/stack-rules.md.
 - skills/ui-architect|ui-builder|ui-verify|ui-hydrate — deep
   guidance, on demand only.
-- core/references/ (15) — design-thinking, layout/craft
+- core/references/ (19) — design-thinking, layout/craft
   heuristics, prompt architecture, diversity matrix (L1-L8,
   palettes, voices), motion/hover/parallax, visual assets,
   self-improvement, v0/Geist toolkit, human-craft gate (Stage 5),
   sameness gate (Stages 1 + 5), shadcn-v0-bolt + aceternity-
   magicui kits (v17 library), prompt-repair + content packs
   (Stage 0.5), craft-precision + elevation, brand-extraction +
-  coherence (v18). Installers copy to references/;
+  coherence (v18), reference-mode + design extraction, a11y
+  remediation playbook, footer/section archetypes, industry/
+  typography/wordmark (v19). Installers copy to references/;
   core/content-packs/ (5) copy to content-packs/.
 - ~/.ui-harness/memory/ — GLOBAL self-improvement state (taste,
   history, lessons, diversity state) shared by all projects

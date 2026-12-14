@@ -4,6 +4,32 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [19.0.0] — 2026-12-14
+### Added
+- Reference Mode: user reference image/URL/code -> direction-only
+  `reference-brief.json` (validated by `scripts/reference-brief.mjs`),
+  anti-copy guardrails, `scripts/extract-design-md.mjs` (adapted from
+  google-labs-code/stitch-skills, Apache-2.0, standalone),
+  `core/references/reference-mode-and-design-extraction.md`, skill
+  wiring in ui-hydrate/ui-architect/ui-verify.
+- Vengeance UI complete catalog re-tokenised (MIT): 89 files in
+  `core/components-library/vengeance/` (81 catalog + 8 non-catalog).
+- Skiper UI clean-room suite: 69 files covering 91 enumerated items
+  (16 unenumerated recorded omitted) in `core/components-library/skiper/`.
+- 21st.dev featured-snapshot clean-room suite: 62 components + index
+  in `core/components-library/twentyfirst/`; per-author long tail
+  explicitly out of scope.
+- Sections/footers: 18 components in `core/components-library/sections/`
+  + `core/references/footer-and-section-archetypes.md`.
+- Merges: ai-design-skills Part A + enhance-prompt into Stage 0.5;
+  a11y-remediation playbook (ChromeDevTools a11y-debugging adapted);
+  ui-ux-pro-max distilled industry/typography/wordmark reference
+  (dataset not vendored); 60fps principles + motionin spec-template
+  idea + 10 motion recipes in the motion reference.
+- `THIRD-PARTY-NOTICES.md` provenance/licence map. References 15 -> 19
+  (CI assertion bumped in all three CIs). Library 132 -> 371 files,
+  synced into the React starter; scaffolders ship the two new scripts.
+
 ## [18.0.0] — 2026-12-10
 ### Added
 - Stage 0.5 prompt repair (ui-hydrate/ui-architect): score the

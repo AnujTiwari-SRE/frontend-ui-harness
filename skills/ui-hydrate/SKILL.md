@@ -13,7 +13,8 @@ A bad prompt is an underspecified brief, not a stop condition and not a licence 
 2. **Silently expand** into a full brief: classify domain + surface class (`workspace` / `dashboard` / `landing` / `commerce` / `local-business` / `portfolio` / `devtools` / `editorial`), then infer audience, primary action, non-fabricated trust signals, section list (from the matching pack in `core/content-packs/`), and 2–3 personality adjectives. Everything reversible or domain-defaulted is expanded without asking.
 3. **Ask ≤3 choice-based questions ONLY** where the answer changes IA, offer, or trust and no domain default is clearly right. Each question: 2–4 named options, one preselected default, skip = default. Asked together, never drip-fed, never about skin (palette/font/section order — the roll owns those). Autonomous runs ask nothing and take every default.
 4. **Facts ledger:** every fact the build will present that the user did not supply goes into `design-brief.json` as `assumed: [{id, field, value, source, category, rendered, replaceWith}]`, with `factsLedger.known` / `.inferred` alongside. Assumed content renders badged (`data-assumed="<ids>"` region + `data-assumed-badge` "Sample content — replace before launch"); invented testimonials/logos/stats/ratings/prices/contact details presented as real are banned (reference §4). The build report discloses every assumption.
-5. Hand ui-architect the surface class + content pack + ledger; it rolls with `roll-brief.mjs --surface <class>`. (`core/AGENTS.md` stage registration lands in the wiring phase — this skill + the reference are authoritative until then.)
+5. Hand ui-architect the surface class + content pack + ledger; it rolls with `roll-brief.mjs --surface <class>`.
+6. **Reference mode (v19):** if the user supplied a reference image/screenshot, URL or codebase ("like this, not an exact copy"), flag it in the packet (`Reference: image|url|code — <one line>`) and hand ui-architect the reference path. Detail: `core/references/reference-mode-and-design-extraction.md`. The reference answers look/feel only — Stage 0.5 still owns audience/offer/trust/facts; never scope copied text/images/logo into the packet. If the reference is the user's own site, that's Homepage-Preservation Mode, not reference mode. (`core/AGENTS.md` stage registration lands in the wiring phase — this skill + the reference are authoritative until then.)
 
 ## Steps
 1. List file names (tree/glob). Do NOT read file bodies yet.
@@ -37,6 +38,7 @@ Brief: <audience · primary action · personality — one line; promptScore summ
 Assumed: <count + ids from the facts ledger, or "none — all facts supplied">
 Memory: <taste hits, last-N history tuples to avoid (global history, ~/.ui-harness/memory — project memory/ fallback), lessons that apply — or "memory empty">
 Preservation: <on — homepage frozen, its tokens/glows/watermarks/borders extracted | off>
+Reference: <image|url|code — one line, direction only, anti-copy record required | none>
 Modify (2-4): <path — why, one line each>
 Reuse: <exact ui/* and golden/* components with import paths>
 Tokens: <exact tokens.css variables this task applies>
