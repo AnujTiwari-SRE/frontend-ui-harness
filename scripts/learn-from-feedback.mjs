@@ -6,7 +6,7 @@
 // verifier-failure. No network, no dependencies.
 //
 // Modes:
-//   --record-build --project N --layout L8 --palette P --hue-family F --skeleton queue-table
+//   --record-build --project N --layout L4 --palette P --hue-family F
 //                  --typography T --motion-tier 1 --asset-mode M [--outcome O]
 //   --feedback "text" --type liked|corrected|rejected
 //                  --category layout|color|motion|hover|assets|copy
@@ -123,8 +123,7 @@ if (has('record-build')) {
   const entry = {
     project: opt('project'), date: today(),
     layoutArchetype: opt('layout'), palette: opt('palette'), hueFamily: opt('hue-family'),
-    typographyVoice: opt('typography'), dashboardSkeleton: opt('skeleton') || opt('dashboard-skeleton') || null,
-    motionTier: Number(opt('motion-tier', '1')),
+    typographyVoice: opt('typography'), motionTier: Number(opt('motion-tier', '1')),
     assetMode: opt('asset-mode'), outcome: opt('outcome', 'shipped'),
   };
   if (!entry.project || !entry.layoutArchetype || !entry.palette) { console.error('record-build needs --project, --layout, --palette at minimum'); process.exit(1); }

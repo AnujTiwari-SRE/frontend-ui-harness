@@ -15,14 +15,6 @@
 // byte-identical, never root-only. design-brief.json,
 // sections.json (manifest, for layout), build.lock.json (maintained here).
 // Palette/type draws come from scripts/roll-brief.mjs (called, not edited).
-// v19.1: palette reroll re-derives ALL derived colour tokens (primary
-// subtle/border, accent-brand, glow, gradient-surface, status tint pairs,
-// scrollbar thumbs, shadows) as color-mix formulas from the new primary/
-// background — literal values from the old palette (the stale-citron bug)
-// cannot survive. Polarity is preserved from design-brief.json unless the
-// brief has none; the brief's surface is passed to roll-brief so the
-// v19.1 taste guard applies to rerolls too. Regression:
-// scripts/reroll-regression.test.mjs.
 
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
@@ -85,12 +77,7 @@ function parseTokens(css) {
   };
   return { light: grab(/:root\s*\{([^{}]*)\}/g), dark: grab(/(?:\.dark|\[data-theme="dark"\])[^{]*\{([^{}]*)\}/g) };
 }
-const DERIVED_COLOUR_VARS = ['--primary-subtle', '--primary-border', '--accent-brand', '--glow', '--gradient-surface',
-  '--success-subtle', '--success-border', '--warning-subtle', '--warning-border',
-  '--destructive-subtle', '--destructive-border', '--info-subtle', '--info-border',
-  '--scrollbar-thumb', '--scrollbar-thumb-hover', '--scrollbar-thumb-active',
-  '--shadow-xs', '--shadow-sm', '--shadow-md', '--shadow-lg', '--shadow-xl'];
-const COLOUR_VARS = ['--brand', '--brand-accent', '--background', '--surface', '--card', '--card-foreground', '--elevated', '--popover', '--popover-foreground', '--foreground', '--muted', '--muted-foreground', '--primary', '--primary-foreground', '--secondary', '--secondary-foreground', '--accent', '--accent-foreground', '--success', '--success-foreground', '--warning', '--warning-foreground', '--destructive', '--destructive-foreground', '--info', '--info-foreground', '--border', '--border-strong', '--input', '--ring', '--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', ...DERIVED_COLOUR_VARS];
+const COLOUR_VARS = ['--brand', '--brand-accent', '--background', '--surface', '--card', '--card-foreground', '--elevated', '--popover', '--popover-foreground', '--foreground', '--muted', '--muted-foreground', '--primary', '--primary-foreground', '--secondary', '--secondary-foreground', '--accent', '--accent-foreground', '--success', '--success-foreground', '--warning', '--warning-foreground', '--destructive', '--destructive-foreground', '--info', '--info-foreground', '--border', '--border-strong', '--input', '--ring', '--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5'];
 const AXIS_VARS = {
   palette: COLOUR_VARS,
   type: ['--font-sans', '--font-display', '--font-serif', '--font-mono'],
@@ -159,11 +146,9 @@ const VOICE_FONTS = {
   'Industrial Technical': ['"IBM Plex Sans"', '"Archivo"'],
   'Geist Precision': ['"Geist"', '"Inter"'],
 };
-function rollBrief(seed, surface) {
+function rollBrief(seed) {
   const here = dirname(fileURLToPath(import.meta.url));
-  const argv = [join(here, 'roll-brief.mjs'), '--seed', String(seed)];
-  if (surface) argv.push('--surface', surface); // v19.1: taste guard + surface pools apply to rerolls
-  const out = execFileSync(process.execPath, argv, { encoding: 'utf8' });
+  const out = execFileSync(process.execPath, [join(here, 'roll-brief.mjs'), '--seed', String(seed)], { encoding: 'utf8' });
   return JSON.parse(out);
 }
 function replaceVars(css, updates /* {light:{},dark:{}} */) {
@@ -242,33 +227,11 @@ function paletteVars(hue) {
       '--info': info, '--info-foreground': infoFg,
       '--border': N[5], '--border-strong': N[7], '--input': N[6], '--ring': prim,
     };
-    // v19.1 derived tokens: color-mix formulas (self-updating, no stale
-    // literals) matching core/tokens.css percentages per mode.
-    const dark = m === 'dark';
-    const mix = (v, pct, base) => `color-mix(in oklch, var(${v}) ${pct}%, ${base})`;
-    vars['--primary-subtle'] = mix('--primary', dark ? 14 : 10, 'var(--background)');
-    vars['--primary-border'] = mix('--primary', dark ? 40 : 35, 'var(--background)');
-    vars['--accent-brand'] = { l: seed.l, c: 0.12, h: accentHue };
-    vars['--glow'] = mix('--primary', 28, 'transparent');
-    vars['--gradient-surface'] = dark ? 'linear-gradient(180deg, var(--elevated), var(--card))' : 'linear-gradient(180deg, var(--card), var(--surface))';
-    for (const st of ['success', 'warning', 'destructive', 'info']) {
-      vars[`--${st}-subtle`] = mix(`--${st}`, dark ? 12 : 10, 'var(--background)');
-      vars[`--${st}-border`] = mix(`--${st}`, dark ? 40 : 35, 'var(--background)');
-    }
-    vars['--scrollbar-thumb'] = mix('--foreground', dark ? 28 : 22, 'transparent');
-    vars['--scrollbar-thumb-hover'] = mix('--foreground', dark ? 45 : 38, 'transparent');
-    vars['--scrollbar-thumb-active'] = mix('--primary', dark ? 60 : 55, 'transparent');
-    const sh = (pct) => mix('--foreground', pct, 'transparent');
-    vars['--shadow-xs'] = `0 1px 2px ${sh(6)}`;
-    vars['--shadow-sm'] = `0 1px 2px ${sh(6)},0 2px 6px -2px ${sh(8)}`;
-    vars['--shadow-md'] = `0 2px 4px ${sh(6)},0 8px 16px -4px ${sh(10)}`;
-    vars['--shadow-lg'] = `0 4px 8px ${sh(6)},0 16px 32px -8px ${sh(14)}`;
-    vars['--shadow-xl'] = `0 8px 16px ${sh(8)},0 24px 48px -12px ${sh(18)}`;
     [hue, accentHue, hue + 90, hue + 180, accentHue + 120].forEach((h, i) => {
       h = ((h % 360) + 360) % 360; if (h >= 255 && h <= 295) h = (h + 55) % 360;
       vars[`--chart-${i + 1}`] = gamutMapOklch({ l: m === 'dark' ? 0.72 : 0.58, c: 0.15, h });
     });
-    return Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === 'string' ? v : formatOklch(v)]));
+    return Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, formatOklch(v)]));
   };
   return { light: mode('light'), dark: mode('dark') };
 }
@@ -321,16 +284,13 @@ if (AXIS === 'layout') {
   if (!tokensPath) { console.error(`No tokens.css found under ${PROJECT} (looked in src/, app/, ./).`); process.exit(2); }
   for (const p of tokensPaths) changedFilesExpected.add(relative(PROJECT, p));
   if (AXIS === 'palette') {
-    const rolled = rollBrief(seed, brief.surface);
+    const rolled = rollBrief(seed);
     const hue = rolled.hue ?? rolled.seedHue ?? 215;
     newCss = replaceVars(beforeCss, paletteVars(hue));
-    // v19.1: polarity preserved unless the brief has none (a palette reroll
-    // must not flip light/dark unasked — the Loopdesk polarity-flip bug).
-    const polarity = brief.polarity || rolled.polarity;
-    briefPatch = { palette: rolled.palette, hue, hueFamily: rolled.hueFamily, polarity };
-    summary = `palette -> ${rolled.palette} (hue ${hue}, ${rolled.hueFamily}, polarity ${polarity}${brief.polarity && brief.polarity !== rolled.polarity ? ' preserved' : ''}, seed ${seed}) via roll-brief.mjs`;
+    briefPatch = { palette: rolled.palette, hue, hueFamily: rolled.hueFamily, polarity: rolled.polarity };
+    summary = `palette -> ${rolled.palette} (hue ${hue}, ${rolled.hueFamily}, seed ${seed}) via roll-brief.mjs`;
   } else if (AXIS === 'type') {
-    const rolled = rollBrief(seed, brief.surface);
+    const rolled = rollBrief(seed);
     const voice = rolled.typographyVoice;
     const [display, sans] = VOICE_FONTS[voice] || VOICE_FONTS['Swiss Precision'];
     const stack = (f) => `${f}, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;

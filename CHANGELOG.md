@@ -4,52 +4,6 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
-## [19.1.0] — 2026-12-14
-### Fixed
-- Taste guard: workspace/dashboard rolls ban ink-citron +
-  olive-travertine and bespoke hues 90–130 (`--allow-chartreuse`
-  lifts; written override wins; other surfaces keep full choice).
-- L8 skeleton axis: rolls draw `dashboardSkeleton` (queue-table /
-  timeline-rooms / kanban-board / calendar-strip / split-inspector),
-  anti-repeated in the diversity window (capped at 4 most recent);
-  recorded in design-brief.json + history; Stage 1 gate
-  `roll-brief.mjs --check-brief` fails on tuple/skeleton repeat,
-  missing skeleton, or taste-ban violation before building.
-- Reroll completeness: palette reroll re-derives all derived colour
-  tokens (primary subtle/border, accent-brand, glow,
-  gradient-surface, status tint pairs, scrollbar thumbs, shadows)
-  as color-mix formulas — no stale literal palette tokens survive;
-  polarity preserved from the brief; brief surface passed to
-  roll-brief so the taste guard applies. Regression:
-  `scripts/reroll-regression.test.mjs` (citron fixture, zero
-  hue-105 literals after reroll), wired into all three CIs.
-
-## [19.0.0] — 2026-12-14
-### Added
-- Reference Mode: user reference image/URL/code -> direction-only
-  `reference-brief.json` (validated by `scripts/reference-brief.mjs`),
-  anti-copy guardrails, `scripts/extract-design-md.mjs` (adapted from
-  google-labs-code/stitch-skills, Apache-2.0, standalone),
-  `core/references/reference-mode-and-design-extraction.md`, skill
-  wiring in ui-hydrate/ui-architect/ui-verify.
-- Vengeance UI complete catalog re-tokenised (MIT): 89 files in
-  `core/components-library/vengeance/` (81 catalog + 8 non-catalog).
-- Skiper UI clean-room suite: 69 files covering 91 enumerated items
-  (16 unenumerated recorded omitted) in `core/components-library/skiper/`.
-- 21st.dev featured-snapshot clean-room suite: 62 components + index
-  in `core/components-library/twentyfirst/`; per-author long tail
-  explicitly out of scope.
-- Sections/footers: 18 components in `core/components-library/sections/`
-  + `core/references/footer-and-section-archetypes.md`.
-- Merges: ai-design-skills Part A + enhance-prompt into Stage 0.5;
-  a11y-remediation playbook (ChromeDevTools a11y-debugging adapted);
-  ui-ux-pro-max distilled industry/typography/wordmark reference
-  (dataset not vendored); 60fps principles + motionin spec-template
-  idea + 10 motion recipes in the motion reference.
-- `THIRD-PARTY-NOTICES.md` provenance/licence map. References 15 -> 19
-  (CI assertion bumped in all three CIs). Library 132 -> 371 files,
-  synced into the React starter; scaffolders ship the two new scripts.
-
 ## [18.0.0] — 2026-12-10
 ### Added
 - Stage 0.5 prompt repair (ui-hydrate/ui-architect): score the

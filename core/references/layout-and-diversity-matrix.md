@@ -89,27 +89,6 @@ This is the ONLY archetype for authenticated workspaces.
 ```
 Cadence: header → toolbar → table/list + inspector → status bar.
 
-**v19.1 — L8 skeleton axis.** Archetype alone left every dashboard on the
-same sidebar + hero strip + 4 metric cards + chart + table skeleton
-("looking same just different colour", 2026-12-14). L8 rolls therefore
-also draw a `dashboardSkeleton`, anti-repeated inside the diversity
-window (exclusion capped at the 4 most recent — 5 skeletons, window can
-grow to 7): **queue-table** (work queue: filter rail + dense table +
-row inspector), **timeline-rooms** (time-ordered rooms/feed columns),
-**kanban-board** (status columns, drag affordances), **calendar-strip**
-(week strip + day agenda + side detail), **split-inspector** (list left,
-persistent inspector right, no hero strip). Build the rolled skeleton's
-structure; metric cards/chart/table may appear only where that skeleton
-calls for them. Stage 1 gate: `roll-brief.mjs --check-brief
-design-brief.json` must pass before building.
-
-**v19.1 — workspace taste guard.** Workspace/dashboard rolls ban
-ink-citron + olive-travertine and bespoke hues 90–130 (muddy chartreuse:
-passes contrast gates, reads as slop on app surfaces). Warm craft
-surfaces (landing/commerce/local-business) keep them. Lift with
-`--allow-chartreuse` or a written-reason override; explicit user
-instruction still wins.
-
 ## 2. The 20 curated OKLCH palettes
 
 Discipline: 1 primary + 2–3 undertone-matched neutrals + 1–2 accents

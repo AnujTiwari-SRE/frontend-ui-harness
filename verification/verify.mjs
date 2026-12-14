@@ -143,7 +143,7 @@ for (const route of routes) {
         const parse = (s) => { if (!s || s === 'transparent') return null; cx.fillStyle = s; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]] }
         const body = getComputedStyle(document.body)
         const out = { fg: parse(body.color), bg: parse(body.backgroundColor), btnFg: null, btnBg: null }
-        const btn = [...document.querySelectorAll('button, a')].find(b => b.offsetParent && /(^|\s)bg-primary(\s|$)/.test(String(b.className)))
+        const btn = [...document.querySelectorAll('button')].find(b => b.offsetParent && /primary/i.test(b.className)) || document.querySelector('button')
         if (btn) { const cs = getComputedStyle(btn); out.btnFg = parse(cs.color); out.btnBg = parse(cs.backgroundColor) }
         return out
       })
@@ -336,7 +336,6 @@ for (const route of routes) {
             project: (brief && brief.project) || basename(process.cwd()), date: new Date().toISOString().slice(0, 10),
             layoutArchetype: (brief && brief.layoutArchetype) || null, palette: (brief && brief.palette) || null,
             hueFamily: (brief && brief.hueFamily) || myBucket, typographyVoice: (brief && brief.typographyVoice) || null,
-            dashboardSkeleton: (brief && (brief.dashboardSkeleton || brief.skeleton)) || null,
             motionTier: brief && brief.motionTier !== undefined ? brief.motionTier : null,
             source: 'verify-measured', route,
             primaryHue: ident.primaryHue, primaryHueBucket: myBucket, hues: ident.hues, layoutSignature: ident.layoutSignature,
