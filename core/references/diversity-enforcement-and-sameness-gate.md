@@ -124,3 +124,22 @@ change, per the self-improvement protocol's no-silent-promotion rule.
 - Never redesigns a preserved homepage.
 - Never overrides an explicit user request — an override with a written
   reason outranks the roll, and a user-named repeat outranks the law.
+
+## v19.1 — taste guard, skeleton axis, brief-stage gate
+
+Real-build evidence (2026-12-14): three dashboards, one skeleton,
+ink-citron rolled on a workspace. Fixes, all mechanical:
+
+- **Taste guard:** workspace/dashboard pools ban ink-citron +
+  olive-travertine; bespoke workspace hues exclude 90–130
+  (`--allow-chartreuse` lifts, written override wins, other surfaces
+  unaffected). Gates check correctness; this checks taste.
+- **Skeleton axis:** L8 rolls draw `dashboardSkeleton` (queue-table /
+  timeline-rooms / kanban-board / calendar-strip / split-inspector),
+  anti-repeated in the diversity window (exclusion capped at the 4
+  most recent skeletons). Recorded in `design-brief.json`, global
+  history (`--record-build --skeleton`, verify auto-record).
+- **Brief-stage gate:** `roll-brief.mjs --check-brief
+  design-brief.json` at Stage 1 — exit 1 on tuple/skeleton repeat,
+  missing L8 skeleton, or taste-ban violation. Sameness no longer
+  depends on verify running.

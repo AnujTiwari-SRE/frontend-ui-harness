@@ -23,6 +23,18 @@
 // exactly. --override still bypasses the pools (written reason required);
 // --preserve still bypasses everything (Homepage-Preservation Mode).
 //
+// v19.1 — taste guard + L8 skeleton axis: workspace/dashboard rolls ban
+// ink-citron + olive-travertine and bespoke hues 90-130 (muddy chartreuse
+// passed every contrast gate but reads as slop on app surfaces; warm craft
+// surfaces keep them). --allow-chartreuse lifts the guard (same pattern as
+// --allow-purple); --override with a written reason still wins. L8 rolls
+// also draw a dashboardSkeleton (queue-table / timeline-rooms /
+// kanban-board / calendar-strip / split-inspector), anti-repeated inside
+// the diversity window — archetype alone left every dashboard on the same
+// sidebar+cards+chart+table skeleton. --check-brief <design-brief.json>
+// is the Stage 1 brief-stage gate: exit 1 if the brief repeats a recent
+// tuple or L8 skeleton, before anything is built.
+//
 // v18 — bespoke primary contrast: the old fixed dark primary
 // oklch(0.7 0.13 H) fails 4.5:1 against the white --primary-foreground for
 // most hues. Bespoke rolls (and --override --hue) now emit a `primary`
@@ -59,13 +71,18 @@ const has = (name) => args.includes('--' + name);
 // developer/technical-SaaS register, not a default. Rationale per pool:
 // core/references/prompt-repair-and-content-packs.md section 5.
 const GEIST_PALETTES = ['geist-void', 'geist-porcelain'];
+// v19.1 taste guard (workspace/dashboard only; --allow-chartreuse lifts it).
+const CHARTREUSE_PALETTES = ['ink-citron', 'olive-travertine'];
+const CHARTREUSE_BAND = [90, 130];
+const allowChartreuse = has('allow-chartreuse');
+
 const SURFACES = {
   // Authenticated app surfaces: L8 is the ONLY workspace archetype (matrix
   // section 1); Tier-0-compatible voices only (no serif/editorial/
   // expressive, no Geist unless the product is devtools — then use
   // --surface devtools).
-  workspace: { archetypes: ['L8'], voices: ['Swiss Precision', 'Industrial Technical', 'Approachable Consumer'], curatedPolarity: null, bespokeDarkChance: 0.5, banPalettes: GEIST_PALETTES },
-  dashboard: { archetypes: ['L8'], voices: ['Swiss Precision', 'Industrial Technical', 'Approachable Consumer'], curatedPolarity: null, bespokeDarkChance: 0.5, banPalettes: GEIST_PALETTES },
+  workspace: { archetypes: ['L8'], voices: ['Swiss Precision', 'Industrial Technical', 'Approachable Consumer'], curatedPolarity: null, bespokeDarkChance: 0.5, banPalettes: [...GEIST_PALETTES, ...CHARTREUSE_PALETTES] },
+  dashboard: { archetypes: ['L8'], voices: ['Swiss Precision', 'Industrial Technical', 'Approachable Consumer'], curatedPolarity: null, bespokeDarkChance: 0.5, banPalettes: [...GEIST_PALETTES, ...CHARTREUSE_PALETTES] },
   // Marketing landing: the L1/L2/L5 family (masthead+stage, monumental,
   // bento showcase). Every voice except Geist; both polarities.
   landing: { archetypes: ['L1', 'L2', 'L5'], voices: ['Swiss Precision', 'Warm Craft Serif', 'Editorial Magazine', 'Expressive Modern', 'Approachable Consumer', 'Industrial Technical'], curatedPolarity: null, bespokeDarkChance: 0.5, banPalettes: GEIST_PALETTES },
@@ -102,6 +119,7 @@ if (surfaceRaw !== undefined) {
   }
 }
 const POOL = surface ? SURFACES[surface] : null;
+const tasteBanned = (surface === 'workspace' || surface === 'dashboard') && !allowChartreuse;
 
 if (has('preserve')) {
   console.log(JSON.stringify({ source: 'preservation', preservationMode: true, note: 'Homepage-Preservation Mode: the roll is bypassed — the frozen homepage dictates the tuple and tokens.' }, null, 2));
@@ -128,6 +146,12 @@ const hist = readJson('generation-history.json', { builds: [] });
 const recent = (hist.builds || []).slice(-WINDOW);
 const key = (t) => [t.layoutArchetype, t.hueFamily, t.typographyVoice].join('|');
 const excluded = new Set(recent.map((b) => key(b)));
+// v19.1 L8 skeleton axis: anti-repeated inside the same diversity window.
+const SKELETONS = ['queue-table', 'timeline-rooms', 'kanban-board', 'calendar-strip', 'split-inspector'];
+// Exclusion capped at the 4 most recent skeletons: with 5 skeletons and a
+// diversity window that can grow to 7, excluding the whole window could
+// leave no legal draw. Anti-repeat therefore covers min(window, 4).
+const recentSkeletons = new Set((hist.builds || []).map((b) => b.dashboardSkeleton || b.skeleton).filter(Boolean).slice(-Math.min(WINDOW, SKELETONS.length - 1)));
 
 // ---------- the pools ----------
 // name, primary hue (OKLCH degrees; null = neutral/monochrome primary), polarity
@@ -155,7 +179,7 @@ const allowPurple = has('allow-purple');
 const EFF_ARCHETYPES = POOL ? POOL.archetypes : ARCHETYPES;
 const EFF_VOICES = POOL ? POOL.voices : VOICES;
 const EFF_CURATED = POOL
-  ? CURATED.filter(([name, , polarity]) => !POOL.banPalettes.includes(name) && (!POOL.curatedPolarity || polarity === POOL.curatedPolarity))
+  ? CURATED.filter(([name, , polarity]) => (!POOL.banPalettes.includes(name) || (allowChartreuse && CHARTREUSE_PALETTES.includes(name))) && (!POOL.curatedPolarity || polarity === POOL.curatedPolarity))
   : CURATED;
 const BESPOKE_DARK_CHANCE = POOL ? POOL.bespokeDarkChance : 0.5;
 
@@ -217,22 +241,57 @@ function drawPalette() {
   // bespoke half: any hue through the seed-hue derivation
   let hue = Math.floor(rnd() * 360);
   if (!allowPurple && hue >= PURPLE[0] && hue <= PURPLE[1]) hue = (hue + 60) % 360; // shift out of the banned band deterministically
+  if (tasteBanned && hue >= CHARTREUSE_BAND[0] && hue <= CHARTREUSE_BAND[1]) hue = (hue + 60) % 360; // v19.1: muddy chartreuse -> green/emerald band
   return { palette: 'bespoke-' + hue, hue, hueFamily: bucketOf(hue), polarity: rnd() < 1 - BESPOKE_DARK_CHANCE ? 'light' : 'dark', bespoke: true };
 }
-function drawTuple() {
-  const p = drawPalette();
-  return { layoutArchetype: pick(EFF_ARCHETYPES), palette: p.palette, hue: p.hue, hueFamily: p.hueFamily, polarity: p.polarity, bespoke: p.bespoke, typographyVoice: pick(EFF_VOICES) };
+function drawSkeleton(blockedSkeletons) {
+  const free = SKELETONS.filter((sk) => !blockedSkeletons.has(sk));
+  return pick(free.length ? free : SKELETONS);
 }
-function rollOne(extraExcluded) {
+function drawTuple(blockedSkeletons) {
+  const p = drawPalette();
+  const layoutArchetype = pick(EFF_ARCHETYPES);
+  return { layoutArchetype, ...(layoutArchetype === 'L8' ? { dashboardSkeleton: drawSkeleton(blockedSkeletons || recentSkeletons) } : {}), palette: p.palette, hue: p.hue, hueFamily: p.hueFamily, polarity: p.polarity, bespoke: p.bespoke, typographyVoice: pick(EFF_VOICES) };
+}
+function rollOne(extraExcluded, extraSkeletons) {
   const blocked = new Set([...excluded, ...(extraExcluded || [])]);
-  for (let i = 0; i < 500; i++) { const t = drawTuple(); if (!blocked.has(key(t))) return t; }
+  const blockedSkeletons = new Set([...recentSkeletons, ...(extraSkeletons || [])]);
+  for (let i = 0; i < 500; i++) { const t = drawTuple(blockedSkeletons); if (!blocked.has(key(t))) return t; }
   // Deterministic fallback: scan archetype x curated x voice (within the
   // effective surface pool) for any free tuple.
   for (const a of EFF_ARCHETYPES) for (const [name, hue, polarity] of EFF_CURATED) for (const v of EFF_VOICES) {
-    const t = { layoutArchetype: a, palette: name, hue, hueFamily: bucketOf(hue), polarity, bespoke: false, typographyVoice: v };
+    const t = { layoutArchetype: a, ...(a === 'L8' ? { dashboardSkeleton: drawSkeleton(blockedSkeletons) } : {}), palette: name, hue, hueFamily: bucketOf(hue), polarity, bespoke: false, typographyVoice: v };
     if (!blocked.has(key(t))) return t;
   }
   throw new Error('roll-brief: no tuple available outside the exclusion window');
+}
+
+// ---------- Stage 1 brief-stage check (v19.1) ----------
+// node scripts/roll-brief.mjs --check-brief design-brief.json [--memory-dir <path>]
+// Exit 1 when the brief repeats a recent tuple or L8 skeleton inside the
+// diversity window — sameness caught BEFORE building, not only in verify.
+if (has('check-brief')) {
+  const path = opt('check-brief');
+  let brief;
+  try { brief = JSON.parse(readFileSync(path, 'utf8')); } catch { console.error('roll-brief --check-brief: cannot read/parse ' + path); process.exit(2); }
+  const problems = [];
+  if (brief.layoutArchetype && brief.hueFamily && brief.typographyVoice && excluded.has(key(brief)))
+    problems.push('tuple ' + key(brief) + ' repeats a build inside the diversity window (' + WINDOW + ')');
+  const sk = brief.dashboardSkeleton || brief.skeleton;
+  if (brief.layoutArchetype === 'L8' && !sk)
+    problems.push('L8 brief has no dashboardSkeleton — roll one (queue-table / timeline-rooms / kanban-board / calendar-strip / split-inspector), do not default to sidebar+cards+chart+table');
+  if (sk && recentSkeletons.has(sk) && brief.source !== 'override' && !brief.preservationMode)
+    problems.push('dashboardSkeleton "' + sk + '" repeats a build inside the diversity window (' + WINDOW + ') — re-roll the skeleton axis');
+  const briefSurface = surface || brief.surface;
+  const briefTasteBanned = (briefSurface === 'workspace' || briefSurface === 'dashboard') && !allowChartreuse;
+  if (briefTasteBanned && brief.source !== 'override' && !brief.preservationMode) {
+    if (CHARTREUSE_PALETTES.includes(brief.palette)) problems.push('palette "' + brief.palette + '" is taste-banned on ' + briefSurface + ' (v19.1; --allow-chartreuse or written override to keep)');
+    const h = brief.hue ?? brief.seedHue;
+    if (typeof h === 'number' && h >= CHARTREUSE_BAND[0] && h <= CHARTREUSE_BAND[1]) problems.push('hue ' + h + ' is in the muddy chartreuse band 90-130, taste-banned on ' + briefSurface + ' (v19.1)');
+  }
+  if (problems.length) { console.error('BRIEF CHECK FAILED (Stage 1 diversity gate):\n  - ' + problems.join('\n  - ')); process.exit(1); }
+  console.log('brief check PASS: no tuple/skeleton repeat inside diversity window (' + WINDOW + ')' + (sk ? ', skeleton=' + sk : ''));
+  process.exit(0);
 }
 
 // ---------- override path (recorded, reason required) ----------
@@ -247,6 +306,7 @@ if (has('override')) {
     ...(surface ? { surface } : {}),
     layoutArchetype: opt('layout', 'L1'), palette: opt('palette', 'bespoke'),
     hueFamily: opt('hue-family', bucketOf(hue)), typographyVoice: opt('voice', VOICES[0]),
+    ...(opt('skeleton') ? { dashboardSkeleton: opt('skeleton') } : {}),
     source: 'override', overrideReason: reason,
   };
   if (hue !== null) { out.hue = hue; out.primary = bespokePrimary(hue); }
@@ -257,13 +317,15 @@ if (has('override')) {
 // ---------- the roll ----------
 const variants = Math.max(1, Number(opt('variants', '1')) || 1);
 const taken = [];
+const takenSkeletons = [];
 const out = [];
 for (let i = 0; i < variants; i++) {
-  const t = rollOne(taken);
+  const t = rollOne(taken, takenSkeletons);
   taken.push(key(t));
+  if (t.dashboardSkeleton) takenSkeletons.push(t.dashboardSkeleton);
   out.push({
     ...(surface ? { surface } : {}),
-    layoutArchetype: t.layoutArchetype, palette: t.palette,
+    layoutArchetype: t.layoutArchetype, ...(t.dashboardSkeleton ? { dashboardSkeleton: t.dashboardSkeleton } : {}), palette: t.palette,
     ...(t.hue !== null && t.hue !== undefined ? { hue: t.hue } : {}),
     ...(t.bespoke ? { seedHue: t.hue, bespoke: true, primary: bespokePrimary(t.hue) } : {}),
     hueFamily: t.hueFamily, polarity: t.polarity, typographyVoice: t.typographyVoice,

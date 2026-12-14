@@ -81,6 +81,15 @@
    ~50% curated / ~50% bespoke seed-hue, primary contrast-solved
    >=4.55:1, use primary.light/dark verbatim), never hand-picked;
    excludes the last diversityWindow (default 3) global tuples.
+   v19.1: workspace/dashboard rolls taste-ban ink-citron/
+   olive-travertine + bespoke hues 90-130 (--allow-chartreuse
+   lifts); L8 rolls also draw dashboardSkeleton (queue-table /
+   timeline-rooms / kanban-board / calendar-strip /
+   split-inspector), anti-repeated in the window. Stage 1 gate:
+   scripts/roll-brief.mjs --check-brief design-brief.json must
+   pass before building (tuple/skeleton repeat, missing skeleton,
+   taste-ban). Record dashboardSkeleton in design-brief.json and
+   history (--record-build --skeleton <id>; verify auto-records).
    Override only with a written reason in design-brief.json
    (source: "override"); Preservation Mode bypasses the roll;
    Reference Mode replaces the draw with the reference-brief

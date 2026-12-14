@@ -336,6 +336,7 @@ for (const route of routes) {
             project: (brief && brief.project) || basename(process.cwd()), date: new Date().toISOString().slice(0, 10),
             layoutArchetype: (brief && brief.layoutArchetype) || null, palette: (brief && brief.palette) || null,
             hueFamily: (brief && brief.hueFamily) || myBucket, typographyVoice: (brief && brief.typographyVoice) || null,
+            dashboardSkeleton: (brief && (brief.dashboardSkeleton || brief.skeleton)) || null,
             motionTier: brief && brief.motionTier !== undefined ? brief.motionTier : null,
             source: 'verify-measured', route,
             primaryHue: ident.primaryHue, primaryHueBucket: myBucket, hues: ident.hues, layoutSignature: ident.layoutSignature,

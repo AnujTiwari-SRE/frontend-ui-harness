@@ -4,6 +4,26 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [19.1.0] — 2026-12-14
+### Fixed
+- Taste guard: workspace/dashboard rolls ban ink-citron +
+  olive-travertine and bespoke hues 90–130 (`--allow-chartreuse`
+  lifts; written override wins; other surfaces keep full choice).
+- L8 skeleton axis: rolls draw `dashboardSkeleton` (queue-table /
+  timeline-rooms / kanban-board / calendar-strip / split-inspector),
+  anti-repeated in the diversity window (capped at 4 most recent);
+  recorded in design-brief.json + history; Stage 1 gate
+  `roll-brief.mjs --check-brief` fails on tuple/skeleton repeat,
+  missing skeleton, or taste-ban violation before building.
+- Reroll completeness: palette reroll re-derives all derived colour
+  tokens (primary subtle/border, accent-brand, glow,
+  gradient-surface, status tint pairs, scrollbar thumbs, shadows)
+  as color-mix formulas — no stale literal palette tokens survive;
+  polarity preserved from the brief; brief surface passed to
+  roll-brief so the taste guard applies. Regression:
+  `scripts/reroll-regression.test.mjs` (citron fixture, zero
+  hue-105 literals after reroll), wired into all three CIs.
+
 ## [19.0.0] — 2026-12-14
 ### Added
 - Reference Mode: user reference image/URL/code -> direction-only

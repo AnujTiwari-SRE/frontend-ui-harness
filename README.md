@@ -76,6 +76,12 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
+## v19.1 patch — taste guard, skeleton axis, reroll completeness
+From real builds (2026-12-14): three dashboards, one skeleton, ink-citron on a workspace, stale tokens after reroll.
+- **Taste guard:** workspace/dashboard rolls ban ink-citron/olive-travertine + bespoke hues 90–130 (`--allow-chartreuse` lifts; other surfaces keep full choice).
+- **L8 skeleton axis:** dashboard rolls draw `dashboardSkeleton` (queue-table / timeline-rooms / kanban-board / calendar-strip / split-inspector), anti-repeated in the diversity window; Stage 1 gate `roll-brief.mjs --check-brief design-brief.json` before building.
+- **Reroll completeness:** palette reroll re-derives every derived colour token as color-mix (no stale literals), preserves polarity, applies the taste guard. Regression test in CI: `scripts/reroll-regression.test.mjs`.
+
 ## v19 additions — reference mode + every component, one base harness
 The full-coverage release: every component from the sources that matter, each by its legal route, plus reference-driven building. References 15 -> 19; CI asserts 19.
 

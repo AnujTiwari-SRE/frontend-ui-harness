@@ -27,3 +27,5 @@ jobs:
         run: test "$(ls core/references/*.md | wc -l)" -eq 19
       - name: Palette contrast gate (v18, dependency-free)
         run: node scripts/check-palettes.mjs
+      - name: Reroll derived-token regression (v19.1)
+        run: node --test scripts/reroll-regression.test.mjs
