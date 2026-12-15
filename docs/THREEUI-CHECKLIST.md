@@ -1,4 +1,10 @@
-# ThreeUI Community checklist — v20.3.0 (2026-12-15)
+# ThreeUI Community checklist — v20.4.0 (2026-12-15)
+
+v20.4.0: all 100 v20.3 pairs refined in place (catalogue version
+1.1.0) — cursor effects pointer-driven, 20 canvas draw modes,
+visibility pause/single-rAF/DPR caps; 11 omitted scenes made as
+original fictional templates (clean-room, inspiration only).
+KageLandingPage remains omitted upstream (Hinoki proved make-it).
 
 Inventory: MengTo/threeui `src/package-components/` at audit time —
 103 package components (50 parent components, 164 browse results
@@ -110,20 +116,32 @@ off for touch + reduced-motion, never block clicks).
 - CursorSpotlight (hero) — `threeui-CursorSpotlight` React + `vanilla/threeui-cursor-spotlight.html`
 - CursorRippleWake (animation-transition) — `threeui-CursorRippleWake` React + `vanilla/threeui-cursor-ripple-wake.html`
 
-## Omitted (12) with exact reason
+## Made-original (11) — v20.4.0 workstream A
 
-- CompleteShelfLandingPage — asset-bound landing page (remote imagery/fonts)
+Formerly omitted as asset-/scene-bound; now built as original scene
+templates inspired by those pieces only — no copied code, imagery,
+copy or trade dress, and original fictional subjects throughout.
+React is token-only canvas-lite (capped DPR, pause offscreen/hidden,
+touch + reduced-motion static fallback, pointer-events-none canvas);
+vanilla twins use original token-filled SVG silhouettes. Catalogue
+registration is a separate step; ids below are the planned
+`threeui-<kebab>` ids.
+
+- TempleNightScene → MoonlitTempleCourtTemplate (hero) — `threeui-moonlit-temple-court-template` React + `vanilla/threeui-moonlit-temple-court-template.html`; fictional Aoi Lantern Court guesthouse
+- KoiStudies → KoiPondStudiesTemplate (gallery) — `threeui-koi-pond-studies-template` React + `vanilla/threeui-koi-pond-studies-template.html`; fictional Stillwater Koi Atelier
+- JapaneseTowerLandscape → PagodaRidgeOutlookTemplate (hero) — `threeui-pagoda-ridge-outlook-template` React + `vanilla/threeui-pagoda-ridge-outlook-template.html`; fictional Hikari Ridge Watchtower
+- LandscapeScene → LayeredValleySceneTemplate (animation-transition) — `threeui-layered-valley-scene-template` React + `vanilla/threeui-layered-valley-scene-template.html`; fictional Ambermere Valley
+- BookshelfScene → ReadingRoomShelfTemplate (gallery) — `threeui-reading-room-shelf-template` React + `vanilla/threeui-reading-room-shelf-template.html`; fictional Marigold Reading Room
+- BestsellersBookShowcase → StaffPicksBookShowcaseTemplate (product) — `threeui-staff-picks-book-showcase-template` React + `vanilla/threeui-staff-picks-book-showcase-template.html`; fictional Foxglove Books, invented titles
+- Sketchbook → FieldSketchbookTemplate (gallery) — `threeui-field-sketchbook-template` React + `vanilla/threeui-field-sketchbook-template.html`; fictional coastal field sketchbook
+- EngravedCertificate → EngravedAwardCertificateTemplate (features) — `threeui-engraved-award-certificate-template` React + `vanilla/threeui-engraved-award-certificate-template.html`; fictional Halloway Craft Guild
+- CompleteShelfLandingPage → WholeShelfLibraryLandingTemplate (hero) — `threeui-whole-shelf-library-landing-template` React + `vanilla/threeui-whole-shelf-library-landing-template.html`; fictional Shelfmark app, heavy scene canvas-lite
+- MengToSketchbookLandingPage → PocketSketchJournalLandingTemplate (hero) — `threeui-pocket-sketch-journal-landing-template` React + `vanilla/threeui-pocket-sketch-journal-landing-template.html`; fictional Pocketfolio journal (upstream name not reused)
+- SylvaLivingWorldScene → LivingForestWorldTemplate (hero) — `threeui-living-forest-world-template` React + `vanilla/threeui-living-forest-world-template.html`; fictional Bramblewood Hollow, heavy scene canvas-lite
+
+## Omitted (1) with exact reason
+
 - KageLandingPage — asset-bound landing page (remote imagery)
-- MengToSketchbookLandingPage — asset-bound landing page (remote imagery/fonts)
-- SylvaLivingWorldScene — scene-bound, heavy 3D asset dependency
-- JapaneseTowerLandscape — asset-bound scene (public HTML + imagery)
-- TempleNightScene — scene-bound, heavy 3D asset dependency
-- BookshelfScene — asset-bound scene (book imagery)
-- BestsellersBookShowcase — asset-bound showcase (book imagery)
-- Sketchbook — asset-bound sketchbook imagery
-- EngravedCertificate — asset-bound certificate artwork
-- KoiStudies — asset-bound scene artwork
-- LandscapeScene — scene-bound, heavy 3D asset dependency
 
 Variants: upstream free variants collapse into each pattern's
 props (heading/description/items) rather than separate catalogue

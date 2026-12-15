@@ -144,8 +144,9 @@
    leftover starter indigo; scripts/check-palettes.mjs gates
    every palette). The universal scrollbar layer (tokens.css) and
    the unified library (59 shadcn primitives + the v20 catalogue:
-   421 components / 26 families across shadcn, v0, Bolt,
-   Aceternity, Magic UI, Skiper, 21st, Vengeance, sections,
+   1,309 components / 26 families across shadcn, v0, Bolt,
+   Aceternity, Magic UI, Skiper, 21st, Vengeance, Watermelon,
+   Motion, Scrolltide, ThreeUI, SmoothUI, sections,
    templates, vanilla twins and adapters — machine index
    core/components-library/catalogue.json, pick ids from it,
    never invent one) are part
@@ -225,7 +226,7 @@
   typography / font pairings and palette accent budget
   (v20, character selection rolled back v20.1). Installers copy to references/;
   core/content-packs/ (5) copy to content-packs/.
-- core/components-library/catalogue.json (421/26 families;
+- core/components-library/catalogue.json (1,309/26 families;
   per-component source/licence/route) · core/business-themes.json
   (12) · core/font-pairings.json (21) · core/concepts.json
   (concept/motif seeds) — registries the roll, enhance-brief

@@ -76,14 +76,23 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
-## v20.3 — curated sources + art direction
+## v20.4 — everything licence-clean, ThreeUI refined
 
-Watermelon, Motion core, Scrolltide patterns, ThreeUI Community and
-Smooth UI join the catalogue (MIT adapted, React + vanilla twins);
-Canvas UI and Unlumen contribute distilled generic patterns only
-(licence-restricted, no ports, no quota credit). Catalogue: 701.
-`brief.art_direction` is machine-checked; lint warns on
-default-cluster tells.
+Catalogue: **1,309 components / 26 families**. Full snapshot-dated
+(2026-12-15) Watermelon + SmoothUI inventories taken everything
+licence-clean: Watermelon 849 inventoried (173 built incl. v20.3 five,
+553 variant-of, 123 duplicate-of, 0 omitted — docs/WATERMELON-CHECKLIST.md),
+SmoothUI 268 inventoried (124 built, 52 variant-of, 92 duplicate-of,
+0 omitted — docs/SMOOTHUI-CHECKLIST.md), React + vanilla twins,
+token-only. The 11 remaining ThreeUI scenes are made as original
+templates (fictional subjects, inspiration only, clean-room route);
+Kage remains omitted upstream (Hinoki proved the make-it route).
+All 100 v20.3 ThreeUI pairs refined in place (catalogue version
+1.1.0): cursor effects now really read the pointer, 20 distinct
+canvas draw modes, perf/a11y scaffold — see
+docs/THREEUI-CHECKLIST.md. Canvas UI + Unlumen stay distilled-only
+(licence-restricted, no quota credit); `brief.art_direction` is
+machine-checked.
 
 ## Using frontend-design + ai-design-skill inside the harness
 

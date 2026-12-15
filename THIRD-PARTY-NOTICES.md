@@ -138,7 +138,7 @@ revisited before anything is added.
 
 ## v20.3 curated sources (licence-checked 2026-12-15, primary sources)
 
-- **Watermelon UI — MIT (adapted).** `watermelon/` (5) + vanilla twins,
+- **Watermelon UI — MIT (adapted).** `watermelon/` (174) + vanilla twins,
   pattern re-implementations after WatermelonCorp/watermelon-platform
   (https://github.com/WatermelonCorp/watermelon-platform), MIT, no pro
   tier per official site. Curated subset only, not the full catalog.
@@ -150,11 +150,11 @@ revisited before anything is added.
   `scrolltide/` (5) + twins from the MIT skill patterns/house style
   (scrolltide/ai-studio-skill). Dual licence: library builds/assets
   may not be redistributed as templates/kits/libraries — none included.
-- **ThreeUI Community — MIT (adapted); Pro omitted.** `threeui/` (100) +
+- **ThreeUI Community — MIT (adapted); Pro omitted.** `threeui/` (111: 100 adapted + 11 original inspiration-only templates) +
   twins, original canvas-lite code (no three.js dependency added, no
   remote thumbnails). Community edition MengTo/threeui is MIT; Pro/Beta
   removed upstream and restricted — omitted.
-- **Smooth UI — MIT (adapted).** `smoothui/` (5) + twins after
+- **Smooth UI — MIT (adapted).** `smoothui/` (129) + twins after
   educlopez/smoothui, MIT.
 - **Canvas UI — NOT ported (MIT + Commons Clause).** DavidHDev/canvas-ui
   licence bans selling/sublicensing/redistributing components alone, in

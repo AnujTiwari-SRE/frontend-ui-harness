@@ -44,7 +44,7 @@
   :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
   .grid{display:grid;gap:1rem} @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}}
   .row{display:flex;gap:.5rem;flex-wrap:wrap} .pill{border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:999px;padding:.55rem 1rem;min-height:2.75rem;font:inherit;cursor:pointer}
@@ -54,6 +54,26 @@
   .marquee{overflow:hidden} .marquee-track{display:flex;gap:2rem;width:max-content;animation:mq 24s linear infinite} .marquee:hover .marquee-track{animation-play-state:paused}
   @keyframes mq{to{transform:translateX(-50%)}} @media(prefers-reduced-motion:reduce){.marquee-track{animation:none}}
   input[type="search"]{min-height:2.75rem;width:100%;border:1px solid var(--border);border-radius:var(--radius-control);padding:.6rem .8rem;font:inherit;background:var(--background);color:var(--foreground)}
+
+  /* v20.4 refinement */
+  canvas.stage{pointer-events:none;height:260px}
+  .card{transition:transform .3s var(--ease-out),border-color .3s var(--ease-out)}
+  .card:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+  .btn{position:relative;overflow:hidden;will-change:transform}
+  .btn:active{transform:scale(.98)}
+  .btn-circle,.btn-pill,.btn-dots,.btn-sparkbadge,.btn-toggle{border-radius:999px}
+  .btn-gradient,.btn-gradientpill{background:linear-gradient(90deg,var(--primary),var(--chart-2))}
+  .btn-plasma{background:linear-gradient(90deg,var(--chart-2),var(--primary),var(--chart-3))}
+  .btn-liquid{background:linear-gradient(135deg,var(--chart-1),var(--primary),var(--chart-2))}
+  .btn-glass{background:color-mix(in oklch,var(--card) 70%,transparent);color:var(--foreground);border-color:var(--border);backdrop-filter:blur(10px)}
+  .btn-dotborder{border:2px dotted color-mix(in oklch,var(--primary-foreground) 70%,transparent)}
+  .btn-rectangle{border-radius:0;text-transform:uppercase;letter-spacing:.06em}
+  .btn-lumen{box-shadow:0 0 24px var(--primary-border)}
+  .btn-tactile{box-shadow:0 3px 0 var(--border-strong)}
+  .btn-induction{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--primary-border)}
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .65s var(--ease-out),transform .65s var(--ease-out)}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion: reduce){.reveal{opacity:1;transform:none;transition:none}.card:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -62,6 +82,44 @@
   <p class="lede">ThreeUI Community Topo Field pattern, canvas-lite/token re-implementation with variant prop; cursor/pointer effects pause offscreen, respect reduced-motion and touch. <span class="badge">Sample content</span></p>
   <canvas class="stage" data-stage aria-hidden="true"></canvas>
 </section>
-<script>(function(){var c=document.querySelector('[data-stage]');if(!c)return;var x=c.getContext('2d');var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;var dpr=Math.min(devicePixelRatio||1,1.5);function draw(t){var w=c.clientWidth,h=c.clientHeight;if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr;}x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.fillStyle=getComputedStyle(c).getPropertyValue('--primary');for(var i=0;i<70;i++){x.globalAlpha=.25+(i%4)*.15;x.beginPath();x.arc(((i*137.5+(reduced?0:t/60))%(w+40))-20,(i*89.3)%h,1.6+(i%3),0,7);x.fill();}x.globalAlpha=1;if(!reduced)requestAnimationFrame(draw);}requestAnimationFrame(draw);})();</script>
+<script>(function(){
+var c=document.querySelector('[data-stage]');if(!c)return;var gctx=c.getContext('2d');if(!gctx)return;
+var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var dpr=Math.min(devicePixelRatio||1,1.5);
+var rnd=function(i,s){s=s||0;var v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-Math.floor(v);};
+var cols=[],primary='currentColor',foreground='currentColor';
+function readTokens(){var st=getComputedStyle(c);var get=function(v){return st.getPropertyValue(v).trim();};
+primary=get('--primary')||'currentColor';foreground=get('--foreground')||primary;
+cols=[primary,get('--chart-1')||primary,get('--chart-2')||primary,get('--chart-3')||primary,get('--chart-4')||primary];}
+readTokens();
+var raf=0,running=false,visible=true,last=0,t=0;
+function draw(now){raf=0;var w=c.clientWidth,h=c.clientHeight;if(!w||!h){if(running)raf=requestAnimationFrame(draw);return;}
+var pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}
+if(last)t+=Math.min(.05,(now-last)/1000);last=now;
+gctx.setTransform(dpr,0,0,dpr,0,0);gctx.clearRect(0,0,w,h);
+var ctx=gctx,n=Math.max(24,Math.min(90,Math.round(w*h/9000)));
+
+      var cx = w / 2, cy = h / 2;
+      for (var ring = 1; ring <= 9; ring++) {
+        ctx.strokeStyle = cols[ring % cols.length]; ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.16 + ring * 0.055; ctx.beginPath();
+        for (var s = 0; s <= 72; s++) {
+          var a = (s / 72) * Math.PI * 2;
+          var r = ring * Math.min(w, h) * 0.05
+            * (1 + 0.16 * Math.sin(a * 3 + ring + t * 0.25) + 0.09 * Math.sin(a * 5 - t * 0.4));
+          var x = cx + Math.cos(a) * r * 1.5, y = cy + Math.sin(a) * r;
+          if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath(); ctx.stroke();
+      }
+gctx.globalAlpha=1;if(running&&!reduced)raf=requestAnimationFrame(draw);}
+function start(){if(!running&&visible&&!document.hidden){running=true;last=0;if(!raf)raf=requestAnimationFrame(draw);}}
+function stop(){running=false;cancelAnimationFrame(raf);raf=0;}
+if(reduced){raf=requestAnimationFrame(draw);return;}
+var io=new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible){readTokens();start();}else stop();});
+io.observe(c);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else{readTokens();start();}});
+start();})();</script>
 </body>
 </html>

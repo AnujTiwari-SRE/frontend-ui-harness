@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LayeredValleySceneTemplate — Vanilla</title>
+<!--
+  id: vanilla-threeui-layered-valley-scene-template-html
+  family: animation-transition
+  lineage: threeui — original template inspired by omitted LandscapeScene (inspiration only;
+  no copied code, imagery, copy or trade dress; fictional subject below)
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.4.0;
+  token names mirror core/tokens.css (delete the local :root fallback and
+  import tokens.css in production). Sample copy is marked data-assumed.
+  Scene is an original token-filled SVG silhouette; gentle drift pauses
+  offscreen/hidden and is disabled for touch + prefers-reduced-motion.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  .eyebrow{color:var(--primary);font-weight:600;font-size:.875rem;margin:0 0 .5rem}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:42rem;margin:0 0 1.5rem;text-wrap:pretty}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm);min-width:0}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .scene{border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);overflow:hidden}
+  .scene svg{display:block;width:100%;height:auto;pointer-events:none}
+  .drift{animation:drift 9s ease-in-out infinite alternate}
+  @keyframes drift{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+  .grid{display:grid;gap:1rem;list-style:none;margin:1.5rem 0;padding:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+  .row{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important} .drift{animation:none}}
+  @media (hover:none){.drift{animation:none}}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-threeui-layered-valley-scene-template-html" data-assumed="sample-content" aria-labelledby="vanilla-threeui-layered-valley-scene-template-html-title">
+  <p class="eyebrow">Ambermere Valley · fictional landscape</p>
+  <h1 id="vanilla-threeui-layered-valley-scene-template-html-title">A valley in four quiet layers</h1>
+  <p class="lede">Parallax-free layered hills, a river ribbon and drifting mist bands. A calm scene backdrop that never intercepts clicks. <span class="badge">Sample content — replace before launch</span></p>
+  <div class="scene" role="img" aria-label="The Ambermere Valley, a fictional river valley at first light — decorative scene illustration">
+    <svg data-illustration viewBox="0 0 800 360" aria-hidden="true" focusable="false"><g class="drift" data-drift>
+      <circle cx="400" cy="105" r="38" fill="var(--chart-2)"/>
+      <path d="M0 190 Q200 150 420 185 T800 175 L800 360 L0 360 Z" fill="var(--muted-foreground)" opacity=".5"/>
+      <path d="M0 240 Q240 200 480 238 T800 230 L800 360 L0 360 Z" fill="var(--chart-1)" opacity=".65"/>
+      <path d="M0 292 Q280 258 560 290 T800 284 L800 360 L0 360 Z" fill="var(--chart-3)" opacity=".8"/>
+      <path d="M0 332 Q320 310 800 330 L800 360 L0 360 Z" fill="var(--foreground)"/>
+      <path d="M415 225 C370 270 480 300 400 360" fill="none" stroke="var(--primary)" stroke-width="9" opacity=".8"/>
+      <ellipse cx="400" cy="215" rx="300" ry="12" fill="var(--card)" opacity=".45"/>
+    </g></svg>
+  </div>
+  <ul class="grid">
+      <li class="card"><h2>Far ridge</h2><p class="muted">Blue-hour silhouettes on the horizon.</p></li>
+      <li class="card"><h2>River bend</h2><p class="muted">One bright ribbon through the fields.</p></li>
+      <li class="card"><h2>Mist band</h2><p class="muted">Low cloud that lifts by mid-morning.</p></li>
+  </ul>
+  <div class="row"><a class="btn" href="#">Walk the valley</a></div>
+</section>
+<script>(function(){var g=document.querySelector('[data-drift]');if(!g)return;var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;var touch=matchMedia('(hover: none)').matches;function apply(){g.style.animationPlayState=(reduced||touch||document.hidden)?'paused':'running';}document.addEventListener('visibilitychange',apply);if('IntersectionObserver' in window){new IntersectionObserver(function(e){g.style.animationPlayState=(e[0].isIntersecting&&!reduced&&!touch&&!document.hidden)?'running':'paused';}).observe(g);}apply();})();</script>
+</body>
+</html>

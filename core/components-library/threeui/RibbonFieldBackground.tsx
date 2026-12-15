@@ -3,8 +3,10 @@
 import { useEffect, useRef } from "react";
 import { cn } from "../../../lib/utils";
 export type RibbonFieldBackgroundProps = { heading: string; description?: string; className?: string };
-/** ThreeUI Community Ribbon Field Background pattern, canvas-lite/token re-implementation with variant prop; cursor/pointer effects pause offscreen, respect reduced-motion and touch. Performance budget: DPR capped at 1.5, particle count capped,
- *  animation pauses offscreen, reduced-motion renders one static frame. */
+/** ThreeUI Community Ribbon Field Background pattern, canvas-lite/token re-implementation. Canvas-lite "waves" draw mode (v20.4 refinement): token colours only,
+ *  DPR capped at 1.5, area-scaled particle cap, single-rAF loop that pauses
+ *  offscreen and when the tab is hidden, delta-time clock (no jump on resume),
+ *  reduced-motion renders one static frame, canvas never intercepts clicks. */
 export function RibbonFieldBackground({ heading, description, className }: RibbonFieldBackgroundProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -12,31 +14,58 @@ export function RibbonFieldBackground({ heading, description, className }: Ribbo
     const ctx = canvas.getContext("2d"); if (!ctx) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let raf = 0; let running = true; const t0 = performance.now();
+    const rnd = (i: number, s = 0) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+    let raf = 0, running = false, visible = true, last = 0, t = 0;
+    let cols: string[] = [], primary = "currentColor", foreground = "currentColor";
+    const readTokens = () => {
+      const st = getComputedStyle(canvas);
+      const get = (v: string) => st.getPropertyValue(v).trim();
+      primary = get("--primary") || "currentColor";
+      foreground = get("--foreground") || primary;
+      cols = [primary, get("--chart-1") || primary, get("--chart-2") || primary,
+              get("--chart-3") || primary, get("--chart-4") || primary].filter(Boolean);
+    };
+    readTokens();
     const draw = (now: number) => {
+      raf = 0;
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+      if (!w || !h) { if (running) raf = requestAnimationFrame(draw); return; }
+      const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+      if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+      if (last) t += Math.min(0.05, (now - last) / 1000); // clamped delta: pause-safe
+      last = now;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-      const styles = getComputedStyle(canvas);
-      const primary = styles.getPropertyValue("--primary").trim() || "currentColor";
-      const t = reduced ? 0 : (now - t0) / 1000;
-      ctx.fillStyle = primary;
-      for (let i = 0; i < 90; i++) {
-        const x = ((i * 137.5 + t * 12 * (1 + (i % 5) / 5)) % (w + 40)) - 20;
-        const y = (i * 89.3) % h + Math.sin(t + i) * 6;
-        ctx.globalAlpha = 0.25 + (i % 4) * 0.15;
-        ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3), 0, Math.PI * 2); ctx.fill();
+      const n = Math.max(24, Math.min(90, Math.round((w * h) / 9000))); // area-scaled cap
+
+      for (let band = 0; band < 6; band++) {
+        ctx.strokeStyle = cols[band % cols.length]; ctx.lineWidth = 1.4;
+        ctx.globalAlpha = 0.2 + band * 0.11; ctx.beginPath();
+        for (let x = 0; x <= w; x += 10) {
+          const y = h * (0.22 + band * 0.11)
+            + Math.sin(x * 0.008 + t * (0.7 + band * 0.13) + band * 1.4) * (14 + band * 4)
+            + Math.sin(x * 0.023 - t * 0.5) * 5;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      if (!reduced && running) raf = requestAnimationFrame(draw);
+      if (running && !reduced) raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
-    const io = new IntersectionObserver(([e]) => { running = e.isIntersecting; if (running && !reduced) raf = requestAnimationFrame(draw); });
-    io.observe(canvas);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+    const start = () => { if (!running && visible && !document.hidden) { running = true; last = 0; if (!raf) raf = requestAnimationFrame(draw); } };
+    const stop = () => { running = false; cancelAnimationFrame(raf); raf = 0; };
+    if (reduced) { raf = requestAnimationFrame(draw); }
+    else {
+      const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { readTokens(); start(); } else stop(); });
+      io.observe(canvas);
+      const onVis = () => { if (document.hidden) stop(); else { readTokens(); start(); } };
+      document.addEventListener("visibilitychange", onVis);
+      start();
+      return () => { stop(); io.disconnect(); document.removeEventListener("visibilitychange", onVis); };
+    }
+    return () => cancelAnimationFrame(raf);
   }, []);
-  return (<section className={cn("relative overflow-hidden bg-surface px-4 py-16 sm:px-6 lg:px-8", className)} aria-label={heading}>
-    <canvas ref={ref} aria-hidden className="absolute inset-0 h-full w-full" />
+  return (<section className={cn("relative flex min-h-[22rem] items-center overflow-hidden bg-surface px-4 py-16 sm:px-6 lg:px-8", className)} aria-label={heading}>
+    <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
     <div className="relative mx-auto max-w-3xl text-center">
       <h2 className="text-3xl font-semibold tracking-tight text-balance text-foreground">{heading}</h2>
       {description ? <p className="mt-4 text-pretty text-muted-foreground">{description}</p> : null}

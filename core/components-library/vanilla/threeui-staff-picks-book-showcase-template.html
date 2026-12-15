@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StaffPicksBookShowcaseTemplate — Vanilla</title>
+<!--
+  id: vanilla-threeui-staff-picks-book-showcase-template-html
+  family: product
+  lineage: threeui — original template inspired by omitted BestsellersBookShowcase (inspiration only;
+  no copied code, imagery, copy or trade dress; fictional subject below)
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.4.0;
+  token names mirror core/tokens.css (delete the local :root fallback and
+  import tokens.css in production). Sample copy is marked data-assumed.
+  Scene is an original token-filled SVG silhouette; gentle drift pauses
+  offscreen/hidden and is disabled for touch + prefers-reduced-motion.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  .eyebrow{color:var(--primary);font-weight:600;font-size:.875rem;margin:0 0 .5rem}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:42rem;margin:0 0 1.5rem;text-wrap:pretty}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm);min-width:0}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .scene{border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);overflow:hidden}
+  .scene svg{display:block;width:100%;height:auto;pointer-events:none}
+  .drift{animation:drift 9s ease-in-out infinite alternate}
+  @keyframes drift{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+  .grid{display:grid;gap:1rem;list-style:none;margin:1.5rem 0;padding:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+  .row{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important} .drift{animation:none}}
+  @media (hover:none){.drift{animation:none}}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-threeui-staff-picks-book-showcase-template-html" data-assumed="sample-content" aria-labelledby="vanilla-threeui-staff-picks-book-showcase-template-html-title">
+  <p class="eyebrow">Foxglove Books · fictional bookshop</p>
+  <h1 id="vanilla-threeui-staff-picks-book-showcase-template-html-title">This season&#x27;s staff picks</h1>
+  <p class="lede">Three invented titles on a stepped podium, drawn as flat token-coloured covers. Swap the items prop for real catalogue entries. <span class="badge">Sample content — replace before launch</span></p>
+  <div class="scene" role="img" aria-label="Foxglove Books staff picks, a fictional bookshop&#x27;s seasonal showcase — decorative scene illustration">
+    <svg data-illustration viewBox="0 0 800 360" aria-hidden="true" focusable="false"><g class="drift" data-drift>
+      <rect x="130" y="125" width="150" height="190" rx="7" fill="var(--chart-1)"/>
+      <rect x="148" y="147" width="114" height="6" fill="var(--card)"/>
+      <rect x="148" y="165" width="72" height="6" fill="var(--card)" opacity=".8"/>
+      <circle cx="205" cy="243" r="30" fill="var(--card)" opacity=".55"/>
+      <rect x="120" y="315" width="170" height="9" fill="var(--foreground)"/>
+      <rect x="320" y="75" width="150" height="240" rx="7" fill="var(--primary)"/>
+      <rect x="338" y="97" width="114" height="6" fill="var(--card)"/>
+      <rect x="338" y="115" width="72" height="6" fill="var(--card)" opacity=".8"/>
+      <circle cx="395" cy="224" r="30" fill="var(--card)" opacity=".55"/>
+      <rect x="310" y="315" width="170" height="9" fill="var(--foreground)"/>
+      <rect x="510" y="150" width="150" height="165" rx="7" fill="var(--chart-2)"/>
+      <rect x="528" y="172" width="114" height="6" fill="var(--card)"/>
+      <rect x="528" y="190" width="72" height="6" fill="var(--card)" opacity=".8"/>
+      <circle cx="585" cy="252" r="30" fill="var(--card)" opacity=".55"/>
+      <rect x="500" y="315" width="170" height="9" fill="var(--foreground)"/>
+      <rect x="70" y="340" width="660" height="7" fill="var(--foreground)"/>
+    </g></svg>
+  </div>
+  <ul class="grid">
+      <li class="card"><h2>The Salt Cartographer</h2><p class="muted">Fictional novel · hardcover</p></li>
+      <li class="card"><h2>A Field Guide to Clouds</h2><p class="muted">Fictional essays · paperback</p></li>
+      <li class="card"><h2>Wintering Bees</h2><p class="muted">Fictional memoir · paperback</p></li>
+  </ul>
+  <div class="row"><a class="btn" href="#">Shop the picks</a></div>
+</section>
+<script>(function(){var g=document.querySelector('[data-drift]');if(!g)return;var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;var touch=matchMedia('(hover: none)').matches;function apply(){g.style.animationPlayState=(reduced||touch||document.hidden)?'paused':'running';}document.addEventListener('visibilitychange',apply);if('IntersectionObserver' in window){new IntersectionObserver(function(e){g.style.animationPlayState=(e[0].isIntersecting&&!reduced&&!touch&&!document.hidden)?'running':'paused';}).observe(g);}apply();})();</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choice chips — Vanilla</title>
+<!--
+  id: vanilla-watermelon-choice-chips-html
+  family: features
+  lineage: watermelon — ChoiceChips pattern (upstream: animated-components/emoji-spree-choice-chips)
+  Watermelon UI pattern, re-implemented token-only (MIT, github.com/WatermelonCorp/watermelon-platform).
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.4.0;
+  token names mirror core/tokens.css (delete the local :root fallback and
+  import tokens.css in production). Sample copy is marked data-assumed.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  a{color:var(--primary)} .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9} .btn-ghost{background:var(--card);color:var(--foreground);border-color:var(--border)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm)}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+  .grid{display:grid;gap:1rem} @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .row{display:flex;gap:.5rem;flex-wrap:wrap} .pill{border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:999px;padding:.55rem 1rem;min-height:2.75rem;font:inherit;cursor:pointer}
+  .pill[aria-pressed="true"],.pill[aria-selected="true"]{background:var(--primary);color:var(--primary-foreground)}
+  canvas.stage{width:100%;height:220px;display:block;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface)}
+  .reel{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.5rem} .reel .card{min-width:16rem;scroll-snap-align:start}
+  .marquee{overflow:hidden} .marquee-track{display:flex;gap:2rem;width:max-content;animation:mq 24s linear infinite} .marquee:hover .marquee-track{animation-play-state:paused}
+  @keyframes mq{to{transform:translateX(-50%)}} @media(prefers-reduced-motion:reduce){.marquee-track{animation:none}}
+  input[type="search"]{min-height:2.75rem;width:100%;border:1px solid var(--border);border-radius:var(--radius-control);padding:.6rem .8rem;font:inherit;background:var(--background);color:var(--foreground)}
+
+  .muted-sm{color:var(--muted-foreground);font-size:.875rem} .stack{display:grid;gap:.75rem;margin-top:1rem}
+  .field{display:grid;gap:.35rem} .field label{font-size:.875rem;font-weight:500}
+  input[type="text"],input[type="email"],input[type="password"],input[type="number"],input[type="tel"],input[type="url"],textarea,select{width:100%;min-height:2.75rem;border:1px solid var(--border);border-radius:var(--radius-control);padding:.6rem .8rem;font:inherit;background:var(--background);color:var(--foreground)}
+  input[type="range"]{width:100%;min-height:2.75rem;accent-color:var(--primary)}
+  input[type="checkbox"],input[type="radio"]{width:1.25rem;height:1.25rem;accent-color:var(--primary);flex:none}
+  .check{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;border:1px solid var(--border);border-radius:var(--radius-control);padding:.5rem .75rem;background:var(--background);cursor:pointer}
+  .list{list-style:none;margin:1rem 0 0;padding:0;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);overflow:hidden}
+  .list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:.85rem 1.25rem;border-bottom:1px solid var(--border)}
+  .list li:last-child{border-bottom:0} .tag{border-radius:999px;background:var(--muted);color:var(--muted-foreground);padding:.15rem .6rem;font-size:.75rem}
+  .bar{height:.5rem;border-radius:999px;background:var(--muted);overflow:hidden} .bar i{display:block;height:100%;background:var(--primary);border-radius:999px}
+  table{width:100%;border-collapse:collapse;font-size:.875rem} th,td{text-align:left;padding:.7rem 1rem;border-bottom:1px solid var(--border)} thead th{background:var(--muted)}
+  .scroll-x{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);margin-top:1rem}
+  .avatar{width:2.75rem;height:2.75rem;border-radius:999px;background:var(--primary-subtle);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+  .surface{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);padding:1.5rem;margin-top:1rem}
+  .surface::before{content:"";position:absolute;right:-4rem;top:-4rem;width:14rem;height:14rem;border-radius:999px;background:var(--primary);opacity:.18;filter:blur(3rem)}
+  .surface>*{position:relative} .orb{width:8rem;height:8rem;border-radius:999px;border:1px solid var(--primary-border);background:var(--primary-subtle);display:flex;align-items:center;justify-content:center;cursor:pointer;margin:1rem auto}
+  .orb i{width:4rem;height:4rem;border-radius:999px;background:linear-gradient(135deg,var(--primary),var(--chart-2));display:block}
+  .code{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:1rem;font-family:ui-monospace,monospace;font-size:.875rem}
+  .msg{max-width:85%;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);padding:1rem} .msg.you{margin-left:auto;background:var(--primary-subtle);border-color:var(--primary-border)}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem;margin-top:.75rem} .cal button{min-height:2.75rem;border:0;border-radius:.5rem;background:transparent;color:var(--foreground);font:inherit;cursor:pointer}
+  .cal button[aria-pressed="true"]{background:var(--primary);color:var(--primary-foreground)} .cal span{text-align:center;font-size:.75rem;color:var(--muted-foreground);padding:.25rem 0}
+  .switch{position:relative;width:3.5rem;height:2rem;border-radius:999px;border:1px solid var(--border);background:var(--muted);cursor:pointer;flex:none}
+  .switch i{position:absolute;top:.2rem;left:.25rem;width:1.25rem;height:1.25rem;border-radius:999px;background:var(--card);box-shadow:var(--shadow-sm);transition:transform .2s var(--ease-out)}
+  .switch[aria-checked="true"]{background:var(--primary);border-color:var(--primary)} .switch[aria-checked="true"] i{transform:translateX(1.5rem)}
+  .menu{position:absolute;z-index:10;margin-top:.5rem;width:16rem;max-width:calc(100vw - 2rem);border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);box-shadow:var(--shadow-sm);padding:.25rem;list-style:none}
+  .menu button{display:flex;width:100%;min-height:2.75rem;align-items:center;justify-content:space-between;gap:.75rem;border:0;background:transparent;color:var(--foreground);font:inherit;text-align:left;padding:.5rem .75rem;border-radius:.5rem;cursor:pointer}
+  .menu button:hover{background:var(--accent)} kbd{border:1px solid var(--border);background:var(--muted);border-radius:.3rem;padding:.1rem .4rem;font-size:.75rem}
+  .otp{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem} .otp input{width:3rem;min-height:3rem;text-align:center;font-size:1.125rem;font-weight:600;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--background);color:var(--foreground)}
+  .skel{height:.75rem;border-radius:.3rem;background:var(--muted);animation:pulse 1.6s ease-in-out infinite} @keyframes pulse{50%{opacity:.45}}
+  .spin{width:1.5rem;height:1.5rem;border-radius:999px;border:2px solid var(--border);border-top-color:var(--primary)} .spin.on{animation:rot 1s linear infinite} @keyframes rot{to{transform:rotate(360deg)}}
+  .chart{display:flex;align-items:flex-end;gap:.5rem;height:12rem;margin-top:1.5rem} .chart div{flex:1;display:flex;flex-direction:column;align-items:center;gap:.5rem;min-width:0;height:100%;justify-content:flex-end}
+  .chart i{display:block;width:100%;border-radius:.4rem .4rem 0 0;background:var(--chart-1)} .chart div:nth-child(3n+2) i{background:var(--chart-2)} .chart div:nth-child(3n) i{background:var(--chart-3)}
+  .contrib{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:.25rem;width:max-content} .contrib i{width:.75rem;height:.75rem;border-radius:.2rem;background:var(--muted);display:block}
+  .contrib i[data-l="1"]{background:var(--primary-subtle)} .contrib i[data-l="2"]{background:var(--primary-border)} .contrib i[data-l="3"]{background:var(--primary)}
+  @media (prefers-reduced-motion: reduce){.skel,.spin.on{animation:none}.bar i,.switch i{transition:none}}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-watermelon-choice-chips-html" data-assumed="sample-content" aria-labelledby="vanilla-watermelon-choice-chips-html-title">
+  <h1 id="vanilla-watermelon-choice-chips-html-title">Choice chips</h1>
+  <p class="lede">Single-choice chips with a live explanation of the selection. <span class="badge">Sample content</span></p>
+  <div class="row" role="group" aria-label="Choice chips"><button type="button" class="pill" aria-pressed="true" data-press="Deep work, notifications paused">Focused</button><button type="button" class="pill" aria-pressed="false" data-press="Normal notifications during work hours">Balanced</button><button type="button" class="pill" aria-pressed="false" data-press="Available for anything, any time">Open</button></div><p class="muted" data-out aria-live="polite">Deep work, notifications paused</p>
+</section>
+<script>(function(){var b=[].slice.call(document.querySelectorAll('[data-press]'));var out=document.querySelector('[data-out]');b.forEach(function(x){x.addEventListener('click',function(){b.forEach(function(y){y.setAttribute('aria-pressed','false')});x.setAttribute('aria-pressed','true');if(out)out.textContent=x.getAttribute('data-press');});});})();</script>
+</body>
+</html>

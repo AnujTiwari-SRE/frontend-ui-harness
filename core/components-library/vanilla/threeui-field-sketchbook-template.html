@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FieldSketchbookTemplate — Vanilla</title>
+<!--
+  id: vanilla-threeui-field-sketchbook-template-html
+  family: gallery
+  lineage: threeui — original template inspired by omitted Sketchbook (inspiration only;
+  no copied code, imagery, copy or trade dress; fictional subject below)
+  Original vanilla HTML/CSS/JS written for Frontend UI Harness v20.4.0;
+  token names mirror core/tokens.css (delete the local :root fallback and
+  import tokens.css in production). Sample copy is marked data-assumed.
+  Scene is an original token-filled SVG silhouette; gentle drift pauses
+  offscreen/hidden and is disabled for touch + prefers-reduced-motion.
+-->
+<style>
+  /* Local token fallback block — values copied from core/tokens.css (light).
+     Production use: delete this :root block and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 10%, var(--background));
+    --primary-border:color-mix(in oklch, var(--primary) 35%, var(--background));
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --chart-1:oklch(0.45 0.13 258); --chart-2:oklch(0.75 0.13 353); --chart-3:oklch(0.55 0.13 138);
+    --success:oklch(0.52 0.14 155); --success-subtle:color-mix(in oklch, var(--success) 10%, var(--background));
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 10%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 35%, var(--background));
+    --destructive:oklch(0.57 0.20 27);
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-sm:0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent),0 2px 6px -2px color-mix(in oklch, var(--foreground) 8%, transparent);
+    --duration-fast:150ms; --duration-normal:250ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  .eyebrow{color:var(--primary);font-weight:600;font-size:.875rem;margin:0 0 .5rem}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  h2{font-size:1.125rem;margin:0 0 .5rem} .lede,.muted{color:var(--muted-foreground)} .lede{max-width:42rem;margin:0 0 1.5rem;text-wrap:pretty}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:1.25rem;box-shadow:var(--shadow-sm);min-width:0}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .scene{border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);overflow:hidden}
+  .scene svg{display:block;width:100%;height:auto;pointer-events:none}
+  .drift{animation:drift 9s ease-in-out infinite alternate}
+  @keyframes drift{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+  .grid{display:grid;gap:1rem;list-style:none;margin:1.5rem 0;padding:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+  .row{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important} .drift{animation:none}}
+  @media (hover:none){.drift{animation:none}}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-threeui-field-sketchbook-template-html" data-assumed="sample-content" aria-labelledby="vanilla-threeui-field-sketchbook-template-html-title">
+  <p class="eyebrow">Field sketchbook · fictional artist</p>
+  <h1 id="vanilla-threeui-field-sketchbook-template-html-title">Drawn where the path runs out</h1>
+  <p class="lede">Loose contour strokes, hatch marks and margin notes sketched live on canvas — an original sketchbook spread, no scanned pages. <span class="badge">Sample content — replace before launch</span></p>
+  <div class="scene" role="img" aria-label="Wren Alvarez&#x27;s fictional coastal field sketchbook (invented artist) — decorative scene illustration">
+    <svg data-illustration viewBox="0 0 800 360" aria-hidden="true" focusable="false"><g class="drift" data-drift>
+      <path d="M20 215 Q180 150 340 205 T780 195" fill="none" stroke="var(--foreground)" stroke-width="2.5"/>
+      <path d="M20 228 Q190 168 350 218 T780 208" fill="none" stroke="var(--foreground)" stroke-width="1.6" opacity=".6"/>
+      <path d="M545 225 L580 105 L625 105 L650 225" fill="none" stroke="var(--foreground)" stroke-width="2.5"/>
+      <circle cx="602" cy="82" r="18" fill="none" stroke="var(--foreground)" stroke-width="2.5"/>
+      <circle cx="150" cy="92" r="27" fill="none" stroke="var(--primary)" stroke-width="2.5"/>
+      <path d="M60 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M87 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M114 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M141 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M168 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M195 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M222 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M249 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M276 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M303 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M330 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M357 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M384 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M411 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M438 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M465 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M492 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M519 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M546 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M573 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M600 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M627 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M654 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M681 305 l16 -12" stroke="var(--muted-foreground)" stroke-width="2"/>
+      <path d="M60 55 H250" stroke="var(--chart-1)" stroke-width="3"/>
+      <path d="M60 75 H212" stroke="var(--chart-1)" stroke-width="3"/>
+      <path d="M60 95 H174" stroke="var(--chart-1)" stroke-width="3"/>
+    </g></svg>
+  </div>
+  <ul class="grid">
+      <li class="card"><h2>Harbour, 6 a.m.</h2><p class="muted">Contour lines before the boats wake.</p></li>
+      <li class="card"><h2>Cliff grasses</h2><p class="muted">Hatching against a headwind.</p></li>
+      <li class="card"><h2>Tide pools</h2><p class="muted">Small studies, salt on the paper.</p></li>
+  </ul>
+  <div class="row"><a class="btn" href="#">Flip the pages</a></div>
+</section>
+<script>(function(){var g=document.querySelector('[data-drift]');if(!g)return;var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;var touch=matchMedia('(hover: none)').matches;function apply(){g.style.animationPlayState=(reduced||touch||document.hidden)?'paused':'running';}document.addEventListener('visibilitychange',apply);if('IntersectionObserver' in window){new IntersectionObserver(function(e){g.style.animationPlayState=(e[0].isIntersecting&&!reduced&&!touch&&!document.hidden)?'running':'paused';}).observe(g);}apply();})();</script>
+</body>
+</html>

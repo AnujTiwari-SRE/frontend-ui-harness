@@ -3,8 +3,10 @@
 import { useEffect, useRef } from "react";
 import { cn } from "../../../lib/utils";
 export type GlobePointsProps = { heading: string; description?: string; className?: string };
-/** Rotating point globe on 2D canvas, no three.js needed. Performance budget: DPR capped at 1.5, particle count capped,
- *  animation pauses offscreen, reduced-motion renders one static frame. */
+/** Rotating point globe on 2D canvas, no three.js needed. Canvas-lite "globe" draw mode (v20.4 refinement): token colours only,
+ *  DPR capped at 1.5, area-scaled particle cap, single-rAF loop that pauses
+ *  offscreen and when the tab is hidden, delta-time clock (no jump on resume),
+ *  reduced-motion renders one static frame, canvas never intercepts clicks. */
 export function GlobePoints({ heading, description, className }: GlobePointsProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -12,31 +14,65 @@ export function GlobePoints({ heading, description, className }: GlobePointsProp
     const ctx = canvas.getContext("2d"); if (!ctx) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let raf = 0; let running = true; const t0 = performance.now();
+    const rnd = (i: number, s = 0) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+    let raf = 0, running = false, visible = true, last = 0, t = 0;
+    let cols: string[] = [], primary = "currentColor", foreground = "currentColor";
+    const readTokens = () => {
+      const st = getComputedStyle(canvas);
+      const get = (v: string) => st.getPropertyValue(v).trim();
+      primary = get("--primary") || "currentColor";
+      foreground = get("--foreground") || primary;
+      cols = [primary, get("--chart-1") || primary, get("--chart-2") || primary,
+              get("--chart-3") || primary, get("--chart-4") || primary].filter(Boolean);
+    };
+    readTokens();
     const draw = (now: number) => {
+      raf = 0;
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+      if (!w || !h) { if (running) raf = requestAnimationFrame(draw); return; }
+      const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+      if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+      if (last) t += Math.min(0.05, (now - last) / 1000); // clamped delta: pause-safe
+      last = now;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-      const styles = getComputedStyle(canvas);
-      const primary = styles.getPropertyValue("--primary").trim() || "currentColor";
-      const t = reduced ? 0 : (now - t0) / 1000;
-      ctx.fillStyle = primary;
-      for (let i = 0; i < 90; i++) {
-        const x = ((i * 137.5 + t * 12 * (1 + (i % 5) / 5)) % (w + 40)) - 20;
-        const y = (i * 89.3) % h + Math.sin(t + i) * 6;
-        ctx.globalAlpha = 0.25 + (i % 4) * 0.15;
-        ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3), 0, Math.PI * 2); ctx.fill();
+      const n = Math.max(24, Math.min(90, Math.round((w * h) / 9000))); // area-scaled cap
+
+      const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.4, rot = t * 0.25;
+      ctx.strokeStyle = primary; ctx.lineWidth = 1;
+      for (let i = 0; i < 7; i++) { // latitudes
+        const lat = -0.75 + i * 0.25, y = cy + lat * R, rx = R * Math.sqrt(Math.max(0, 1 - lat * lat));
+        ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.ellipse(cx, y, rx, rx * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let i = 0; i < 9; i++) { // longitudes sweep with rotation
+        const a = rot + (i / 9) * Math.PI, rx = Math.abs(Math.cos(a)) * R;
+        ctx.globalAlpha = 0.16 + 0.3 * Math.abs(Math.sin(a));
+        ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(rx, 0.5), R, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let i = 0; i < n; i++) { // surface points, back hemisphere dimmed
+        const lon = rnd(i) * Math.PI * 2 + rot, lat = (rnd(i, 1) - 0.5) * 1.7;
+        const x = cx + Math.cos(lat) * Math.sin(lon) * R, y = cy + Math.sin(lat) * R;
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.globalAlpha = Math.cos(lon) > 0 ? 0.9 : 0.15;
+        ctx.beginPath(); ctx.arc(x, y, 1.4 + rnd(i, 2) * 1.6, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
-      if (!reduced && running) raf = requestAnimationFrame(draw);
+      if (running && !reduced) raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
-    const io = new IntersectionObserver(([e]) => { running = e.isIntersecting; if (running && !reduced) raf = requestAnimationFrame(draw); });
-    io.observe(canvas);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+    const start = () => { if (!running && visible && !document.hidden) { running = true; last = 0; if (!raf) raf = requestAnimationFrame(draw); } };
+    const stop = () => { running = false; cancelAnimationFrame(raf); raf = 0; };
+    if (reduced) { raf = requestAnimationFrame(draw); }
+    else {
+      const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { readTokens(); start(); } else stop(); });
+      io.observe(canvas);
+      const onVis = () => { if (document.hidden) stop(); else { readTokens(); start(); } };
+      document.addEventListener("visibilitychange", onVis);
+      start();
+      return () => { stop(); io.disconnect(); document.removeEventListener("visibilitychange", onVis); };
+    }
+    return () => cancelAnimationFrame(raf);
   }, []);
-  return (<section className={cn("relative overflow-hidden bg-surface px-4 py-16 sm:px-6 lg:px-8", className)} aria-label={heading}>
-    <canvas ref={ref} aria-hidden className="absolute inset-0 h-full w-full" />
+  return (<section className={cn("relative flex min-h-[22rem] items-center overflow-hidden bg-surface px-4 py-16 sm:px-6 lg:px-8", className)} aria-label={heading}>
+    <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
     <div className="relative mx-auto max-w-3xl text-center">
       <h2 className="text-3xl font-semibold tracking-tight text-balance text-foreground">{heading}</h2>
       {description ? <p className="mt-4 text-pretty text-muted-foreground">{description}</p> : null}

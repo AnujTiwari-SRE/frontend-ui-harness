@@ -1,4 +1,4 @@
-# Component catalogue — Frontend UI Harness v20.3.0
+# Component catalogue — Frontend UI Harness v20.4.0
 
 Machine index: `catalogue.json` (same folder). Regenerate both with
 `node scripts/build-catalogue.mjs`; verify without writing with
@@ -6,7 +6,7 @@ Machine index: `catalogue.json` (same folder). Regenerate both with
 (no timestamps) and fails if any library file is unindexed, any family
 lacks a React or vanilla entry, or any id collides.
 
-**701 components** across **26 families**.
+**1309 components** across **26 families**.
 Excluded from the index: `adapters/ADAPTERS.md`, `catalogue.json`, `catalogue.md`, `twentyfirst/index.ts`.
 
 ## How to query
@@ -40,32 +40,32 @@ attribution detail: `THIRD-PARTY-NOTICES.md` at the kit root.
 
 | Family | Total | React | Vanilla |
 |---|---|---|---|
-| hero | 36 | 24 | 9 |
-| nav | 30 | 25 | 5 |
+| hero | 52 | 32 | 17 |
+| nav | 68 | 44 | 24 |
 | marquee | 7 | 4 | 3 |
-| stats | 23 | 15 | 5 |
-| features | 65 | 56 | 8 |
-| bento | 14 | 9 | 5 |
+| stats | 57 | 32 | 22 |
+| features | 207 | 127 | 79 |
+| bento | 20 | 12 | 8 |
 | services | 3 | 2 | 1 |
-| menu | 2 | 1 | 1 |
-| product | 6 | 5 | 1 |
-| gallery | 57 | 40 | 14 |
+| menu | 40 | 20 | 20 |
+| product | 8 | 6 | 2 |
+| gallery | 111 | 67 | 41 |
 | before-after | 3 | 2 | 1 |
-| testimonials | 13 | 8 | 2 |
-| logos | 7 | 6 | 1 |
-| pricing | 15 | 9 | 3 |
-| booking | 4 | 3 | 1 |
-| faq | 17 | 9 | 5 |
-| cta | 59 | 30 | 26 |
-| footer | 16 | 10 | 3 |
-| sticky | 2 | 1 | 1 |
-| announcement | 9 | 4 | 2 |
-| map-hours | 2 | 1 | 1 |
-| team | 7 | 6 | 1 |
-| timeline | 6 | 4 | 2 |
-| comparison | 7 | 2 | 2 |
-| offer | 2 | 1 | 1 |
-| animation-transition | 289 | 227 | 62 |
+| testimonials | 19 | 11 | 5 |
+| logos | 11 | 8 | 3 |
+| pricing | 21 | 12 | 6 |
+| booking | 28 | 15 | 13 |
+| faq | 23 | 12 | 8 |
+| cta | 151 | 76 | 72 |
+| footer | 18 | 11 | 4 |
+| sticky | 4 | 2 | 2 |
+| announcement | 21 | 10 | 8 |
+| map-hours | 4 | 2 | 2 |
+| team | 25 | 15 | 10 |
+| timeline | 14 | 8 | 6 |
+| comparison | 9 | 3 | 3 |
+| offer | 12 | 6 | 6 |
+| animation-transition | 373 | 269 | 104 |
 
 ## Counts by source
 
@@ -81,23 +81,23 @@ attribution detail: `THIRD-PARTY-NOTICES.md` at the kit root.
 | sections | 32 |
 | shadcn | 13 |
 | skiper | 69 |
-| smoothui | 5 |
+| smoothui | 129 |
 | templates/aceternity | 3 |
 | templates/magicui | 3 |
-| threeui | 100 |
+| threeui | 111 |
 | twentyfirst | 62 |
 | unlumen | 3 |
 | v0 | 8 |
-| vanilla | 166 |
+| vanilla | 470 |
 | vengeance | 89 |
-| watermelon | 5 |
+| watermelon | 174 |
 
 ## Counts by route
 
 | Route | Count |
 |---|---|
-| adapted | 346 |
-| clean-room | 137 |
+| adapted | 932 |
+| clean-room | 159 |
 | distilled-archetype | 30 |
 | original | 91 |
 | remix | 97 |

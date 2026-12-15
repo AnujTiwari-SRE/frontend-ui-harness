@@ -1,22 +1,36 @@
 // ThreeUI Community pattern, re-implemented token-only, canvas-lite (MIT, github.com/MengTo/threeui; Pro omitted, no remote thumbnails).
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "../../../lib/utils";
 export type NeonTypographyProps = { heading: string; description?: string; className?: string };
-/** ThreeUI Community Neon Typography pattern, canvas-lite/token re-implementation with variant prop; cursor/pointer effects pause offscreen, respect reduced-motion and touch. */
+/** ThreeUI Community Neon Typography pattern, canvas-lite/token re-implementation. Words reveal once on entry with capped stagger, blur-to-sharp and
+ *  an ease-out curve; the heading keeps one accessible name (spans aria-hidden),
+ *  reduced-motion shows the settled text immediately. */
 export function NeonTypography({ heading, description, className }: NeonTypographyProps) {
-  const [shown, setShown] = useState(false); const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { const el = ref.current; if (!el) return;
+  const [shown, setShown] = useState(false);
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect(); } }, { threshold: 0.4 });
-    io.observe(el); return () => io.disconnect(); }, []);
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setShown(true); io.disconnect(); }
+    }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const words = heading.split(" ");
   return (<section className={cn("bg-background px-4 py-20 sm:px-6 lg:px-8", className)}>
     <div className="mx-auto max-w-3xl text-center">
-    <h2 ref={ref} aria-label={heading} className="text-4xl font-semibold tracking-tight text-balance text-foreground">
-      {heading.split(" ").map((w, i) => (<span key={i} aria-hidden
-        className="inline-block transition-[opacity,transform] duration-500 motion-reduce:transition-none"
-        style={{ opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(0.35em)", transitionDelay: `${i * 60}ms` }}>{w}{" "}</span>))}</h2>
-    {description ? <p className="mt-4 text-pretty text-muted-foreground">{description}</p> : null}
+    
+    <h2 ref={ref} aria-label={heading} className="text-4xl font-semibold tracking-tight text-balance text-foreground " style={{ textShadow: "0 0 18px color-mix(in oklch, var(--primary) 55%, transparent), 0 0 42px color-mix(in oklch, var(--primary) 30%, transparent)" }}>
+      {words.map((w, i) => (<span key={i} aria-hidden
+        className="inline-block transition-[opacity,transform,filter] duration-700 motion-reduce:transition-none"
+        style={{ opacity: shown ? 1 : 0, filter: shown ? "blur(0)" : "blur(6px)",
+          transform: shown ? "none" : "translateY(0.3em)",
+          transitionDelay: `${Math.min(i, 10) * 65}ms`,
+          transitionTimingFunction: "cubic-bezier(0.2, 0, 0, 1)" }}>{w}{i < words.length - 1 ? "\u00a0" : ""}</span>))}</h2>
+    {description ? <p className="mt-4 text-pretty text-muted-foreground transition-opacity duration-700 motion-reduce:transition-none"
+      style={{ opacity: shown ? 1 : 0, transitionDelay: `${Math.min(words.length, 10) * 65 + 120}ms` }}>{description}</p> : null}
     </div></section>);
 }
 export default NeonTypography;

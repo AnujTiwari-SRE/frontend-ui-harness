@@ -44,7 +44,7 @@
   :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
   .grid{display:grid;gap:1rem} @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}}
   .row{display:flex;gap:.5rem;flex-wrap:wrap} .pill{border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:999px;padding:.55rem 1rem;min-height:2.75rem;font:inherit;cursor:pointer}
@@ -54,6 +54,26 @@
   .marquee{overflow:hidden} .marquee-track{display:flex;gap:2rem;width:max-content;animation:mq 24s linear infinite} .marquee:hover .marquee-track{animation-play-state:paused}
   @keyframes mq{to{transform:translateX(-50%)}} @media(prefers-reduced-motion:reduce){.marquee-track{animation:none}}
   input[type="search"]{min-height:2.75rem;width:100%;border:1px solid var(--border);border-radius:var(--radius-control);padding:.6rem .8rem;font:inherit;background:var(--background);color:var(--foreground)}
+
+  /* v20.4 refinement */
+  canvas.stage{pointer-events:none;height:260px}
+  .card{transition:transform .3s var(--ease-out),border-color .3s var(--ease-out)}
+  .card:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+  .btn{position:relative;overflow:hidden;will-change:transform}
+  .btn:active{transform:scale(.98)}
+  .btn-circle,.btn-pill,.btn-dots,.btn-sparkbadge,.btn-toggle{border-radius:999px}
+  .btn-gradient,.btn-gradientpill{background:linear-gradient(90deg,var(--primary),var(--chart-2))}
+  .btn-plasma{background:linear-gradient(90deg,var(--chart-2),var(--primary),var(--chart-3))}
+  .btn-liquid{background:linear-gradient(135deg,var(--chart-1),var(--primary),var(--chart-2))}
+  .btn-glass{background:color-mix(in oklch,var(--card) 70%,transparent);color:var(--foreground);border-color:var(--border);backdrop-filter:blur(10px)}
+  .btn-dotborder{border:2px dotted color-mix(in oklch,var(--primary-foreground) 70%,transparent)}
+  .btn-rectangle{border-radius:0;text-transform:uppercase;letter-spacing:.06em}
+  .btn-lumen{box-shadow:0 0 24px var(--primary-border)}
+  .btn-tactile{box-shadow:0 3px 0 var(--border-strong)}
+  .btn-induction{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--primary-border)}
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .65s var(--ease-out),transform .65s var(--ease-out)}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion: reduce){.reveal{opacity:1;transform:none;transition:none}.card:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -62,6 +82,83 @@
   <p class="lede">ThreeUI-style cursor/pointer effect: pointer-events-none, capped DPR/particles, pauses offscreen/hidden, off for touch and reduced-motion, never blocks clicks. <span class="badge">Sample content</span></p>
   <canvas class="stage" data-stage aria-hidden="true"></canvas>
 </section>
-<script>(function(){var c=document.querySelector('[data-stage]');if(!c)return;var x=c.getContext('2d');var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;var dpr=Math.min(devicePixelRatio||1,1.5);function draw(t){var w=c.clientWidth,h=c.clientHeight;if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr;}x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.fillStyle=getComputedStyle(c).getPropertyValue('--primary');for(var i=0;i<70;i++){x.globalAlpha=.25+(i%4)*.15;x.beginPath();x.arc(((i*137.5+(reduced?0:t/60))%(w+40))-20,(i*89.3)%h,1.6+(i%3),0,7);x.fill();}x.globalAlpha=1;if(!reduced)requestAnimationFrame(draw);}requestAnimationFrame(draw);})();</script>
+<script>(function(){
+var c=document.querySelector('[data-stage]');if(!c)return;var section=c.closest('section')||c.parentElement;
+var gctx=c.getContext('2d');if(!gctx)return;
+var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var coarse=matchMedia('(hover: none), (pointer: coarse)').matches;
+var dpr=Math.min(devicePixelRatio||1,1.5);
+var cols=[],primary='currentColor',foreground='currentColor';
+function readTokens(){var st=getComputedStyle(c);var get=function(v){return st.getPropertyValue(v).trim();};
+primary=get('--primary')||'currentColor';foreground=get('--foreground')||primary;
+cols=[primary,get('--chart-1')||primary,get('--chart-2')||primary,get('--chart-3')||primary,get('--chart-4')||primary];}
+readTokens();
+var pointer={x:-999,y:-999,tx:-999,ty:-999,active:false,down:false,speed:0,hot:false};
+var events=[],prevX=-999,prevY=-999;
+section.addEventListener('pointermove',function(e){
+if(coarse||(e.pointerType!=='mouse'&&e.pointerType!=='pen'))return;
+var r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+pointer.tx=px;pointer.ty=py;pointer.active=true;
+pointer.hot=!!(e.target.closest&&e.target.closest('a,button'));
+var vx=prevX<-100?0:px-prevX,vy=prevY<-100?0:py-prevY;
+pointer.speed=Math.hypot(vx,vy);
+if(events.length<240)events.push({x:px,y:py,vx:vx,vy:vy,down:false});
+prevX=px;prevY=py;},{passive:true});
+section.addEventListener('pointerdown',function(e){
+if(coarse||(e.pointerType!=='mouse'&&e.pointerType!=='pen'))return;
+var r=c.getBoundingClientRect();pointer.down=true;
+if(events.length<240)events.push({x:e.clientX-r.left,y:e.clientY-r.top,vx:0,vy:0,down:true});},{passive:true});
+addEventListener('pointerup',function(){pointer.down=false;},{passive:true});
+section.addEventListener('pointerleave',function(){pointer.active=false;prevX=-999;prevY=-999;},{passive:true});
+var echoes=[],ringR=22,echoAcc=0,lastX=-999,lastY=-999;
+var raf=0,running=false,visible=true,last=0,t=0;
+function draw(now){raf=0;var w=c.clientWidth,h=c.clientHeight;if(!w||!h){if(running)raf=requestAnimationFrame(draw);return;}
+var pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}
+var dt=last?Math.min(.05,(now-last)/1000):.016;last=now;t+=reduced?0:dt;
+gctx.setTransform(dpr,0,0,dpr,0,0);gctx.clearRect(0,0,w,h);
+if(!pointer.active){pointer.tx=w/2+Math.cos(t*.45)*w*.24;pointer.ty=h/2+Math.sin(t*.7)*h*.26;}
+if(pointer.x<-100){pointer.x=pointer.tx;pointer.y=pointer.ty;}
+var chase=reduced?1:1-Math.pow(.0018,dt);
+pointer.x+=(pointer.tx-pointer.x)*chase;pointer.y+=(pointer.ty-pointer.y)*chase;
+var ctx=gctx;
+      events.splice(0);
+      var vx = lastX < -100 ? 0 : (pointer.x - lastX) / Math.max(dt, 0.001);
+      var vy = lastY < -100 ? 0 : (pointer.y - lastY) / Math.max(dt, 0.001);
+      lastX = pointer.x; lastY = pointer.y;
+      var speed = Math.hypot(vx, vy);
+      var targetR = pointer.down ? 15 : pointer.hot ? 36 : 22 + Math.min(10, speed / 90);
+      ringR += (targetR - ringR) * (1 - Math.pow(0.0005, dt)); // springy radius
+      echoAcc += dt;
+      if (!reduced && echoAcc > 0.09 && echoes.length < 14) {
+        echoAcc = 0; echoes.push({ x: pointer.x, y: pointer.y, life: 0 });
+      }
+      for (var i = echoes.length - 1; i >= 0; i--) {
+        var e = echoes[i]; e.life += dt;
+        if (e.life > 0.55) { echoes.splice(i, 1); continue; }
+        var p = e.life / 0.55;
+        ctx.strokeStyle = primary; ctx.lineWidth = 1.2;
+        ctx.globalAlpha = (1 - p) * 0.35;
+        ctx.beginPath(); ctx.arc(e.x, e.y, ringR * (0.7 + p * 0.9), 0, Math.PI * 2); ctx.stroke();
+      }
+      var stretch = Math.min(0.45, speed / 1600); // velocity squash-and-stretch
+      ctx.save();
+      ctx.translate(pointer.x, pointer.y);
+      ctx.rotate(Math.atan2(vy, vx));
+      ctx.strokeStyle = primary; ctx.lineWidth = 2; ctx.globalAlpha = 0.95;
+      ctx.beginPath(); ctx.ellipse(0, 0, ringR * (1 + stretch), ringR * (1 - stretch * 0.55), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = cols[1] || primary; ctx.lineWidth = 1; ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.ellipse(0, 0, ringR * 0.72 * (1 + stretch), ringR * 0.72 * (1 - stretch * 0.55), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = primary; ctx.globalAlpha = 1; // centre dot tracks tightly
+      ctx.beginPath(); ctx.arc(pointer.tx, pointer.ty, pointer.down ? 4 : 3, 0, Math.PI * 2); ctx.fill();
+gctx.globalAlpha=1;if(running&&!reduced)raf=requestAnimationFrame(draw);}
+function start(){if(!running&&visible&&!document.hidden){running=true;last=0;if(!raf)raf=requestAnimationFrame(draw);}}
+function stop(){running=false;cancelAnimationFrame(raf);raf=0;}
+if(reduced){raf=requestAnimationFrame(draw);return;}
+var io=new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible){readTokens();start();}else stop();});
+io.observe(c);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else{readTokens();start();}});
+start();})();</script>
 </body>
 </html>

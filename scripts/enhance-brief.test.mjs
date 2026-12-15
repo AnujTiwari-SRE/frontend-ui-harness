@@ -382,9 +382,9 @@ test('source-mix quota passes on the valid brief and is audited with auto-except
   assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
   const mix = report.brief_audit.source_mix;
   assert.equal(mix.total, 7);
-  assert.equal(mix.coverable, 5); // services + map-hours: no new-library coverage
+  assert.equal(mix.coverable, 6); // v20.4: map-hours gained Watermelon coverage; services still none
   assert.equal(mix.new_library, 3);
-  assert.equal(mix.share, 0.6);
+  assert.equal(mix.share, 0.5);
   assert.equal(mix.shadcn, 1);
   assert.ok(mix.exceptions.some((e) => e.auto && e.family === 'services' && e.reason));
   assert.equal(report.brief_audit.stack, 'react-tailwind');

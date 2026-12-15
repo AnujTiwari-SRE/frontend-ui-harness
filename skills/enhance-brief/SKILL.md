@@ -44,7 +44,7 @@ truth. Canonical detail + full schema:
    `core/concepts.json` seeds or bespoke (seeds are not a ceiling);
    a product-name metaphor is one candidate, never the default
    (name-priming). Plan components by exact `catalogue_id` from
-   `core/components-library/catalogue.json` (701 components, 26
+   `core/components-library/catalogue.json` (1,309 components, 26
    families) — pick by looking in `examples/catalogue-gallery/` or
    browse the index, never invent an id — under the source-mix quota
    (below). Palette roles carry **token names only** (`--primary`,

@@ -44,7 +44,7 @@
   :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
   .grid{display:grid;gap:1rem} @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}}
   .row{display:flex;gap:.5rem;flex-wrap:wrap} .pill{border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:999px;padding:.55rem 1rem;min-height:2.75rem;font:inherit;cursor:pointer}
@@ -54,14 +54,47 @@
   .marquee{overflow:hidden} .marquee-track{display:flex;gap:2rem;width:max-content;animation:mq 24s linear infinite} .marquee:hover .marquee-track{animation-play-state:paused}
   @keyframes mq{to{transform:translateX(-50%)}} @media(prefers-reduced-motion:reduce){.marquee-track{animation:none}}
   input[type="search"]{min-height:2.75rem;width:100%;border:1px solid var(--border);border-radius:var(--radius-control);padding:.6rem .8rem;font:inherit;background:var(--background);color:var(--foreground)}
+
+  /* v20.4 refinement */
+  canvas.stage{pointer-events:none;height:260px}
+  .card{transition:transform .3s var(--ease-out),border-color .3s var(--ease-out)}
+  .card:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+  .btn{position:relative;overflow:hidden;will-change:transform}
+  .btn:active{transform:scale(.98)}
+  .btn-circle,.btn-pill,.btn-dots,.btn-sparkbadge,.btn-toggle{border-radius:999px}
+  .btn-gradient,.btn-gradientpill{background:linear-gradient(90deg,var(--primary),var(--chart-2))}
+  .btn-plasma{background:linear-gradient(90deg,var(--chart-2),var(--primary),var(--chart-3))}
+  .btn-liquid{background:linear-gradient(135deg,var(--chart-1),var(--primary),var(--chart-2))}
+  .btn-glass{background:color-mix(in oklch,var(--card) 70%,transparent);color:var(--foreground);border-color:var(--border);backdrop-filter:blur(10px)}
+  .btn-dotborder{border:2px dotted color-mix(in oklch,var(--primary-foreground) 70%,transparent)}
+  .btn-rectangle{border-radius:0;text-transform:uppercase;letter-spacing:.06em}
+  .btn-lumen{box-shadow:0 0 24px var(--primary-border)}
+  .btn-tactile{box-shadow:0 3px 0 var(--border-strong)}
+  .btn-induction{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--primary-border)}
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .65s var(--ease-out),transform .65s var(--ease-out)}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion: reduce){.reveal{opacity:1;transform:none;transition:none}.card:hover{transform:none}}
 </style>
 </head>
 <body>
 <section class="wrap" data-component="vanilla-threeui-glassmorphism-cta-html" data-assumed="sample-content" aria-labelledby="vanilla-threeui-glassmorphism-cta-html-title">
   <h1 id="vanilla-threeui-glassmorphism-cta-html-title">Glassmorphism Cta</h1>
   <p class="lede">ThreeUI Community Glassmorphism Cta pattern, canvas-lite/token re-implementation with variant prop; cursor/pointer effects pause offscreen, respect reduced-motion and touch. <span class="badge">Sample content</span></p>
-  <p><a class="btn" href="#sample" data-magnetic>Sample action</a></p>
+  <p><a class="btn btn-glass" href="#sample" data-magnetic>Sample action</a></p>
 </section>
-<script>(function(){var el=document.querySelector('[data-magnetic]');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;el.addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var r=el.getBoundingClientRect();el.style.transform='translate('+((e.clientX-r.left-r.width/2)*.18)+'px,'+((e.clientY-r.top-r.height/2)*.28)+'px)';});el.addEventListener('pointerleave',function(){el.style.transform='';});})();</script>
+<script>(function(){var el=document.querySelector('[data-magnetic]');if(!el)return;
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var s={x:0,y:0,tx:0,ty:0,raf:0};
+function tick(){s.x+=(s.tx-s.x)*.18;s.y+=(s.ty-s.y)*.18;
+el.style.transform='translate('+s.x.toFixed(2)+'px,'+s.y.toFixed(2)+'px)';
+if(Math.abs(s.tx-s.x)>.05||Math.abs(s.ty-s.y)>.05)s.raf=requestAnimationFrame(tick);
+else{s.raf=0;if(!s.tx&&!s.ty)el.style.transform='';}}
+function kick(){if(!s.raf)s.raf=requestAnimationFrame(tick);}
+el.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;
+var r=el.getBoundingClientRect();
+s.tx=Math.max(-10,Math.min(10,(e.clientX-r.left-r.width/2)*.18));
+s.ty=Math.max(-7,Math.min(7,(e.clientY-r.top-r.height/2)*.28));kick();});
+el.addEventListener('pointerleave',function(){s.tx=0;s.ty=0;kick();});
+el.addEventListener('blur',function(){s.tx=0;s.ty=0;kick();});})();</script>
 </body>
 </html>

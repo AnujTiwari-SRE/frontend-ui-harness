@@ -4,6 +4,28 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.4.0] — 2026-12-15
+### Added
+- **Full Watermelon + SmoothUI inventory (snapshot 2026-12-15,
+  primary-source git trees):** Watermelon 849 inventoried — 173 built
+  (169 new), 553 variant-of, 123 duplicate-of, 0 omitted;
+  SmoothUI 268 inventoried — 124 built (all new), 52 variant-of,
+  92 duplicate-of, 0 omitted. Complete audit checklists in
+  docs/WATERMELON-CHECKLIST.md + docs/SMOOTHUI-CHECKLIST.md.
+  Catalogue 701 -> 1,309 / 26 families, React + vanilla twins.
+- **11 ThreeUI scenes made original:** TempleNight, KoiStudies,
+  JapaneseTower, Landscape, Bookshelf, Bestsellers, Sketchbook,
+  EngravedCertificate, CompleteShelf, SketchbookLanding and
+  SylvaLivingWorld as fictional-subject templates (clean-room route,
+  inspiration only, no copied code/imagery/copy).
+### Changed
+- **ThreeUI refined (100/100 pairs, catalogue version 1.1.0):**
+  audit found 7 archetypes behind 100 names and cursor effects that
+  never read the pointer; now cursor 4 individually pointer-driven,
+  20 canvas draw modes, visibility pause + single-rAF + DPR caps,
+  real dock/tilt/orbit/newsletter behaviours. Archetypes 7 -> 45.
+- Fixed unclosed reduced-motion brace in v20.3 vanilla twins.
+
 ## [20.3.0] — 2026-12-15
 ### Added
 - **Curated licence-checked sources (31 React + 31 vanilla twins;
