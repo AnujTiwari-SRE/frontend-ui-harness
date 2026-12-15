@@ -37,7 +37,7 @@
     workspace; SplitWorkspace or AppShell for multi-column pages;
     composers pinned with data-sticky-composer. No raw <select> —
     the Select primitive only.
-14. Stack + component law (v20.2): the stack is chosen upfront
+14. Stack + component law (v20.2, quota sources extended v20.3): the stack is chosen upfront
     from the picker — Not specified (default Express + React + Tailwind + Postgres — backend recorded in brief constraints, harness targets React front end, no backend built), HTML/CSS/JS, React + Tailwind, Next.js, Vue, Astro, Svelte — and committed in the brief as
     `stack` (not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte; legacy aliases react/next/html
     normalised) + `stack_reason`. It persists across
@@ -57,7 +57,7 @@
     `data-component` marker alone FAILS import verification;
     markers are still required. Per-stack route + checker
     evidence: references/enhance-brief-and-brief-audit.md §8A. Source-mix quota: >=40% of planned ids from
-    vengeance/skiper/twentyfirst (or vanilla lineage thereof)
+    vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/smoothui (or vanilla lineage thereof)
     and >=1 shadcn primitive when interactive families are
     planned; exceptions only via
     `source_mix_exceptions[{rule,reason}]`, audited, never
@@ -66,6 +66,14 @@
     not a ceiling); same-project repeat in the recent window
     FAILS, recent other-project repeat WARNs. Pick components
     by looking: examples/catalogue-gallery/.
+14b. Art direction (v20.3): brief commits
+    `art_direction{rationale, anti_default{cluster,declaration},
+    orchestrated_moment{section,description,reduced_motion_fallback},
+    type_layout_intent{display_role,layout_rhythm}}` — validator
+    rejects generic rationale, unplaced moment, missing
+    reduced-motion fallback; missing art_direction fails --strict.
+    Lint warns on measurable default-cluster tells (eyebrow overuse,
+    gradient-text repeats, decorative numbered markers).
 15. Head contract (v11): title (10-65 chars), description (50-170),
     absolute canonical, OG set + JSON-LD, one h1, main landmark;
     robots.txt + sitemap.xml in the static root. lint seo-* +

@@ -45,6 +45,16 @@ scan_file(){
   if ! grep -q 'lint-ui-allow-slop' "$f" 2>/dev/null; then
     while IFS= read -r l; do warn "$f:${l%%:*}: slop-lexical: possible AI cliche in UI copy — rewrite with a concrete mechanism or drop it (human-craft-and-unslop-gate.md; opt-out: lint-ui-allow-slop)"; done < <(grep -niE '\b(unleash|elevate|seamless|next-gen|next-generation|empower|supercharge|delve|tapestry|testament|revolutionize|cutting-edge|streamline|all-in-one|built for modern teams)\b' "$f" 2>/dev/null || true)
   fi
+  # v20.3 impeccable/unslop tells (advisory warnings; distilled own-words
+  # from frontend-design Apache-2.0 + ai-design-skills MIT): measurable
+  # default-cluster residue. Opt-out: lint-ui-allow-slop.
+  if ! grep -q 'lint-ui-allow-slop' "$f" 2>/dev/null; then
+    eyebrow_count=$(grep -cE 'uppercase[^"]*tracking-(wide|widest)|tracking-(wide|widest)[^"]*uppercase' "$f" 2>/dev/null || true)
+    if [ "${eyebrow_count:-0}" -gt 3 ]; then warn "$f:1: slop-eyebrow-overuse: $eyebrow_count all-caps tracked eyebrows in one file - the default-cluster tell; vary section openings (opt-out: lint-ui-allow-slop)"; fi
+    gradtext_count=$(grep -c 'bg-clip-text' "$f" 2>/dev/null || true)
+    if [ "${gradtext_count:-0}" -gt 1 ]; then warn "$f:1: slop-gradient-text: $gradtext_count gradient-text usages - one orchestrated moment, not every heading (opt-out: lint-ui-allow-slop)"; fi
+    while IFS= read -r l; do warn "$f:${l%%:*}: slop-numbered-marker: decorative 01/02/03 section markers are a default tell unless the content is a real sequence (opt-out: lint-ui-allow-slop)"; done < <(grep -nE '>[[:space:]]*0[1-9][[:space:]]*<' "$f" 2>/dev/null | head -3 || true)
+  fi
   case "$f" in *.css)
     if ! grep -q 'lint-ui-allow-layout-anim' "$f"; then
       while IFS= read -r l; do note "$f:${l%%:*}: layout-anim: do not animate width/height/top/left/margin/padding inside @keyframes — use transform/opacity"; done < <(awk '/@keyframes/{k=1} k&&/^[[:space:]]*(width|height|top|left|margin|padding)[[:space:]]*:/{print NR": "$0} k&&/^}/{k=0}' "$f" 2>/dev/null || true)

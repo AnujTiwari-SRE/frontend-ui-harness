@@ -72,6 +72,12 @@ function validBrief() {
       { id: 'hero', headline: 'Haircuts in Indiranagar, booked by the slot',
         copy: 'A haircut is ₹499. Rated 4.9 from 212 reviews.' },
     ],
+    art_direction: {
+      rationale: 'A neighbourhood salon sells trust and craft: bench-order layout, price-first typography and chair-side photography carry the booking decision.',
+      anti_default: { cluster: 'cream-serif-terracotta', declaration: 'Warmth comes from photography and price clarity on token surfaces, not a cream serif template.' },
+      orchestrated_moment: { section: 'hero', description: 'Hero headline settles once with the price chip; everything after stays still.', reduced_motion_fallback: 'Static headline and price chip, no movement.' },
+      type_layout_intent: { display_role: 'Display voice is direct and price-led at large scale.', layout_rhythm: 'Tight bench rhythm: short sections, prices always in reach.' },
+    },
     motion_presets: ['tier-1-reveal', 'hover-lift'],
     imagery_direction: 'Editorial close crops of finished work; quiet backgrounds, true skin tones.',
     copy_voice: {
@@ -105,6 +111,7 @@ function validBrief() {
       concept: { id: 'workshop-bench' },
       source_mix: { total: 7 },
       concept_repeat: { status: 'pass' },
+      art_direction: { present: true, pass: true },
       verdict: 'pass',
       fallback_reason: null,
     },
@@ -558,4 +565,20 @@ test('unreadable catalogue warns in the audit and fails strict, never silently p
   assert.equal(relaxed.report.brief_audit.source_mix.share, null);
   assert.equal(relaxed.report.brief_audit.catalogue.readable, false);
   assert.equal(run(validBrief(), ['--catalogue', '/nonexistent/catalogue.json', '--strict']).status, 1);
+});
+
+test('art_direction: missing warns/strict-fails; generic rationale and unplaced moment fail (v20.3)', () => {
+  const missing = validBrief(); delete missing.art_direction;
+  const relaxed = runWithHistory(missing, []);
+  assert.ok(codes(relaxed.report.warnings).includes('art-direction-missing'));
+  assert.equal(runWithHistory(missing, [], ['--strict']).status, 1);
+  const generic = validBrief();
+  generic.art_direction.rationale = 'A modern and clean look that is visually appealing for everyone who visits the salon website today.';
+  assert.ok(codes(runWithHistory(generic, []).report.errors).includes('art-direction-generic'));
+  const unplaced = validBrief();
+  unplaced.art_direction.orchestrated_moment.section = 'nowhere';
+  assert.ok(codes(runWithHistory(unplaced, []).report.errors).includes('art-direction-moment'));
+  const noFallback = validBrief();
+  noFallback.art_direction.orchestrated_moment.reduced_motion_fallback = '';
+  assert.equal(runWithHistory(noFallback, []).status, 1);
 });

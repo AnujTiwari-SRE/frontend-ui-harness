@@ -44,7 +44,7 @@ truth. Canonical detail + full schema:
    `core/concepts.json` seeds or bespoke (seeds are not a ceiling);
    a product-name metaphor is one candidate, never the default
    (name-priming). Plan components by exact `catalogue_id` from
-   `core/components-library/catalogue.json` (421 components, 26
+   `core/components-library/catalogue.json` (701 components, 26
    families) — pick by looking in `examples/catalogue-gallery/` or
    browse the index, never invent an id — under the source-mix quota
    (below). Palette roles carry **token names only** (`--primary`,
@@ -76,6 +76,13 @@ truth. Canonical detail + full schema:
   "stack_reason": "<why this stack; not-specified = none was specified>",
   "concept": { "id": "<concepts.json seed id or bespoke id>",
                "metaphor": "...", "scene": "<concrete rendered scene>" },
+  "art_direction": { "rationale": "<subject-specific, >=60 chars>",
+                     "anti_default": { "cluster": "cream-serif-terracotta|near-black-acid-accent|broadsheet-hairline|purple-gradient-saas|generic-card-grid|dark-glass-neon|none-justified",
+                                       "declaration": "<what replaces the avoided default>" },
+                     "orchestrated_moment": { "section": "<a section_order slot>",
+                                              "description": "<the one moment>",
+                                              "reduced_motion_fallback": "<settled state>" },
+                     "type_layout_intent": { "display_role": "...", "layout_rhythm": "..." } },
   "source_mix_exceptions": [{ "rule": "source-mix-quota|shadcn-primitive",
                                "reason": "..." }],
   "facts_ledger": { "known": {}, "inferred": {}, "assumed": [] },
@@ -134,7 +141,7 @@ honest default. Any other value (`missing-facts`,
   (aliases resolve). A component with no route for the brief's stack warns —
   port it clean-room or record `stack-constraint`, don't silently swap it.
 - **Source-mix quota (v20.2).** >=40% of planned ids from
-  vengeance/skiper/twentyfirst (or vanilla lineage thereof) and >=1
+  vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/smoothui (or vanilla lineage thereof) and >=1
   shadcn primitive when interactive families are planned. Shortfall
   fails unless declared in `source_mix_exceptions[{rule, reason}]`,
   which lands in `brief_audit` — audited, never silent.

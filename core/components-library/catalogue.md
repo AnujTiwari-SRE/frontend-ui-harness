@@ -1,4 +1,4 @@
-# Component catalogue — Frontend UI Harness v20.0.0
+# Component catalogue — Frontend UI Harness v20.3.0
 
 Machine index: `catalogue.json` (same folder). Regenerate both with
 `node scripts/build-catalogue.mjs`; verify without writing with
@@ -6,7 +6,7 @@ Machine index: `catalogue.json` (same folder). Regenerate both with
 (no timestamps) and fails if any library file is unindexed, any family
 lacks a React or vanilla entry, or any id collides.
 
-**449 components** across **26 families**.
+**701 components** across **26 families**.
 Excluded from the index: `adapters/ADAPTERS.md`, `catalogue.json`, `catalogue.md`, `twentyfirst/index.ts`.
 
 ## How to query
@@ -40,32 +40,32 @@ attribution detail: `THIRD-PARTY-NOTICES.md` at the kit root.
 
 | Family | Total | React | Vanilla |
 |---|---|---|---|
-| hero | 22 | 17 | 2 |
-| nav | 26 | 23 | 3 |
-| marquee | 5 | 3 | 2 |
-| stats | 15 | 11 | 1 |
-| features | 53 | 50 | 2 |
-| bento | 10 | 7 | 3 |
+| hero | 36 | 24 | 9 |
+| nav | 30 | 25 | 5 |
+| marquee | 7 | 4 | 3 |
+| stats | 23 | 15 | 5 |
+| features | 65 | 56 | 8 |
+| bento | 14 | 9 | 5 |
 | services | 3 | 2 | 1 |
 | menu | 2 | 1 | 1 |
 | product | 6 | 5 | 1 |
-| gallery | 33 | 28 | 2 |
+| gallery | 57 | 40 | 14 |
 | before-after | 3 | 2 | 1 |
 | testimonials | 13 | 8 | 2 |
 | logos | 7 | 6 | 1 |
-| pricing | 13 | 8 | 2 |
+| pricing | 15 | 9 | 3 |
 | booking | 4 | 3 | 1 |
-| faq | 11 | 6 | 2 |
-| cta | 11 | 6 | 2 |
-| footer | 14 | 9 | 2 |
+| faq | 17 | 9 | 5 |
+| cta | 59 | 30 | 26 |
+| footer | 16 | 10 | 3 |
 | sticky | 2 | 1 | 1 |
-| announcement | 7 | 3 | 1 |
+| announcement | 9 | 4 | 2 |
 | map-hours | 2 | 1 | 1 |
 | team | 7 | 6 | 1 |
-| timeline | 4 | 3 | 1 |
+| timeline | 6 | 4 | 2 |
 | comparison | 7 | 2 | 2 |
 | offer | 2 | 1 | 1 |
-| animation-transition | 167 | 166 | 1 |
+| animation-transition | 289 | 227 | 62 |
 
 ## Counts by source
 
@@ -74,23 +74,30 @@ attribution detail: `THIRD-PARTY-NOTICES.md` at the kit root.
 | aceternity | 50 |
 | adapters | 30 |
 | bolt | 9 |
+| canvasui | 3 |
 | magicui | 41 |
+| motion | 5 |
+| scrolltide | 5 |
 | sections | 32 |
 | shadcn | 13 |
 | skiper | 69 |
+| smoothui | 5 |
 | templates/aceternity | 3 |
 | templates/magicui | 3 |
+| threeui | 100 |
 | twentyfirst | 62 |
+| unlumen | 3 |
 | v0 | 8 |
-| vanilla | 40 |
+| vanilla | 166 |
 | vengeance | 89 |
+| watermelon | 5 |
 
 ## Counts by route
 
 | Route | Count |
 |---|---|
-| adapted | 106 |
+| adapted | 346 |
 | clean-room | 137 |
-| distilled-archetype | 18 |
+| distilled-archetype | 30 |
 | original | 91 |
 | remix | 97 |

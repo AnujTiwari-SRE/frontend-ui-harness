@@ -781,9 +781,60 @@ export function validateBrief(inputBrief, opts = {}) {
   });
   if (namePriming.primed) warn('concept-name-priming', 'concept', namePriming.note);
 
+
+  // --- art direction (v20.3; distilled from frontend-design Apache-2.0 +
+  // ai-design-skills MIT — own-words rules, machine-checked) ---
+  // brief.art_direction {rationale, anti_default{cluster, declaration},
+  // orchestrated_moment{section, description, reduced_motion_fallback},
+  // type_layout_intent{display_role, layout_rhythm}}
+  // Missing = warning (strict fails, backward compatible); present but
+  // generic/incomplete = error. Generic = stock phrases with no subject.
+  const DEFAULT_CLUSTERS = ['cream-serif-terracotta','near-black-acid-accent','broadsheet-hairline','purple-gradient-saas','generic-card-grid','dark-glass-neon','none-justified'];
+  const GENERIC_ART = /\b(modern and clean|clean and modern|looks professional|professional look|visually appealing|eye-catching|stunning design|beautiful website|user-friendly design|sleek and modern)\b/i;
+  const art = isObj(brief.art_direction) ? brief.art_direction : null;
+  const artAudit = { present: Boolean(art), cluster: null, moment_section: null, pass: false };
+  if (!art) {
+    warn('art-direction-missing', 'art_direction',
+      'brief.art_direction {rationale, anti_default, orchestrated_moment, type_layout_intent} is missing — commit the art direction (strict mode fails on this; v20.3)');
+  } else {
+    const rationale = typeof art.rationale === 'string' ? art.rationale.trim() : '';
+    if (rationale.length < 60) err('art-direction', 'art_direction.rationale',
+      'rationale must be >=60 chars naming the subject/audience reason for this direction, not a stock phrase');
+    else if (GENERIC_ART.test(rationale)) err('art-direction-generic', 'art_direction.rationale',
+      'rationale uses a generic stock phrase; name the concrete subject, material or audience constraint instead');
+    const ad = isObj(art.anti_default) ? art.anti_default : {};
+    artAudit.cluster = typeof ad.cluster === 'string' ? ad.cluster : null;
+    if (!DEFAULT_CLUSTERS.includes(ad.cluster)) err('art-direction-cluster', 'art_direction.anti_default.cluster',
+      `cluster must be one of ${DEFAULT_CLUSTERS.join('|')} (the default look this build consciously avoids, or none-justified)`);
+    if (typeof ad.declaration !== 'string' || ad.declaration.trim().length < 30)
+      err('art-direction', 'art_direction.anti_default.declaration',
+        'declaration must state (>=30 chars) what replaces the avoided default cluster');
+    const om = isObj(art.orchestrated_moment) ? art.orchestrated_moment : {};
+    artAudit.moment_section = typeof om.section === 'string' ? om.section : null;
+    const orderedSections = (Array.isArray(brief.section_order) ? brief.section_order : [])
+      .map((x) => lower(isObj(x) ? x.id ?? x.name : x));
+    if (!om.section || !orderedSections.includes(lower(om.section)))
+      err('art-direction-moment', 'art_direction.orchestrated_moment.section',
+        'orchestrated_moment.section must name a section in section_order (one orchestrated moment, placed)');
+    if (typeof om.description !== 'string' || om.description.trim().length < 30)
+      err('art-direction', 'art_direction.orchestrated_moment.description',
+        'description must state (>=30 chars) the single orchestrated moment; scattered effects everywhere fail this intent');
+    if (typeof om.reduced_motion_fallback !== 'string' || om.reduced_motion_fallback.trim().length < 15)
+      err('art-direction', 'art_direction.orchestrated_moment.reduced_motion_fallback',
+        'reduced_motion_fallback is required (>=15 chars): what the moment becomes with prefers-reduced-motion');
+    const tl = isObj(art.type_layout_intent) ? art.type_layout_intent : {};
+    if (typeof tl.display_role !== 'string' || tl.display_role.trim().length < 15)
+      err('art-direction', 'art_direction.type_layout_intent.display_role',
+        'display_role must state (>=15 chars) the display type job (voice/weight/scale), not just a font name');
+    if (typeof tl.layout_rhythm !== 'string' || tl.layout_rhythm.trim().length < 15)
+      err('art-direction', 'art_direction.type_layout_intent.layout_rhythm',
+        'layout_rhythm must state (>=15 chars) the spacing/section rhythm intent');
+    artAudit.pass = !errors.some((e) => String(e.field || '').startsWith('art_direction'));
+  }
+
   // --- brief_audit completeness (validator-filled; strict fails closed) ---
   const AUDIT_FIELDS = ['source', 'facts', 'slop_hits', 'theme', 'diversity', 'catalogue',
-    'stack', 'concept', 'source_mix', 'concept_repeat', 'verdict', 'fallback_reason'];
+    'stack', 'concept', 'source_mix', 'concept_repeat', 'art_direction', 'verdict', 'fallback_reason'];
   if (!isObj(brief.brief_audit)) {
     warn('audit-missing', 'brief_audit',
       'brief_audit not filled yet; paste report.brief_audit from this run into the brief before building');
@@ -839,6 +890,7 @@ export function validateBrief(inputBrief, opts = {}) {
     concept_name_priming: namePriming,
     concept_repeat: conceptRepeat,
     source_mix: sourceMix,
+    art_direction: artAudit,
     verdict,
     fallback_reason: brief.fallback_reason === 'none' ? null : (brief.fallback_reason ?? null),
     repairs,

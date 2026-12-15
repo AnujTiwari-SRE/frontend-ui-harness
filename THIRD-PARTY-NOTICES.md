@@ -135,3 +135,41 @@ licence permitting redistribution could be found in the 2026-12-14
 source audit, so no components, code or assets from it appear in
 this kit. If a licence is published later, this section must be
 revisited before anything is added.
+
+## v20.3 curated sources (licence-checked 2026-12-15, primary sources)
+
+- **Watermelon UI — MIT (adapted).** `watermelon/` (5) + vanilla twins,
+  pattern re-implementations after WatermelonCorp/watermelon-platform
+  (https://github.com/WatermelonCorp/watermelon-platform), MIT, no pro
+  tier per official site. Curated subset only, not the full catalog.
+- **Motion core — MIT (adapted); Motion+ omitted.** `motion/` (5) +
+  twins after motiondivision/motion core patterns, MIT. Motion+ paid
+  APIs/examples are NOT used: terms ban bundling/redistribution as a
+  library and FX-type APIs ban porting.
+- **Scrolltide — MIT patterns only; library builds omitted.**
+  `scrolltide/` (5) + twins from the MIT skill patterns/house style
+  (scrolltide/ai-studio-skill). Dual licence: library builds/assets
+  may not be redistributed as templates/kits/libraries — none included.
+- **ThreeUI Community — MIT (adapted); Pro omitted.** `threeui/` (100) +
+  twins, original canvas-lite code (no three.js dependency added, no
+  remote thumbnails). Community edition MengTo/threeui is MIT; Pro/Beta
+  removed upstream and restricted — omitted.
+- **Smooth UI — MIT (adapted).** `smoothui/` (5) + twins after
+  educlopez/smoothui, MIT.
+- **Canvas UI — NOT ported (MIT + Commons Clause).** DavidHDev/canvas-ui
+  licence bans selling/sublicensing/redistributing components alone, in
+  a bundle, or as a port. `canvasui/` (3) + twins are original generic
+  canvas interaction patterns (distilled-archetype), no upstream code,
+  and do not count toward the source-mix quota.
+- **Unlumen UI — NOT ported (contradictory licence, stricter route).**
+  Public repo claims MIT but the author's licence page bans
+  redistribution in a UI kit/registry. `unlumen/` (3) + twins are
+  original generic luminous patterns (distilled-archetype), no upstream
+  code, excluded from the source-mix quota.
+- **frontend-design — Apache-2.0 (distilled into machinery).**
+  anthropics/skills frontend-design art-direction rules restated in own
+  words as the `art_direction` brief field + validator checks and lint
+  tells; no prompt text copied.
+- **ai-design-skills — MIT (distilled).** elayadesign/ai-design-skills
+  anti-slop/art-direction rules restated in own words into the same
+  machinery (see also the v19 intake note above).

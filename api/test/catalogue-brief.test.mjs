@@ -108,6 +108,13 @@ const goodBrief = async () => {
     fallback_reason: 'none',
     stack: 'react-tailwind',
     concept: { id: 'workshop-bench', metaphor: 'A working bench of chairs and tools', scene: 'Services laid out like tools on a bench' },
+    section_order: ['hero'],
+    art_direction: {
+      rationale: 'A neighbourhood salon sells trust and craft: bench-order layout and price-first typography carry the booking decision.',
+      anti_default: { cluster: 'cream-serif-terracotta', declaration: 'Warmth from photography and price clarity on token surfaces.' },
+      orchestrated_moment: { section: 'hero', description: 'Headline settles once with the price chip.', reduced_motion_fallback: 'Static headline and price chip.' },
+      type_layout_intent: { display_role: 'Direct, price-led display voice.', layout_rhythm: 'Tight bench rhythm.' },
+    },
   };
 };
 

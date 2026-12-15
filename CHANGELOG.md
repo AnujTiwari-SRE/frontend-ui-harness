@@ -4,6 +4,29 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.3.0] — 2026-12-15
+### Added
+- **Curated licence-checked sources (31 React + 31 vanilla twins;
+  catalogue 449 -> 701):** Watermelon UI 5, Motion core 5 (Motion+
+  omitted), Scrolltide MIT patterns 5 (library builds omitted),
+  ThreeUI Community 100 canvas-lite incl. cursor effects (Pro omitted, no three.js dep; full checklist docs/THREEUI-CHECKLIST.md),
+  Smooth UI 5 — all MIT adapted, token-only, reduced-motion safe.
+  Canvas UI 3 + Unlumen 3 are original distilled generic patterns
+  only: Canvas UI Commons Clause bans ports/redistribution and
+  Unlumen's licence page bans kit redistribution (stricter route);
+  neither counts toward the source-mix quota.
+- **Source-mix quota** extended to watermelon/motion/scrolltide/
+  threeui/smoothui (validator, checker, API mirror consistent).
+- **Art direction machinery:** `brief.art_direction` (rationale,
+  anti-default cluster + declaration, one orchestrated moment placed
+  in section_order with reduced-motion fallback, type/layout intent)
+  machine-checked in enhance-brief validator + API mirror; generic
+  rationale / unplaced moment / missing fallback fail; missing field
+  fails --strict. Distilled own-words from frontend-design
+  (Apache-2.0) + ai-design-skills (MIT).
+- **Impeccable/unslop lint tells (advisory):** eyebrow overuse,
+  gradient-text repeats, decorative numbered markers (sh + PS twin).
+
 ## [20.2.0] — 2026-12-14
 ### Added
 - **Stack picker law:** `brief.stack` is exactly the picker —

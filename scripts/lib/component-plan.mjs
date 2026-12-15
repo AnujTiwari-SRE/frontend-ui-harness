@@ -30,7 +30,7 @@
 //     source carries one. A planned non-vanilla id on html-css-js FAILs
 //     unless an exception with a reason is recorded.
 //   - Source-mix quota (plan >= 3 ids): >= 40% of the coverable planned
-//     ids must come from vengeance | skiper | twentyfirst (or vanilla
+//     ids must come from vengeance | skiper | twentyfirst | watermelon | motion | scrolltide | threeui | smoothui (or vanilla
 //     ports whose lineage/derived_from names one of those, or a plan
 //     entry whose source field names one). "Coverable" = the planned
 //     family has at least one such component available for the resolved
@@ -66,7 +66,11 @@ export const STACK_FRAMEWORK = {
   astro: 'astro',
   svelte: 'svelte',
 };
-export const NEW_LIBRARY_SOURCES = ['vengeance', 'skiper', 'twentyfirst'];
+// v20.3: curated licence-checked sources count toward the quota.
+// canvasui + unlumen deliberately excluded (Commons Clause / contradictory
+// licence page banning kit redistribution: distilled generic patterns only,
+// never quota evidence).
+export const NEW_LIBRARY_SOURCES = ['vengeance', 'skiper', 'twentyfirst', 'watermelon', 'motion', 'scrolltide', 'threeui', 'smoothui'];
 export const INTERACTIVE_FAMILIES = ['nav', 'faq', 'pricing', 'booking', 'cta', 'menu', 'comparison'];
 export const SOURCE_MIX_MIN_SHARE = 0.4;
 export const SOURCE_MIX_MIN_PLAN = 3;
@@ -391,7 +395,7 @@ export function evaluateSourceMix({
     autoExceptions.push({
       rule: 'source-mix-quota', kind: 'quota', auto: true, family, stack: resolvedStack,
       catalogue_ids: ids,
-      reason: 'no vengeance/skiper/twentyfirst component (or vanilla port with that lineage) ' +
+      reason: 'no new-library sources (vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/smoothui) component (or vanilla port with that lineage) ' +
         'in family "' + family + '" is available for stack "' + resolvedStack +
         '" in the catalogue; excluded from the quota denominator',
     });
@@ -410,7 +414,7 @@ export function evaluateSourceMix({
     quotaPass = coverable === 0 || share >= SOURCE_MIX_MIN_SHARE;
     if (!quotaPass && !waived.has('quota')) {
       failures.push('source-mix quota: ' + newLibrary + '/' + coverable + ' coverable planned components (' +
-        Math.round(share * 100) + '%) are from vengeance/skiper/twentyfirst (or vanilla ports with that ' +
+        Math.round(share * 100) + '%) are from new-library sources (vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/smoothui) (or vanilla ports with that ' +
         'lineage); at least 40% required — swap planned ids to the new libraries or record ' +
         'source_mix_exceptions=[{rule:"source-mix-quota", reason:"..."}]');
     }

@@ -271,7 +271,7 @@ markers remain required on every planned component's root):
 | `svelte` | Framework adapters (`*.svelte`, proof set); no adapter = recorded clean-room port. | Actual adapter/port imports + markers. |
 
 **Source-mix quota.** >=40% of planned ids come from
-vengeance/skiper/twentyfirst, or from vanilla twins whose
+vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/smoothui, or from vanilla twins whose
 catalogue lineage traces to those sources; and >=1 shadcn
 primitive is planned whenever interactive families are in the
 plan. A shortfall fails validation unless declared in
@@ -350,3 +350,22 @@ fallback, `fallback_reason` says so.
 Tests: `node --test scripts/enhance-brief.test.mjs` (valid brief,
 invented number, unflagged assumed, slop, diversity repeat, invalid
 fallback enum, unknown id + raw hex, strict promotion, repair behaviour).
+
+## Art direction (v20.3)
+
+`brief.art_direction{rationale, anti_default{cluster,declaration},
+orchestrated_moment{section,description,reduced_motion_fallback},
+type_layout_intent{display_role,layout_rhythm}}` is required for
+--strict. Validator rules: rationale >=60 chars and free of stock
+phrases ("modern and clean", "visually appealing", ...); cluster one
+of cream-serif-terracotta | near-black-acid-accent |
+broadsheet-hairline | purple-gradient-saas | generic-card-grid |
+dark-glass-neon | none-justified, with a declaration of what replaces
+it; exactly one orchestrated moment, placed in a section_order slot,
+with a reduced-motion fallback; display-role and layout-rhythm intent
+stated. Distilled in own words from frontend-design (Apache-2.0,
+anthropics/skills) and ai-design-skills (MIT, elayadesign); see
+THIRD-PARTY-NOTICES.md. Source-mix quota sources (v20.3):
+vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/
+smoothui or vanilla lineage thereof. Canvas UI and Unlumen distilled
+patterns never count (licence-restricted).

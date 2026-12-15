@@ -75,3 +75,15 @@ Warnings are **fixed or recorded with a reason**, never silently
 waved through — and a warning that recurs across builds is a
 promotion candidate for a hard rule, via the self-improvement
 protocol (Stage 6, `--from-qa`).
+
+## v20.3 measurable tells (lint, advisory)
+
+Deterministic residue of the default clusters, warned by lint-ui
+(opt-out `lint-ui-allow-slop`): `slop-eyebrow-overuse` (>3 all-caps
+tracked eyebrows in one file), `slop-gradient-text` (>1 gradient-text
+usage — one orchestrated moment, not every heading),
+`slop-numbered-marker` (decorative 01/02/03 markers where content is
+not a real sequence). Subjective residue stays with this human-craft
+checklist; the brief-side gate is `art_direction` (see
+enhance-brief-and-brief-audit.md). Distilled own-words from
+frontend-design (Apache-2.0) + ai-design-skills (MIT).

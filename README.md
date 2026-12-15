@@ -76,6 +76,148 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
+## v20.3 — curated sources + art direction
+
+Watermelon, Motion core, Scrolltide patterns, ThreeUI Community and
+Smooth UI join the catalogue (MIT adapted, React + vanilla twins);
+Canvas UI and Unlumen contribute distilled generic patterns only
+(licence-restricted, no ports, no quota credit). Catalogue: 701.
+`brief.art_direction` is machine-checked; lint warns on
+default-cluster tells.
+
+## Using frontend-design + ai-design-skill inside the harness
+
+Two upstream skills feed the harness's art-direction machinery
+(distilled in own words; no prompt text copied — frontend-design is
+Apache-2.0 from anthropics/skills, ai-design-skills is MIT from
+elayadesign; see `THIRD-PARTY-NOTICES.md`):
+
+- **frontend-design** contributes art direction: commit to a subject-
+  specific direction, avoid the default clusters (cream+serif+
+  terracotta, near-black+acid accent, broadsheet hairlines), one
+  orchestrated moment instead of scattered effects, type with a job.
+- **ai-design-skill(s)** contributes anti-slop discipline: concrete
+  mechanisms over stock phrases, intake/copy honesty, measurable
+  tells over vibes.
+
+How the harness consumes them (machinery, not prompt text):
+`brief.art_direction{rationale, anti_default, orchestrated_moment,
+type_layout_intent}` is validated by
+`node scripts/enhance-brief.mjs validate enhance-brief.json --strict`
+(generic rationale, unplaced moment, or missing reduced-motion
+fallback fail), mirrored in the API, and lint warns on measurable
+residue (`slop-eyebrow-overuse`, `slop-gradient-text`,
+`slop-numbered-marker`).
+
+Do: write the rationale from the subject/audience; name the cluster
+you avoid and what replaces it; place one moment and its settled
+state. Don't: paste skill prompt text into a brief, claim a direction
+the sections don't stage, or scatter effects to look designed.
+
+Example flow: raw request -> ui-hydrate (Stage 0.5 repair) ->
+enhance-brief with art_direction + component plan -> validate
+--strict -> build -> lint + check-component-plan + verify ->
+report with components_used grouped by source.
+
+## Copy-paste prompts (best UI version)
+
+Each prompt invokes the harness machinery explicitly. Replace the
+bracketed parts. Prompts are validated by
+`scripts/readme-prompts.test.mjs` in CI.
+
+### Landing page
+```text
+Use the Frontend UI Harness. Build a landing page for [product, audience, primary action].
+Stack: react-tailwind. Roll archetype/palette/voice and a fresh concept (not name-primed).
+Author enhance-brief.json with facts ledger (invent nothing; badge assumed content),
+art_direction (subject-specific rationale, anti-default cluster + declaration, one
+orchestrated moment with reduced-motion fallback), and a component_plan meeting the
+source-mix quota (>=40% vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/
+threeui/smoothui + >=1 shadcn primitive). Validate --strict before building.
+Build with real catalogue imports + data-component markers, tokens only.
+Run lint, check-component-plan and verify; no skipped gates.
+Report components_used grouped by source with gate results.
+```
+
+### Dashboard / workspace
+```text
+Use the Frontend UI Harness. Build a dashboard for [product, operators, main job].
+Stack: react-tailwind, surface dashboard (L8 pool). Fresh concept, anti-repeated
+against my last builds. enhance-brief.json first: facts ledger, art_direction,
+component_plan under the source-mix quota with shadcn primitives for interactive
+families. Validate --strict. Real imports only, markers on planned roots,
+five states (default/hover-focus/loading/empty/error), tabular numbers.
+Gates: lint + check-component-plan + verify, none skipped.
+Report components_used grouped by source.
+```
+
+### Local-business site
+```text
+Use the Frontend UI Harness. Website for [business, area, services, real prices/ratings only].
+Stack: [html-css-js or react-tailwind — say which]. Business theme from the registry,
+fresh concept, art_direction from the trade and neighbourhood (no cream-serif default).
+Facts ledger: only facts I gave are real; everything else assumed + badged data-assumed.
+component_plan under the source-mix quota (vanilla twins with lineage for HTML).
+Validate enhance-brief --strict, build, run lint + check-component-plan + verify.
+Report components_used grouped by source and every assumption.
+```
+
+### Redesign / make again (fresh concept)
+```text
+Use the Frontend UI Harness. Make [page] again — fresh concept roll, NOT an edit
+of the previous page. Stack: [same stack as last time]. New concept/motif
+(same-project repeat fails), new palette/type draw, component overlap <= 0.5.
+art_direction must name the previous default cluster avoided this time.
+enhance-brief --strict before building; real imports/twins, markers, source-mix quota.
+Gates: lint + check-component-plan + verify. Report components_used by source
+and what changed vs the previous build.
+```
+
+### Plain HTML
+```text
+Use the Frontend UI Harness. Build [page] as plain HTML/CSS/JS, no build step.
+Stack: html-css-js. Fresh concept, anti-repeated. Use catalogue vanilla twins (genuine ports with lineage),
+component_plan under the source-mix quota, art_direction committed,
+enhance-brief validated --strict. Tokens only, 390px safe, reduced-motion safe.
+Twin files included in the output, markers present.
+Gates: lint + check-component-plan. Report components_used grouped by source.
+```
+
+### React (component-rich)
+```text
+Use the Frontend UI Harness. Build [page] in React + Tailwind from the stack-02 starter.
+Stack: react-tailwind. Pick components by looking in examples/catalogue-gallery,
+plan exact catalogue ids under the source-mix quota (>=40% new-library sources
++ shadcn), fresh concept, art_direction committed. enhance-brief --strict first.
+Real imports (marker-only fails), data-component markers, tokens only.
+Build must pass tsc + vite. Gates: lint + check-component-plan + verify.
+Report components_used grouped by source.
+```
+
+### Premium / animation-heavy
+```text
+Use the Frontend UI Harness. Build [page], premium and animation-heavy, not simple.
+Stack: [react-tailwind or html-css-js]. One orchestrated moment in art_direction
+plus supporting motion from motion/scrolltide/threeui catalogue patterns;
+transform/opacity only, DPR/particle caps on canvas, pause offscreen,
+reduced-motion settled states everywhere. Fresh concept, source-mix quota component plan,
+enhance-brief --strict. Gates: lint + check-component-plan + verify, none skipped.
+Report components_used grouped by source and the performance budget kept.
+```
+
+### Bad / vague prompt repair
+```text
+Use the Frontend UI Harness. My prompt is vague: "[paste the vague prompt]".
+Run Stage 0.5 prompt repair: score completeness, silently expand from the
+surface class, ask me at most 3 choice questions only if IA/offer/trust
+depends on it, ledger every assumed fact and badge assumed content.
+Then enhance-brief (Stack: pick upfront, fresh concept, art_direction,
+source-mix quota component plan), validate --strict, build with real imports/twins.
+Gates: lint + check-component-plan + verify. Report components_used
+grouped by source and every assumption you made.
+```
+
+
 ## v20.2 — real component usage + concept axis
 Stack picker law (not-specified defaults to React + Tailwind front
 end; HTML/CSS/JS, Next.js, Vue, Astro, Svelte all first-class),

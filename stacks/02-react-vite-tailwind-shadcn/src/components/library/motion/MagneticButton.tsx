@@ -1,0 +1,16 @@
+// Motion core pattern, re-implemented token-only (MIT, github.com/motiondivision/motion; Motion+ omitted).
+"use client";
+import { useEffect, useId, useRef, useState } from "react";
+import { cn } from "../../../lib/utils";
+export type MagneticButtonProps = { label: string; href: string; className?: string };
+/** CTA that leans toward the pointer, still a plain link. Pointer-only enhancement; keyboard and touch get a plain CTA. */
+export function MagneticButton({ label, href, className }: MagneticButtonProps) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const move = (e: React.PointerEvent) => { const el = ref.current; if (!el) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || e.pointerType !== "mouse") return;
+    const r = el.getBoundingClientRect();
+    el.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.28}px)`; };
+  return (<a ref={ref} href={href} onPointerMove={move} onPointerLeave={() => { if (ref.current) ref.current.style.transform = ""; }}
+    className={cn("inline-flex min-h-11 items-center rounded-lg bg-primary px-5 py-2.5 font-medium text-primary-foreground transition-transform duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}>{label}</a>);
+}
+export default MagneticButton;

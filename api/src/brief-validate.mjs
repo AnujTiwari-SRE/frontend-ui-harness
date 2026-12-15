@@ -285,7 +285,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     : (typeof rawConcept === 'string' && rawConcept.trim()
         ? { id: rawConcept.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'), metaphor: rawConcept.trim(), scene: null } : null);
   if (!concept || !concept.id) warn('concept_missing','concept','brief.concept {id,metaphor,scene} required (strict)');
-  const NEW_LIBS = new Set(['vengeance','skiper','twentyfirst']);
+  const NEW_LIBS = new Set(['vengeance','skiper','twentyfirst','watermelon','motion','scrolltide','threeui','smoothui']); // canvasui+unlumen excluded: restricted/contradictory licence, distilled only
   const planIds = [...new Set(ids)];
   let sourceMix = { total: planIds.length, new_library: 0, share: null, shadcn: 0, exceptions: [] };
   if (kit && kit.catalogue.available && planIds.length) {
@@ -299,10 +299,26 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     const hasExc = rule => exc.some(e => isObj(e) && e.rule === rule && typeof e.reason === 'string' && e.reason.trim());
     if (exc.some(e => !isObj(e) || !e.reason)) err('source_mix_exception_reason','source_mix_exceptions','every source_mix exception needs a reason');
     if (planIds.length >= 3 && sourceMix.share !== null && sourceMix.share < 0.4 && !hasExc('source-mix-quota'))
-      err('source-mix-quota','component_plan',`source-mix quota: ${sourceMix.new_library}/${entries.length} planned components from vengeance/skiper/twentyfirst (<40%)`);
+      err('source-mix-quota','component_plan',`source-mix quota: ${sourceMix.new_library}/${entries.length} planned components from new-library sources (<40%)`);
     const INTERACTIVE = new Set(['nav','faq','pricing','booking','cta','menu','comparison']);
     if (entries.some(e => INTERACTIVE.has(e.family)) && sourceMix.shadcn === 0 && !hasExc('shadcn-interactive') && !hasExc('shadcn-primitive'))
       err('shadcn-primitive','component_plan','interactive families planned but no shadcn primitive in plan');
+  }
+  // art_direction mirror (v20.3): missing warns; generic/unplaced fails.
+  const art = isObj(brief.art_direction) ? brief.art_direction : null;
+  let artDirection = { present: Boolean(art), pass: false };
+  if (!art) warn('art_direction_missing','art_direction','brief.art_direction {rationale, anti_default, orchestrated_moment, type_layout_intent} required (strict)');
+  else {
+    const rationale = typeof art.rationale === 'string' ? art.rationale.trim() : '';
+    if (rationale.length < 60 || /\b(modern and clean|clean and modern|visually appealing|eye-catching|stunning design)\b/i.test(rationale))
+      err('art-direction-generic','art_direction.rationale','rationale must be >=60 chars, subject-specific, no stock phrases');
+    const om = isObj(art.orchestrated_moment) ? art.orchestrated_moment : {};
+    const ordered = (Array.isArray(brief.section_order) ? brief.section_order : []).map(x => String(isObj(x) ? (x.id ?? x.name) : x).toLowerCase());
+    if (!om.section || !ordered.includes(String(om.section).toLowerCase()))
+      err('art-direction-moment','art_direction.orchestrated_moment.section','orchestrated_moment.section must be in section_order');
+    if (typeof om.reduced_motion_fallback !== 'string' || om.reduced_motion_fallback.trim().length < 15)
+      err('art-direction','art_direction.orchestrated_moment.reduced_motion_fallback','reduced_motion_fallback required');
+    artDirection.pass = !errors.some(e => String(e.field||'').startsWith('art_direction'));
   }
   let conceptRepeat = { status: 'none' };
   if (concept?.id) {
@@ -328,7 +344,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       palette_rationale: paletteRationale,
       typography_rationale: typographyRationale,
       diversity: { previous_present: previousList.length > 0, checked: diversityChecked, repeated_axes: repeatedAxes, current },
-      stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix,
+      stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix, art_direction: artDirection,
       catalogue: { available: kit ? kit.catalogue.available : null, checked_ids: ids, missing_ids: missingIds },
     },
     errors,

@@ -59,6 +59,9 @@ function Scan-File([string]$f) {
     if ($line -match 'transition:[^;}]*\b(top|left|right|bottom|width|height)\b') { Note "${f}:${n}: layout-transition: transitions must target transform/opacity/colors - never top/left/width/height" }
     if (-not $allowPurple -and $line -match '(?i)linear-gradient\([^)]*(violet|purple|#7c3aed|#8b5cf6|#a855f7|#9333ea|#6d28d9)') { Note "${f}:${n}: ai-purple-gradient: unrequested purple/violet gradients are banned - pick a curated palette (opt-out: lint-ui-allow-purple when the user asked for purple)" }
     if (-not $allowSlop -and $line -match '(?i)\b(unleash|elevate|seamless|next-gen|next-generation|empower|supercharge|delve|tapestry|testament|revolutionize|cutting-edge|streamline|all-in-one|built for modern teams)\b') { Warn "${f}:${n}: slop-lexical: possible AI cliche in UI copy - rewrite with a concrete mechanism or drop it (human-craft-and-unslop-gate.md; opt-out: lint-ui-allow-slop)" }
+    # v20.3 impeccable/unslop tells (advisory; parity with lint-ui.sh)
+    if (-not $allowSlop -and $line -match 'bg-clip-text') { $script:GradTextCount = 1 + [int]$script:GradTextCount; if ($script:GradTextCount -eq 2) { Warn "${f}:${n}: slop-gradient-text: multiple gradient-text usages - one orchestrated moment, not every heading (opt-out: lint-ui-allow-slop)" } }
+    if (-not $allowSlop -and $line -match '>\s*0[1-9]\s*<') { Warn "${f}:${n}: slop-numbered-marker: decorative 01/02/03 section markers are a default tell unless the content is a real sequence (opt-out: lint-ui-allow-slop)" }
     if ($f -match '\.css$' -and -not $allowLayout) {
       if ($line -match '@keyframes') { $inKeyframes = $true }
       elseif ($inKeyframes -and $line -match '^\s*(width|height|top|left|margin|padding)\s*:') { Note "${f}:${n}: layout-anim: do not animate width/height/top/left/margin/padding inside @keyframes - use transform/opacity" }
