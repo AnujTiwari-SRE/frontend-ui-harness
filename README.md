@@ -21,7 +21,7 @@ An accessible deployment-region select: proper listbox semantics, latency figure
 ## The 4 layers
 1. **Token Layer** — `core/tokens.css` (+ `tokens.json`, `tailwind-v4-theme.css`): complete semantic system (surfaces, typography, accents, status, structure, spacing, radius, elevation), light + dark, full OKLCH values mapped 1:1 into Tailwind v4 via `@theme inline`.
 2. **Policy Layer** — `core/AGENTS.md` (~80 lines, strict, rules at top AND bottom) + `core/DESIGN.md` (typography scale, 4/8 rhythm, surface layering, density modes, 390/768/1440 rules, anti-slop list, 7 Bad-vs-Good pairs, head contract). Deep heuristics live in on-demand `skills/`, not in base context.
-3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 46 primitives and 17 Golden components (AppShell, LandingPage, DataTable, FormDialog, StateViews, CommandPalette, …), plus a 34-file auto-routing **blueprint library** (`core/blueprints/` — a ROUTER, the visual-craft Baseline 00, and page/component blueprints 01–32) that the architect, builder and verify skills execute by default.
+3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 46 primitives and 17 Golden components (AppShell, LandingPage, DataTable, FormDialog, StateViews, CommandPalette, …), plus a 39-file auto-routing **blueprint library** (`core/blueprints/` — a ROUTER, the visual-craft Baseline 00, page blueprints 01–12, component blueprints 13–32, opt-in 34/35/37 inside the cap, and contracts 33/36 beside it) that the architect, builder and verify skills execute by default.
 4. **Verification Layer** — `scripts/lint-ui.sh` (raw palette/hex/inline-svg/placeholder/empty-catch, raw-`<select>` ban, SEO head rules + typecheck), Claude Code `PostToolUse` hook (`configs/claude-settings.json`), Playwright MCP (`configs/mcp.json`), and `verification/verify.mjs` (console/page errors, HTTP >= 400, overflow, a11y, contrast, CLS, tap targets, dark-ladder + heading-hierarchy craft gates, rendered SEO head gates, screenshots at 1440x900 + 390x844, light + dark).
 
 **HTTP API:** `api/` wraps the kit (blueprint routing, components, catalogue, themes, tokens, brief rolls + validation, brand extraction, verify) as a zero-dependency Node `/v1` service for private-network hosting — see [`api/README.md`](api/README.md) and [`api/RUNBOOK.md`](api/RUNBOOK.md).
@@ -39,7 +39,7 @@ An accessible deployment-region select: proper listbox semantics, latency figure
 The scaffolder copies the starter, injects core tokens/DESIGN/AGENTS, symlinks `CLAUDE.md -> AGENTS.md`, installs skills into `.agents/skills/` + `.claude/skills/`, writes `.claude/settings.json` + `.mcp.json`, copies lint + verification, runs `bun install` (JS stacks) and finishes with a green `lint-ui.sh` run.
 
 ## Workflow for every task
-Hydrate (`ui-hydrate` Context Packet) -> Architect plan opening with an `Active Blueprints: 00 + …` line (`ui-architect`) -> Scoped build (2-4 files, `ui-builder`) -> `bash scripts/lint-ui.sh` -> `node verification/verify.mjs --url <dev-url>` -> Review audit (`review-prompt.md`). See START-HERE.md for the 3 agent setups.
+Hydrate (`ui-hydrate` Context Packet) -> Architect plan opening with an `Active Blueprints: 00 + … · Contracts: 33, 36` line (`ui-architect`) -> Scoped build (2-4 files, `ui-builder`) -> `bash scripts/lint-ui.sh` + `node scripts/check-contracts.mjs` -> `node verification/verify.mjs --url <dev-url>` -> Review audit (`review-prompt.md`). See START-HERE.md for the 3 agent setups.
 
 ## Visual edits (click-to-source, dev only)
 
@@ -66,8 +66,8 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **verify.mjs** now audits card padding, sibling card gaps, bottom-composer clipping and oversized neon backgrounds (HSL-measured) into `verify-report.json`, and measures WCAG contrast through a canvas so OKLCH colours are read correctly.
 
 ## Blueprint library (v10)
-- **34 files in `core/blueprints/`** (mirrored into `skills/ui-builder/blueprints/`): `ROUTER.md`, the always-on `00-visual-craft-baseline.md`, 12 page blueprints (01–12: dashboards, landing, pricing, auth, settings, CRM inbox, AI chat, kanban, docs, ecommerce, profile) and 20 component/polish blueprints (13–32: select, command palette, data table, charts, forms, dialogs, navigation, toasts, uploads, code/diff, KPI bento, states, theming, motion, mobile/PWA, calendar, realtime, approvals, redesign audit). Each carries exact token values, a five-state anatomy, and explicit anti-patterns.
-- **Default-Unless-Overridden routing:** every UI request loads Baseline 00 + exactly one page blueprint + 1–3 component blueprints, unless the user, the project `DESIGN.md`, or a named override says otherwise. `ui-architect` states the selection (`Active Blueprints: 00 + …`) as the first line of every plan; `ui-verify` audits each active blueprint's anti-pattern section.
+- **39 files in `core/blueprints/`** (mirrored into `skills/ui-builder/blueprints/`): `ROUTER.md`, the always-on `00-visual-craft-baseline.md`, 12 page blueprints (01–12: dashboards, landing, pricing, auth, settings, CRM inbox, AI chat, kanban, docs, ecommerce, profile), 20 component/polish blueprints (13–32: select, command palette, data table, charts, forms, dialogs, navigation, toasts, uploads, code/diff, KPI bento, states, theming, motion, mobile/PWA, calendar, realtime, approvals, redesign audit), 3 opt-in blueprints inside the cap (34 GSAP/Motion choreography, 35 real R3F 3D, 37 spline/distilled scene — trigger-gated only) and 2 contracts beside the cap (33 editor/agent hygiene, 36 generated AI_RULES digest). Each carries exact token values, a five-state anatomy, and explicit anti-patterns.
+- **Default-Unless-Overridden routing:** every UI request loads Baseline 00 + exactly one page blueprint + 1–3 component/opt-in blueprints (13–32 plus 34/35/37) · Contracts: 33, 36 beside the cap, unless the user, the project `DESIGN.md`, or a named override says otherwise. `ui-architect` states the selection (`Active Blueprints: 00 + … · Contracts: 33, 36`) as the first line of every plan; `ui-verify` audits each active blueprint's anti-pattern section, contracts included.
 - **Recalibrated dark ladder** (background `oklch(0.125 0.012 255)` — deep enough to kill the chalky look) with new verify.mjs craft gates: a chalky dark canvas or a flat heading hierarchy now fails verification.
 
 ## v11 additions — native SEO layer
@@ -75,6 +75,29 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Enforced, not advised:** lint-ui gained `seo-*` rules for static `index.html` projects, and verify.mjs gained rendered `seo` gates (title, description, canonical, OG, h1 count, `<main>` landmark) on every route — framework metadata (Next, TanStack) is covered by the rendered gates.
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
+
+## v20.5 — choreography, real 3D, contracts beside the cap
+
+Blueprint library: **39 files** (38 numbered blueprints 00–37 + ROUTER).
+Opt-in blueprints inside the 1–3 cap, trigger-gated only: **34**
+GSAP/Motion choreography (one engine owns each element, one GPU
+allowlist, LazyMotion discipline, no pinning below 1024px), **35** real
+R3F 3D and **37** spline/distilled scene (route committed in the brief,
+poster fallback, payload budget). Contracts beside the cap — never
+displacing a component slot, Section 8 audited like the rest: **33**
+editor/agent hygiene and **36** generated AI_RULES digest
+(`scripts/emit-ai-rules.mjs`, digest recorded in the brief). Brief
+schema grows additively after `art_direction` (schema stays 1.0):
+`motion_choreography`, `scene_3d`, `contracts` — missing warns/strict-
+fails only under its blueprint trigger, present-but-invalid always
+errors, in both the CLI validator and the API mirror. API routing adds
+34/35/37 intent routes, caps component slots at 3, and returns
+contracts in a separate `contracts` field. Static gate:
+`scripts/check-contracts.mjs` (+ PowerShell wrappers), wired into
+installers, scaffolder copy lists and CI. Catalogue unchanged:
+**1,309 components / 26 families** (version stamp only). GSAP/Spline
+runtimes are proprietary and never vendored — npm/hosted dependencies
+only (see THIRD-PARTY-NOTICES.md).
 
 ## v20.4 — everything licence-clean, ThreeUI refined
 

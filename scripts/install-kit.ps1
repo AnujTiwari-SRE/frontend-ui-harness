@@ -50,7 +50,7 @@ Copy-Item (Join-Path $Kit "core/references/*.md") $RefDest -Force
 # v18: feature scripts + vendored axe + content packs ship into installs
 # the same way references do (learned memory below is never overwritten).
 New-Item -ItemType Directory -Force -Path (Join-Path $Dir "scripts/lib"), (Join-Path $Dir "verification/vendor"), (Join-Path $Dir "content-packs") | Out-Null
-foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs", "enhance-brief.mjs", "build-catalogue.mjs", "check-catalogue.mjs", "check-component-plan.mjs")) {
+foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs", "enhance-brief.mjs", "build-catalogue.mjs", "check-catalogue.mjs", "check-component-plan.mjs", "check-contracts.mjs", "emit-ai-rules.mjs", "check-contracts.ps1", "emit-ai-rules.ps1")) {
   Copy-Item (Join-Path $Kit "scripts/$s") (Join-Path $Dir "scripts/$s") -Force
 }
 Copy-Item (Join-Path $Kit "scripts/lib/color.mjs") (Join-Path $Dir "scripts/lib/color.mjs") -Force
@@ -76,9 +76,9 @@ if (-not (Test-Path $MemDest)) { New-Item -ItemType Directory -Force -Path $MemD
 $GlobalMem = $env:UI_HARNESS_MEMORY_DIR
 if (-not $GlobalMem) { $GlobalMem = Join-Path $HOME ".ui-harness/memory" }
 if (-not (Test-Path $GlobalMem)) { New-Item -ItemType Directory -Force -Path $GlobalMem | Out-Null; Copy-Item (Join-Path $Kit "memory/*") $GlobalMem -Force }
-# v10: blueprint library must arrive complete (34 files) wherever skills land.
+# v10: blueprint library must arrive complete (39 files) wherever skills land.
 foreach ($bpDir in @((Join-Path $Dir ".agents/skills/ui-builder/blueprints"), (Join-Path $Dir ".claude/skills/ui-builder/blueprints"))) {
-  if (Test-Path $bpDir) { $n = (Get-ChildItem $bpDir -Filter *.md).Count; if ($n -ne 34) { Write-Warning "install-kit: $bpDir has $n blueprint files (expected 34)" } }
+  if (Test-Path $bpDir) { $n = (Get-ChildItem $bpDir -Filter *.md).Count; if ($n -ne 39) { Write-Warning "install-kit: $bpDir has $n blueprint files (expected 39)" } }
 }
 if (Want "cursor") { Copy-Skills (Join-Path $Dir ".cursor/skills") }
 if (Want "codex") {

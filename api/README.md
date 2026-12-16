@@ -4,8 +4,11 @@ A tiny **Node-stdlib-only** HTTP API (zero dependencies) that serves the
 Frontend UI Harness kit — blueprint routing, components, tokens, brief
 rolls, brand extraction, markup verification, the v20 component catalogue
 (`GET /v1/catalogue`), business themes + font pairings + palette characters (`GET /v1/themes`),
-and deterministic brief validation (`POST /v1/brief/validate`, mirroring
-the canonical kit validator `scripts/enhance-brief.mjs validate`) — to clients like
+deterministic brief validation (`POST /v1/brief/validate`, mirroring
+the canonical kit validator `scripts/enhance-brief.mjs validate`, incl.
+v20.5 `motion_choreography`/`scene_3d`/`contracts`), and blueprint
+routing with opt-in 34/35/37 inside the 1–3 component cap plus
+contracts 33/36 in a separate `contracts` field — to clients like
 LocalCraft. It lives in the `api/` folder of the Frontend UI Harness kit
 repo; run from a kit checkout, `KIT_DIR` defaults to the parent directory
 (the kit root) when unset.

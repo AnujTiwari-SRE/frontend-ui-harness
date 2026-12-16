@@ -24,6 +24,22 @@
 // vue/svelte/astro per-stack evidence) or vanilla twin inclusion
 // (html-css-js), and the auto-recorded history entry carries concept +
 // stack (picker values, aliases normalised) alongside builtComponents.
+// v20.5 frame-perf gate (report.framePerf, post-loop): per route x
+// viewport (1440x900, 390x844), light theme, scripted scroll-through
+// (half-viewport steps to the bottom and back) with a rAF frame-delta
+// recorder; median/p95/max frame ms + long-frame (>50ms) count are
+// reported. Budget: median frame <= 34ms by default — sustained
+// sub-30fps scrolling — overridable via --frame-budget-ms or brief
+// perf_budget.frame_ms_median; --skip-frame-perf records a skipped
+// status + WARN, never a silent pass. Policy, honestly: headless
+// Chromium frame times are a floor/proxy, not the user's laptop
+// verdict, so the gate hard-fails only past the budget and WARNs in
+// the 20ms..budget band (degradation visible before it is jank).
+// Reduced motion is respected and checked: the budget pass runs with
+// no-preference emulation, plus one desktop reduced-motion pass that
+// is warn-only (median still past budget there = animations are not
+// actually reduced). Fewer than 10 recorded frames (very short page)
+// warns as insufficient data instead of passing or failing.
 import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,7 +52,7 @@ try {
   // Fallback (Mac, Windows, any OS): Playwright is not installed. Record the
   // skip in the report, print the manual checklist, exit 0 - never crash,
   // and never let a skipped gate read as a pass.
-  try { mkdirSync('.verify-artifacts', { recursive: true }); writeFileSync('.verify-artifacts/verify-report.json', JSON.stringify({ status: 'skipped_no_playwright', startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], failures: 0 }, null, 2)) } catch {}
+  try { mkdirSync('.verify-artifacts', { recursive: true }); writeFileSync('.verify-artifacts/verify-report.json', JSON.stringify({ status: 'skipped_no_playwright', startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], framePerf: [], failures: 0 }, null, 2)) } catch {}
   console.warn('WARNING: Playwright is not installed, so the automated browser gate cannot run.')
   console.warn('Install it with: bun add -d playwright && bun x playwright install chromium')
   console.warn('Until then, run this manual checklist instead:\n')
@@ -47,8 +63,18 @@ const args = process.argv.slice(2)
 const get = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
 const base = get('--url', 'http://localhost:5173')
 const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean)
+// v20.5 frame budget: --frame-budget-ms wins, then brief
+// perf_budget.frame_ms_median, then the 34ms default (see header).
+let briefFrameBudgetMs = null
+try {
+  const b = JSON.parse(readFileSync('design-brief.json', 'utf8'))
+  const v = Number(b && b.perf_budget && (b.perf_budget.frame_ms_median ?? b.perf_budget.median_frame_ms))
+  if (v > 0) briefFrameBudgetMs = v
+} catch {}
+const frameBudgetMs = Number(get('--frame-budget-ms', '')) || briefFrameBudgetMs || 34
+const skipFramePerf = args.includes('--skip-frame-perf')
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [], componentPlan: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [], componentPlan: [], framePerf: [] }
 let failures = 0
 const builtMarkersByRoute = {}
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
@@ -941,6 +967,96 @@ for (const route of routes) {
     report.motionAudits.push(audit)
     if (stuck.length || errs.length) { failures++; console.log('FAIL motion ' + route + ' reduced=' + reduced + ': stuck=' + stuck.join(', ') + ' ' + errs.join(' | ')) } else console.log('PASS motion ' + route + ' reduced=' + reduced)
     await page.close()
+  }
+}
+// v20.5 frame-perf gate: scripted scroll-through rAF frame budget,
+// post-loop (theme is irrelevant to frame cost, so no 4x main-loop
+// multiplication). Budget + warn/fail policy in the header comment.
+if (skipFramePerf) {
+  report.framePerf.push({ status: 'skipped_flag', budgetMs: frameBudgetMs })
+  console.log('WARN framePerf: skipped via --skip-frame-perf (budget median <= ' + frameBudgetMs + 'ms not measured)')
+} else {
+  const frameWarnMs = Math.min(20, frameBudgetMs * 0.75)
+  const framePasses = [
+    { viewport: 'desktop', size: { width: 1440, height: 900 }, reduced: false },
+    { viewport: 'mobile', size: { width: 390, height: 844 }, reduced: false },
+    { viewport: 'desktop', size: { width: 1440, height: 900 }, reduced: true },
+  ]
+  for (const route of routes) {
+    for (const pass of framePasses) {
+      const page = await browser.newPage({ viewport: pass.size })
+      await page.emulateMedia({ reducedMotion: pass.reduced ? 'reduce' : 'no-preference' })
+      const errs = []
+      page.on('pageerror', e => errs.push('pageerror: ' + e.message))
+      await page.addInitScript(() => {
+        window.__frames = []
+        let last = null
+        const tick = (t) => {
+          if (last !== null) window.__frames.push(t - last)
+          last = t
+          requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      })
+      await page.goto(base + route, { waitUntil: 'networkidle' }).catch(e => errs.push('goto: ' + e.message))
+      // Scroll through: half-viewport steps to the bottom and back,
+      // rAF-paced settle between steps; bounded so tall pages terminate.
+      await page.evaluate(async () => {
+        const step = Math.max(200, Math.floor(window.innerHeight / 2))
+        const settle = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+        let guard = 0
+        for (let y = 0; y <= document.body.scrollHeight && guard < 200; y += step, guard++) {
+          window.scrollTo(0, y)
+          await settle()
+          await new Promise(r => setTimeout(r, 40))
+        }
+        for (let y = document.body.scrollHeight; y >= 0 && guard < 400; y -= step, guard++) {
+          window.scrollTo(0, y)
+          await settle()
+          await new Promise(r => setTimeout(r, 40))
+        }
+        window.scrollTo(0, 0)
+      }).catch(e => errs.push('scroll: ' + e.message))
+      await page.waitForTimeout(300)
+      const stats = await page.evaluate(() => {
+        // Drop the first delta (recorder warm-up) and >1s gaps
+        // (navigation/idle stalls are not frame cost).
+        const deltas = (window.__frames || []).slice(1).filter(d => d > 0 && d <= 1000).sort((a, b) => a - b)
+        if (!deltas.length) return { frames: 0, medianMs: null, p95Ms: null, maxMs: null, longFrames: 0 }
+        const at = (q) => Math.round(deltas[Math.min(deltas.length - 1, Math.floor(q * deltas.length))] * 10) / 10
+        return {
+          frames: deltas.length,
+          medianMs: at(0.5),
+          p95Ms: at(0.95),
+          maxMs: Math.round(deltas[deltas.length - 1] * 10) / 10,
+          longFrames: deltas.filter(d => d > 50).length,
+        }
+      }).catch(() => ({ frames: 0, medianMs: null, p95Ms: null, maxMs: null, longFrames: 0 }))
+      const entry = { route, viewport: pass.viewport, reducedMotion: pass.reduced, budgetMs: frameBudgetMs, warnMs: frameWarnMs, ...stats, errors: errs }
+      const label = 'framePerf ' + route + ' ' + pass.viewport + (pass.reduced ? ' reduced-motion' : '')
+        + ': median ' + stats.medianMs + 'ms p95 ' + stats.p95Ms + 'ms max ' + stats.maxMs
+        + 'ms longFrames ' + stats.longFrames + '/' + stats.frames + ' (budget median <= ' + frameBudgetMs + 'ms, headless proxy)'
+      if (stats.frames < 10 || stats.medianMs === null) {
+        entry.status = 'insufficient_frames'
+        console.log('WARN ' + label + ' — too few frames recorded to judge (short page?)')
+      } else if (stats.medianMs > frameBudgetMs && !pass.reduced) {
+        entry.status = 'FAIL'
+        failures++
+        console.log('FAIL ' + label)
+      } else if (stats.medianMs > frameBudgetMs && pass.reduced) {
+        entry.status = 'warn_reduced_motion_still_animating'
+        console.log('WARN ' + label + ' — reduced-motion pass still past budget: animations are not actually reduced')
+      } else if (stats.medianMs > frameWarnMs && !pass.reduced) {
+        entry.status = 'warn'
+        console.log('WARN ' + label + ' — inside budget but past the ' + frameWarnMs + 'ms warn band')
+      } else {
+        entry.status = 'PASS'
+        console.log('PASS ' + label)
+      }
+      if (errs.length) console.log('WARN ' + label + ' errors: ' + errs.join(' | '))
+      report.framePerf.push(entry)
+      await page.close()
+    }
   }
 }
 await browser.close()

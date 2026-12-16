@@ -41,7 +41,7 @@ mkdir -p "$DIR/references"; cp "$KIT/core/references/"*.md "$DIR/references/" 2>
 # v18: feature scripts + vendored axe + content packs ship into installs
 # the same way references do (learned memory below is never overwritten).
 mkdir -p "$DIR/scripts/lib" "$DIR/verification/vendor" "$DIR/content-packs"
-cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$KIT/scripts/roll-brief.mjs" "$KIT/scripts/learn-from-feedback.mjs" "$KIT/scripts/apply-brief.mjs" "$KIT/scripts/check-palettes.mjs" "$KIT/scripts/coherence.mjs" "$KIT/scripts/compare-variants.mjs" "$KIT/scripts/extract-brand.mjs" "$KIT/scripts/reroll.mjs" "$KIT/scripts/generate-visuals.mjs" "$KIT/scripts/enhance-brief.mjs" "$KIT/scripts/build-catalogue.mjs" "$KIT/scripts/check-catalogue.mjs" "$KIT/scripts/check-component-plan.mjs" "$DIR/scripts/" 2>/dev/null || true
+cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$KIT/scripts/roll-brief.mjs" "$KIT/scripts/learn-from-feedback.mjs" "$KIT/scripts/apply-brief.mjs" "$KIT/scripts/check-palettes.mjs" "$KIT/scripts/coherence.mjs" "$KIT/scripts/compare-variants.mjs" "$KIT/scripts/extract-brand.mjs" "$KIT/scripts/reroll.mjs" "$KIT/scripts/generate-visuals.mjs" "$KIT/scripts/enhance-brief.mjs" "$KIT/scripts/build-catalogue.mjs" "$KIT/scripts/check-catalogue.mjs" "$KIT/scripts/check-component-plan.mjs" "$KIT/scripts/check-contracts.mjs" "$KIT/scripts/emit-ai-rules.mjs" "$KIT/scripts/check-contracts.ps1" "$KIT/scripts/emit-ai-rules.ps1" "$DIR/scripts/" 2>/dev/null || true
 cp "$KIT/scripts/lib/color.mjs" "$KIT/scripts/lib/component-plan.mjs" "$DIR/scripts/lib/" 2>/dev/null || true
 cp "$KIT/verification/verify.mjs" "$KIT/verification/playwright.config.ts" "$KIT/verification/visual-checklist.md" "$DIR/verification/" 2>/dev/null || true
 cp "$KIT/verification/vendor/axe.min.js" "$KIT/verification/vendor/README.md" "$DIR/verification/vendor/" 2>/dev/null || true
@@ -57,9 +57,9 @@ if [ ! -d "$DIR/memory" ]; then mkdir -p "$DIR/memory"; cp "$KIT/memory/"*.json 
 GLOBAL_MEM="${UI_HARNESS_MEMORY_DIR:-$HOME/.ui-harness/memory}"
 if [ ! -d "$GLOBAL_MEM" ]; then mkdir -p "$GLOBAL_MEM"; cp "$KIT/memory/"*.json "$KIT/memory/"*.md "$GLOBAL_MEM/" 2>/dev/null || true; fi
 if want claude || want muse; then mkdir -p "$DIR/.claude/skills"; cp -r "$KIT/skills/." "$DIR/.claude/skills/"; fi
-# v10: blueprint library must arrive complete (34 files) wherever skills land.
+# v10: blueprint library must arrive complete (39 files) wherever skills land.
 for BP_DIR in "$DIR/.agents/skills/ui-builder/blueprints" "$DIR/.claude/skills/ui-builder/blueprints"; do
-  if [ -d "$BP_DIR" ]; then N=$(ls "$BP_DIR"/*.md 2>/dev/null | wc -l); [ "$N" -eq 34 ] || echo "install-kit: warning: $BP_DIR has $N blueprint files (expected 34)" >&2; fi
+  if [ -d "$BP_DIR" ]; then N=$(ls "$BP_DIR"/*.md 2>/dev/null | wc -l); [ "$N" -eq 39 ] || echo "install-kit: warning: $BP_DIR has $N blueprint files (expected 39)" >&2; fi
 done
 if want cursor; then mkdir -p "$DIR/.cursor/skills"; cp -r "$KIT/skills/." "$DIR/.cursor/skills/"; fi
 if want codex; then mkdir -p "$DIR/.codex/skills"; cp -r "$KIT/skills/." "$DIR/.codex/skills/"; cp "$KIT/configs/codex-config.toml" "$DIR/.codex/config.toml"; fi

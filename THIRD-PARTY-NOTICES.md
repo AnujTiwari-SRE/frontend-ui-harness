@@ -173,3 +173,45 @@ revisited before anything is added.
 - **ai-design-skills — MIT (distilled).** elayadesign/ai-design-skills
   anti-slop/art-direction rules restated in own words into the same
   machinery (see also the v19 intake note above).
+
+## v20.5 choreography / 3D / editor sources (licence-checked 2026-12-16)
+
+None of the following is vendored in this kit unless stated; they are
+named as opt-in dependencies/routes for Blueprints 33–37 only.
+
+- **GSAP + @gsap/react (Blueprint 34) — proprietary, NEVER vendored.**
+  GSAP is distributed under Webflow's proprietary licence (free to use,
+  including commercially, since the Webflow acquisition; all plugins
+  included), but it is not open source and grants no redistribution
+  right for the library itself. Kit rule: npm dependency only
+  (`gsap`, `@gsap/react`), never copied into this repo, starters or
+  catalogue. Note the licence's restriction on building a competing
+  visual animation builder — relevant to any visual-editor product
+  surface. AI-generated GSAP code is permitted; the restriction is on
+  the library/builder, not on code written with it.
+- **Motion (motion/react) — MIT (dependency).** Already the React
+  micro-interaction engine (see Motion entries above); v20.5 adds
+  LazyMotion discipline only. Motion+ paid APIs/examples remain omitted.
+- **three / @react-three/fiber / @react-three/drei (Blueprint 35) —
+  MIT (dependencies, not vendored).** Opt-in npm dependencies for real
+  R3F scenes; no three.js code is copied into the kit (the ThreeUI
+  catalogue entries remain original canvas code, above).
+- **Triplex (Blueprint 35, editor-side) — multi-licence, do not claim
+  MIT.** Triplex's repository carries different licences per directory;
+  the kit's use is config-only (editor configuration for R3F scenes),
+  nothing vendored, and any future deeper use must re-check the
+  per-directory licence of the exact part used.
+- **Theatre.js (Blueprint 35, optional) — core Apache-2.0, studio
+  AGPL-3.0, dev-only.** `@theatre/core` is Apache-2.0; `@theatre/studio`
+  is AGPL-3.0 and must remain a devDependency/editor tool only — never
+  in a production bundle, never vendored.
+- **Spline runtime + react-spline (Blueprint 37) — runtime
+  proprietary, NEVER vendored; wrapper MIT.** The Spline runtime/player
+  is proprietary hosted/npm code with no redistribution grant: scenes
+  load from Spline's runtime as a dependency/hosted asset only.
+  `@splinetool/react-spline` (the React wrapper) is MIT. No Spline
+  runtime code, scene binaries or assets are copied into this kit.
+- **Onlook (Blueprint 33, editor-side) — Apache-2.0, nothing
+  vendored.** Onlook is an Apache-2.0 visual editor; the kit's editor
+  hygiene contract is written so projects stay editable in it (static
+  classes, token surfaces). No Onlook code or plugin is included.

@@ -233,3 +233,34 @@ test('brief validate palette: character never gates (v20.1 v18 selection)', asyn
   assert.equal(rUnknown.status, 200, JSON.stringify(rUnknown.json.errors));
   assert.equal(rUnknown.json.brief_audit.palette_character.class, 'no-such-character');
 });
+
+test('brief validate v20.5 fields mirror CLI: trigger-missing strict-fails, valid passes, invalid 422', async () => {
+  const missing = await goodBrief();
+  missing.active_blueprints = ['00', '03', '34', '35'];
+  missing.blueprint_ids = ['33', '36'];
+  const r1 = await call('/v1/brief/validate', { method: 'POST', body: { brief: missing, strict: true } });
+  assert.equal(r1.status, 422, JSON.stringify(r1.json.errors));
+  const c1 = new Set(r1.json.errors.map(e => e.code));
+  for (const c of ['motion-choreography-missing', 'scene-3d-missing', 'contracts-missing'])
+    assert.ok(c1.has(c), c + ': ' + JSON.stringify(r1.json.errors));
+
+  const ok = await goodBrief();
+  ok.active_blueprints = ['00', '03', '34', '37'];
+  ok.motion_choreography = { engine: 'gsap+motion', ownership: 'GSAP owns scroll pin; Motion owns micro-interactions', pin_budget: 1, reduced_motion: 'Settled final states, no pin or scrub.' };
+  ok.scene_3d = { route: 'spline', fallback: 'Static poster with headline and CTA', poster: 'hero-poster.webp', budget_kb: 240 };
+  ok.contracts = { editor_hygiene: true, ai_rules_digest: 'pending' };
+  const r2 = await call('/v1/brief/validate', { method: 'POST', body: { brief: ok, strict: true } });
+  assert.equal(r2.status, 200, JSON.stringify(r2.json.errors));
+  assert.equal(r2.json.brief_audit.motion_choreography.pass, true);
+  assert.equal(r2.json.brief_audit.scene_3d.route, 'spline');
+  assert.equal(r2.json.brief_audit.contracts.pass, true);
+
+  const bad = await goodBrief();
+  bad.scene_3d = { route: 'unity', fallback: '', poster: '', budget_kb: 0 };
+  bad.contracts = { editor_hygiene: false, ai_rules_digest: 'later' };
+  const r3 = await call('/v1/brief/validate', { method: 'POST', body: { brief: bad } });
+  assert.equal(r3.status, 422);
+  const c3 = new Set(r3.json.errors.map(e => e.code));
+  for (const c of ['scene-3d-route', 'contracts-editor-hygiene', 'contracts-ai-rules-digest'])
+    assert.ok(c3.has(c), c);
+});

@@ -4,6 +4,41 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.5.0] — 2026-12-16
+### Added
+- **Blueprints 33–37 (39-file library, 38 numbered 00–37):** opt-in
+  inside the 1–3 cap, trigger-gated — 34 GSAP/Motion choreography,
+  35 real R3F 3D, 37 spline/distilled scene; contracts beside the cap
+  (never displacing a component slot, Section 8 audited) — 33
+  editor/agent hygiene, 36 generated AI_RULES digest. Router cap
+  restated everywhere as 13–32 plus opt-in 34/35/37 · Contracts: 33, 36;
+  installers assert 39 blueprint files.
+- **Brief schema (additive, schema_version stays 1.0):**
+  `motion_choreography {engine, ownership, pin_budget, reduced_motion}`
+  (34), `scene_3d {route: r3f|spline|distilled|none, fallback, poster,
+  budget_kb}` (35/37), `contracts {editor_hygiene: true,
+  ai_rules_digest: <hex>|"pending"}` (33/36). Missing warns (strict
+  fails) only when the blueprint trigger is present (declared id or
+  intent keywords); present-but-invalid always errors. Mirrored in the
+  API validator with the same codes; audits record all three fields.
+- **API routing:** 34/35/37 intent routes (narrow keywords; plain
+  animation stays Blueprint 27), component slots capped at 3
+  (explicit matches claim slots before page-row defaults), contracts
+  returned in a separate `contracts` field.
+- **Contracts machinery:** `scripts/check-contracts.mjs` +
+  `scripts/emit-ai-rules.mjs` with PowerShell wrappers, added to all
+  four installer/scaffolder copy lists; `check-contracts.test.mjs`
+  appended to the CI test list on GitHub/GitLab/Bitbucket.
+- **ui-motion merge:** one GPU allowlist across engines, single-engine
+  ownership, LazyMotion discipline, no pinning below 1024px,
+  matchMedia auto-revert, canvas/scene split with poster + budget.
+- **Licence notices:** GSAP + Spline runtime proprietary, never
+  vendored; Motion/R3F/drei MIT; Triplex multi-licence; Theatre core
+  Apache-2.0 / studio AGPL-3.0 dev-only; Onlook Apache-2.0.
+### Changed
+- Catalogue version stamp 20.5.0 (regenerated; count unchanged
+  1,309 / 26 families; stack-02 copy synced).
+
 ## [20.4.0] — 2026-12-15
 ### Added
 - **Full Watermelon + SmoothUI inventory (snapshot 2026-12-15,

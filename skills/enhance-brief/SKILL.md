@@ -83,6 +83,15 @@ truth. Canonical detail + full schema:
                                               "description": "<the one moment>",
                                               "reduced_motion_fallback": "<settled state>" },
                      "type_layout_intent": { "display_role": "...", "layout_rhythm": "..." } },
+  "motion_choreography": { "engine": "gsap|motion|gsap+motion|css",
+                    "ownership": "<one engine per element/section>",
+                    "pin_budget": 1,
+                    "reduced_motion": "<settled state, no pin/scrub>" },
+  "scene_3d": { "route": "r3f|spline|distilled|none",
+                "fallback": "<poster/static rendering, never blank canvas>",
+                "poster": "<poster asset>", "budget_kb": 240 },
+  "contracts": { "editor_hygiene": true,
+                 "ai_rules_digest": "<hex digest>|pending" },
   "source_mix_exceptions": [{ "rule": "source-mix-quota|shadcn-primitive",
                                "reason": "..." }],
   "facts_ledger": { "known": {}, "inferred": {}, "assumed": [] },
@@ -156,6 +165,16 @@ honest default. Any other value (`missing-facts`,
   is legitimate and recorded as unmeasured (a warning, so `--strict` needs
   either a previous brief or a deliberate decision to accept the warning
   outside strict mode).
+- **Choreography / scene / contracts (v20.5, trigger-gated).**
+  `motion_choreography` is required when Blueprint 34 is triggered
+  (declared in `active_blueprints`/`blueprint_ids` or GSAP/ScrollTrigger/
+  pin/scrub/kinetic intent in `request.raw`); `scene_3d` when 35/37 is
+  triggered (R3F/WebGL/3D or Spline/distilled intent); `contracts` when
+  33/36 is triggered. Missing under a trigger warns (strict fails);
+  present-but-invalid always errors (engine/route enums, ownership,
+  pin_budget 0–5, reduced-motion statement, fallback+poster+budget_kb,
+  `editor_hygiene: true`, digest hex or `"pending"`). No trigger + no
+  field is silent — old briefs keep validating; schema stays `1.0`.
 - **Palette roles are tokens.** Raw hex/rgb/oklch or colour names fail. The
   one exception: a real brand hex that is in the ledger (known/inferred)
   with `"__brand_hex": true` in `palette_roles` — and even then prefer a

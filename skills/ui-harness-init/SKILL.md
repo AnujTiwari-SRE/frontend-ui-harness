@@ -36,9 +36,9 @@ List the installed skill folders (`ui-harness-init`, `ui-hydrate`, `enhance-brie
 Report the scaffold/install result and the lint output exactly. Then hand off: ui-hydrate -> enhance-brief (upfront stack pick + concept + component plan) -> ui-architect -> ui-builder -> ui-verify for the first real task.
 
 ## Blueprint library (v10)
-- The kit ships a 34-file auto-routing blueprint library: `core/blueprints/ROUTER.md` + `00-visual-craft-baseline.md` … `32-ui-redesign-polish-audit.md`, mirrored at `skills/ui-builder/blueprints/` (identical copies).
-- Both installers copy the whole `skills/` tree recursively, so global installs and `new-project` scaffolds land all 34 files at `.agents/skills/ui-builder/blueprints/` and `.claude/skills/ui-builder/blueprints/` automatically. After installing, verify the count is 34 in each target; if a target has fewer, re-run the installer — never hand-copy a subset.
-- Agents resolve blueprints at build time via the ROUTER (Baseline 00 always + 1 page + 1–3 components); no setup step is needed beyond installation.
+- The kit ships a 39-file auto-routing blueprint library: `core/blueprints/ROUTER.md` + `00-visual-craft-baseline.md` … `37-…` (00 baseline, 01–12 page, 13–32 component, opt-in 34/35/37 inside the 1–3 cap, contracts 33/36 beside the cap), mirrored at `skills/ui-builder/blueprints/` (identical copies).
+- Both installers copy the whole `skills/` tree recursively, so global installs and `new-project` scaffolds land all 39 files at `.agents/skills/ui-builder/blueprints/` and `.claude/skills/ui-builder/blueprints/` automatically. After installing, verify the count is 39 in each target; if a target has fewer, re-run the installer — never hand-copy a subset.
+- Agents resolve blueprints at build time via the ROUTER (Baseline 00 always + 1 page + 1–3 components/opt-ins 34/35/37 · Contracts: 33, 36 beside the cap); no setup step is needed beyond installation.
 
 ## SEO layer (v11)
 - The kit ships `ui-seo` among its eight skills (build-time head contract), and every starter now carries the full head: title, meta description, canonical, OG set, JSON-LD (WebSite + Organization), plus `robots.txt` (with a Sitemap line) and `sitemap.xml` in the static root.

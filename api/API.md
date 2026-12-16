@@ -66,8 +66,8 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/ver
 ```
 
 ```json
-{ "api_version": "0.2.0", "kit_version": "20.1.0", "kit_sha": "…", "catalogue_hash": "…",
-  "blueprints": 33, "components": 0, "catalogue_total": 421, "catalogue_families": 26,
+{ "api_version": "0.2.0", "kit_version": "20.5.0", "kit_sha": "…", "catalogue_hash": "…",
+  "blueprints": 38, "components": 0, "catalogue_total": 1309, "catalogue_families": 26,
   "business_themes": 12, "font_pairings": 21, "request_id": "…uuid…" }
 ```
 
@@ -86,7 +86,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/ca
 ```
 
 ```json
-{ "total": 421, "catalogue_kit_version": "20.1.0",
+{ "total": 1309, "catalogue_kit_version": "20.5.0",
   "families": { "hero": 18, "nav": 26 }, "sources": { "shadcn": 13 },
   "routes": { "adapted": 102, "clean-room": 131 },
   "filters": { "family": "hero", "source": null, "route": null },
@@ -178,6 +178,16 @@ accepted and echoed in the audit (`selection: "v18-roll"`); since kit
 v20.1 character never rejects a brief (palette selection is the v18
 roll). `strict: true` promotes warnings (missing
 ledger/theme/business identity, unchecked diversity) to errors.
+v20.5 additive brief fields mirror the CLI exactly:
+`motion_choreography {engine: gsap|motion|gsap+motion|css, ownership,
+pin_budget, reduced_motion}` (Blueprint 34), `scene_3d {route:
+r3f|spline|distilled|none, fallback, poster, budget_kb}` (35/37) and
+`contracts {editor_hygiene: true, ai_rules_digest: <hex>|"pending"}`
+(33/36). Missing warns (strict fails) only when the blueprint trigger
+is present (declared `active_blueprints`/`blueprint_ids` or intent
+keywords in `request.raw`); present-but-invalid always errors
+(`motion-choreography-*`, `scene-3d-*`, `contracts-*` codes). The audit
+records `motion_choreography`, `scene_3d` and `contracts`.
 
 Responses: `200` pass, `422` validation failed (report body, not the
 error shape), `400` malformed body.
@@ -223,23 +233,32 @@ curl -s -X POST http://127.0.0.1:8791/v1/blueprints/route \
 { "active_blueprints": [
     { "id": "00", "slug": "00-visual-craft-baseline", "title": "…", "ref": "/v1/blueprints/00", "bytes": 12345 },
     { "id": "03", "slug": "03-saas-landing-hero-bento", "title": "…", "ref": "/v1/blueprints/03", "bytes": 12345 } ],
-  "routing_reason": "00 baseline always applies; page blueprint 03 matched …",
-  "runner_up_page": null, "request_id": "…uuid…", "kit_version": "18.0.0" }
+  "contracts": [
+    { "id": "33", "slug": "33-…", "title": "…", "ref": "/v1/blueprints/33", "bytes": 12345 },
+    { "id": "36", "slug": "36-…", "title": "…", "ref": "/v1/blueprints/36", "bytes": 12345 } ],
+  "routing_reason": "00 baseline always applies; page blueprint 03 matched …; contracts 33, 36 beside the cap …",
+  "runner_up_page": null, "request_id": "…uuid…", "kit_version": "20.5.0" }
 ```
 
 **Routing mapping (summary):** the router maps `business_type` + `screen`
 (and the optional `style_hint` as a tie-breaker) onto the kit's blueprint
-catalogue (`00`–`32`). Recognised business types route to their dedicated
+catalogue (`00`–`37`). Recognised business types route to their dedicated
 blueprint; anything unrecognised or ambiguous falls back to blueprint `00`
 (the baseline/generic blueprint) rather than guessing. The response always
-names the `active_blueprints` (00 baseline + 1 page + component/polish, per
-kit ROUTER.md) and a `routing_reason`, so clients
-can log why a blueprint was picked. Fetch the full blueprint with
-`GET /v1/blueprints/{id}`.
+names the `active_blueprints` (00 baseline + 1 page (01–12) + 1–3
+component/opt-in slots — 13–32 plus trigger-gated 34 GSAP/Motion
+choreography, 35 R3F 3D, 37 spline/distilled scene; explicit keyword
+matches claim cap slots before page-row defaults, plain
+animation/motion intent stays Blueprint 27) and a `routing_reason`, so
+clients can log why a blueprint was picked. Contracts 33 (editor/agent
+hygiene) and 36 (AI_RULES digest) sit beside the cap in the separate
+`contracts` field — they never consume a component slot and are not in
+`active_blueprints` (fetch their text via `GET /v1/blueprints/{id}`;
+`include_texts` covers `active_blueprints` only).
 
 ### GET /v1/blueprints/{id}
 
-`id` is a blueprint number (`00`–`32`) or its slug.
+`id` is a blueprint number (`00`–`37`) or its slug.
 
 ```bash
 curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/blueprints/07

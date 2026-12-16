@@ -3,6 +3,21 @@
 All notable changes to harness-api. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions are semver.
 
+## [Unreleased] — kit v20.5.0
+
+### Added
+
+- Blueprint routing: opt-in 34/35/37 intent routes inside the 1–3
+  component cap (explicit matches claim slots before page-row
+  defaults; plain animation stays Blueprint 27); contracts 33/36
+  returned in a separate `contracts` field beside the cap.
+  `active_blueprints` is now 00 + 1 page + at most 3 component/opt-in.
+- Brief validation mirrors the CLI's v20.5 additive fields
+  (`motion_choreography`, `scene_3d`, `contracts`): missing warns
+  (strict fails) only under its blueprint trigger, present-but-invalid
+  always errors; audit records all three. `kit_version` reports
+  20.5.0 via the kit CHANGELOG; blueprints count 38 once 33–37 land.
+
 ## [0.2.1] - 2026-12-14
 
 ### Changed

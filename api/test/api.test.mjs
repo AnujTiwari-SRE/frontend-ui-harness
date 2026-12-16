@@ -148,3 +148,31 @@ test('generic verify: clean tea-stall page passes non-axe checks', async () => {
   assert.equal(r.json.verdict, 'pass', JSON.stringify(r.json.findings));
   assert.equal(r.json.score, 100);
 });
+
+test('route v20.5: opt-in 34/35/37 inside cap, contracts 33/36 separate, component cap <=3', async () => {
+  const cases = [
+    [{ business_type: 'studio', screen: 'landing page with GSAP ScrollTrigger pinned scroll story' }, '34'],
+    [{ business_type: 'studio', screen: 'landing page with a real 3d scene in WebGL' }, '35'],
+    [{ business_type: 'studio', screen: 'landing page with a Spline scene hero' }, '37'],
+  ];
+  for (const [body, want] of cases) {
+    const r = await call('/v1/blueprints/route', { method: 'POST', body });
+    assert.equal(r.status, 200);
+    const ids = r.json.active_blueprints.map(b => b.id);
+    assert.ok(ids.includes(want), want + ' in ' + ids.join(','));
+    assert.ok(!ids.includes('33') && !ids.includes('36'), 'contracts not in active: ' + ids.join(','));
+    assert.deepEqual(r.json.contracts.map(b => b.id), ['33', '36']);
+    const componentSlots = ids.filter(id => id !== '00' && !(id >= '01' && id <= '12'));
+    assert.ok(componentSlots.length <= 3, 'cap: ' + ids.join(','));
+    assert.match(r.json.routing_reason, /contracts 33, 36 beside the cap/);
+  }
+  // Plain animation intent stays Blueprint 27, not opt-in 34.
+  const plain = await call('/v1/blueprints/route', { method: 'POST', body: { business_type: 'salon', screen: 'landing page with animation and transitions' } });
+  const pids = plain.json.active_blueprints.map(b => b.id);
+  assert.ok(pids.includes('27') && !pids.includes('34'), pids.join(','));
+  // Busy intent still caps component slots at 3.
+  const busy = await call('/v1/blueprints/route', { method: 'POST', body: { business_type: 'saas', screen: 'analytics dashboard with data table, chart, calendar, modal dialog and GSAP scrub' } });
+  const bids = busy.json.active_blueprints.map(b => b.id);
+  assert.ok(bids.filter(id => id !== '00' && !(id >= '01' && id <= '12')).length <= 3, bids.join(','));
+  assert.ok(bids.includes('34'), bids.join(','));
+});

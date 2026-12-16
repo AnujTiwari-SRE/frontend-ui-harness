@@ -11,6 +11,8 @@
 // component ids exist, business theme + font pairing exist, invented-number
 // check against brief.facts_ledger, diversity repeat vs
 // brief.diversity_baton.previous, fallback_reason enum, and (v20) palette
+// v20.5 additive fields (motion_choreography / scene_3d / contracts,
+// trigger-gated missing-warn, invalid always errors) mirror the CLI.
 // character: character/palette_character + palette_rationale/
 // typography_rationale accepted; a stated serious character rejects a
 // loud avoid-band hue / over-cap primary chroma exactly as the CLI does
@@ -46,6 +48,7 @@ export const MODES = ['light', 'dark', 'either'];
 export const FACT_STATUSES = ['verified', 'user-provided', 'assumed', 'ledgered'];
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const lower = (v) => String(v ?? '').trim().toLowerCase();
 const norm = (s) => String(s).toLowerCase().replace(/[-_/]+/g, ' ').replace(/[^a-z0-9%+₹$., ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 // Keys whose string/number values are identifiers or machine state, not
@@ -57,7 +60,7 @@ const NON_COPY_KEY = /(^|_)(id|ids|url|uri|href|src|path|seed|version|hash|sha|c
 // copy_voice.avoid (a ban list — naming slop there is not using it).
 // palette_rationale/typography_rationale are the proof manifest (design
 // reasoning, e.g. "390px", "4 percent budget"), not customer copy.
-const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale']);
+const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale', 'motion_choreography', 'scene_3d', 'contracts', 'active_blueprints', 'blueprints', 'blueprint_ids', 'intent_blueprints', 'intent', 'motion_intent', 'scene_intent']);
 
 function walkCopy(value, field, out) {
   if (typeof value === 'string') { out.push({ field, text: value }); return; }
@@ -320,6 +323,113 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       err('art-direction','art_direction.orchestrated_moment.reduced_motion_fallback','reduced_motion_fallback required');
     artDirection.pass = !errors.some(e => String(e.field||'').startsWith('art_direction'));
   }
+
+  // --- v20.5 additive fields: motion_choreography (Blueprint 34),
+  // scene_3d (Blueprints 35/37), contracts (33/36 beside the cap) ---
+  // Trigger = declared blueprint id (active_blueprints / blueprints /
+  // blueprint_ids, strings, numbers or {id}) or explicit intent keywords
+  // in request.raw / intent. Missing field warns (strict fails) ONLY when
+  // its trigger is present; a present-but-invalid field is always an
+  // error. No trigger + no field = silent (old briefs keep validating).
+  const declaredBp = new Set();
+  for (const src of [brief.active_blueprints, brief.blueprints, brief.blueprint_ids,
+                     brief.intent_blueprints, (isObj(brief.request) ? brief.request.active_blueprints : null)]) {
+    for (const v of (Array.isArray(src) ? src : src == null ? [] : [src])) {
+      const m = String(isObj(v) ? (v.id ?? '') : v).match(/^(\d{2})\b/);
+      if (m) declaredBp.add(m[1]);
+    }
+  }
+  const intentText = [isObj(brief.request) ? brief.request.raw : null, brief.intent, isObj(brief.request) ? brief.request.intent : null, brief.motion_intent, brief.scene_intent]
+    .flatMap((v) => (Array.isArray(v) ? v : [v]))
+    .filter((v) => typeof v === 'string').join(' ');
+  const trig34 = declaredBp.has('34') ||
+    /\b(gsap|scrolltrigger|scroll-trigger|scrub|kinetic (?:type|typography)|pinned (?:scroll|stage|section)|scroll choreography|motion choreography)\b/i.test(intentText);
+  const trig35 = declaredBp.has('35') ||
+    /\b(r3f|react three fiber|three\.js|webgl|real 3d|3d (?:scene|model|canvas|hero|product))\b/i.test(intentText);
+  const trig37 = declaredBp.has('37') ||
+    /\b(spline|distilled (?:scene|3d)|scene_3d)\b/i.test(intentText);
+  const trigContracts = declaredBp.has('33') || declaredBp.has('36') ||
+    /\b(editor hygiene|editor contract|onlook|ai_rules|ai rules digest)\b/i.test(intentText);
+
+  const mc = isObj(brief.motion_choreography) ? brief.motion_choreography : null;
+  const motionAudit = { present: Boolean(mc), trigger: trig34, engine: null, pass: false };
+  if (brief.motion_choreography !== undefined && !mc)
+    err('motion-choreography', 'motion_choreography', 'motion_choreography must be an object {engine, ownership, pin_budget, reduced_motion}');
+  else if (!mc) {
+    if (trig34) warn('motion-choreography-missing', 'motion_choreography',
+      'Blueprint 34 intent present but brief.motion_choreography {engine, ownership, pin_budget, reduced_motion} is missing — commit the choreography contract (strict mode fails on this; v20.5)');
+    motionAudit.pass = !trig34;
+  } else {
+    const engine = lower(mc.engine).replace('gsap-motion', 'gsap+motion').replace('motion/react', 'motion');
+    motionAudit.engine = engine || null;
+    if (!['gsap', 'motion', 'gsap+motion', 'css'].includes(engine))
+      err('motion-choreography-engine', 'motion_choreography.engine',
+        `engine must be one of gsap|motion|gsap+motion|css (one named owner engine per element; got ${JSON.stringify(mc.engine ?? null)})`);
+    const own = mc.ownership;
+    const ownOk = (typeof own === 'string' && own.trim().length >= 10) ||
+      (isObj(own) && ['owner', 'engine_owner', 'section'].some((k) => typeof own[k] === 'string' && own[k].trim()));
+    if (!ownOk) err('motion-choreography-ownership', 'motion_choreography.ownership',
+      'ownership must state (>=10 chars, or {owner|engine_owner|section}) which single engine owns each animated element/section — two engines on one element is banned');
+    const pinRaw = isObj(mc.pin_budget)
+      ? (mc.pin_budget.max_pinned ?? mc.pin_budget.pinned_stages ?? mc.pin_budget.pins ?? mc.pin_budget.max)
+      : mc.pin_budget;
+    const pin = typeof pinRaw === 'string' && /\d/.test(pinRaw) ? Number(pinRaw.match(/\d+(?:\.\d+)?/)[0]) : pinRaw;
+    if (typeof pin !== 'number' || !Number.isFinite(pin) || pin < 0 || pin > 5)
+      err('motion-choreography-pin-budget', 'motion_choreography.pin_budget',
+        'pin_budget must be a number 0-5 (or {max_pinned|pinned_stages|pins|max}) — the pinned-stage budget; no pinning below 1024px');
+    if (typeof mc.reduced_motion !== 'string' || mc.reduced_motion.trim().length < 15)
+      err('motion-choreography-reduced-motion', 'motion_choreography.reduced_motion',
+        'reduced_motion must state (>=15 chars) what the choreography becomes with prefers-reduced-motion (settled final states, no pin/scrub)');
+    motionAudit.pass = !errors.some((e) => String(e.field || '').startsWith('motion_choreography'));
+  }
+
+  const sc = isObj(brief.scene_3d) ? brief.scene_3d : null;
+  const sceneAudit = { present: Boolean(sc), trigger: trig35 || trig37, route: null, pass: false };
+  if (brief.scene_3d !== undefined && !sc)
+    err('scene-3d', 'scene_3d', 'scene_3d must be an object {route, fallback, poster, budget_kb}');
+  else if (!sc) {
+    if (trig35 || trig37) warn('scene-3d-missing', 'scene_3d',
+      'Blueprint 35/37 intent present but brief.scene_3d {route: r3f|spline|distilled|none, fallback, poster, budget_kb} is missing — commit the scene route (strict mode fails on this; v20.5)');
+    sceneAudit.pass = !(trig35 || trig37);
+  } else {
+    const route = lower(sc.route);
+    sceneAudit.route = route || null;
+    if (!['r3f', 'spline', 'distilled', 'none'].includes(route))
+      err('scene-3d-route', 'scene_3d.route', `route must be one of r3f|spline|distilled|none (got ${JSON.stringify(sc.route ?? null)})`);
+    else if (route === 'none') {
+      if (typeof sc.budget_kb === 'number' && sc.budget_kb > 0)
+        err('scene-3d-budget', 'scene_3d.budget_kb', 'route "none" ships no scene: budget_kb must be 0 or omitted');
+    } else {
+      if (typeof sc.fallback !== 'string' || sc.fallback.trim().length < 10)
+        err('scene-3d-fallback', 'scene_3d.fallback',
+          'fallback must state (>=10 chars) the non-WebGL / reduced-motion / load-failure rendering (poster or static scene, never a blank canvas)');
+      if (typeof sc.poster !== 'string' || !sc.poster.trim())
+        err('scene-3d-poster', 'scene_3d.poster', 'poster must name the poster image/asset shown before/without the scene');
+      if (typeof sc.budget_kb !== 'number' || !Number.isFinite(sc.budget_kb) || sc.budget_kb <= 0 || sc.budget_kb > 4096)
+        err('scene-3d-budget', 'scene_3d.budget_kb', 'budget_kb must be a number >0 and <=4096 (scene payload budget in KB, lazy-loaded off the critical path)');
+    }
+    sceneAudit.pass = !errors.some((e) => String(e.field || '').startsWith('scene_3d'));
+  }
+
+  const ct = isObj(brief.contracts) ? brief.contracts : null;
+  const contractsAudit = { present: Boolean(ct), trigger: trigContracts, pass: false };
+  if (brief.contracts !== undefined && !ct)
+    err('contracts', 'contracts', 'contracts must be an object {editor_hygiene: true, ai_rules_digest}');
+  else if (!ct) {
+    if (trigContracts) warn('contracts-missing', 'contracts',
+      'Blueprint 33/36 contract intent present but brief.contracts {editor_hygiene: true, ai_rules_digest} is missing (strict mode fails on this; v20.5)');
+    contractsAudit.pass = !trigContracts;
+  } else {
+    if (ct.editor_hygiene !== true)
+      err('contracts-editor-hygiene', 'contracts.editor_hygiene',
+        'contracts.editor_hygiene must be exactly true (Blueprint 33 editor/agent hygiene contract is not opt-out once declared)');
+    const digest = typeof ct.ai_rules_digest === 'string' ? ct.ai_rules_digest.trim() : '';
+    if (digest !== 'pending' && !/^(sha256:)?[0-9a-f]{32,128}$/i.test(digest))
+      err('contracts-ai-rules-digest', 'contracts.ai_rules_digest',
+        'contracts.ai_rules_digest must be "pending" (not yet emitted) or a hex digest (32-128 chars, optional sha256: prefix) of the generated AI_RULES');
+    contractsAudit.pass = !errors.some((e) => String(e.field || '').startsWith('contracts'));
+  }
+
   let conceptRepeat = { status: 'none' };
   if (concept?.id) {
     for (const prev of previousList) {
@@ -345,6 +455,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       typography_rationale: typographyRationale,
       diversity: { previous_present: previousList.length > 0, checked: diversityChecked, repeated_axes: repeatedAxes, current },
       stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix, art_direction: artDirection,
+      motion_choreography: motionAudit, scene_3d: sceneAudit, contracts: contractsAudit,
       catalogue: { available: kit ? kit.catalogue.available : null, checked_ids: ids, missing_ids: missingIds },
     },
     errors,

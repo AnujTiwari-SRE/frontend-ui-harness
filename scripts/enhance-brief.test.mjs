@@ -112,6 +112,9 @@ function validBrief() {
       source_mix: { total: 7 },
       concept_repeat: { status: 'pass' },
       art_direction: { present: true, pass: true },
+      motion_choreography: { present: false, trigger: false, pass: true },
+      scene_3d: { present: false, trigger: false, pass: true },
+      contracts: { present: false, trigger: false, pass: true },
       verdict: 'pass',
       fallback_reason: null,
     },
@@ -581,4 +584,88 @@ test('art_direction: missing warns/strict-fails; generic rationale and unplaced 
   const noFallback = validBrief();
   noFallback.art_direction.orchestrated_moment.reduced_motion_fallback = '';
   assert.equal(runWithHistory(noFallback, []).status, 1);
+});
+
+test('v20.5 fields: no trigger + no field stays silent and strict-passes (backward compatible)', () => {
+  const { status, report } = runWithHistory(validBrief(), [], ['--strict']);
+  assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
+  assert.equal(report.brief_audit.motion_choreography.trigger, false);
+  assert.equal(report.brief_audit.scene_3d.trigger, false);
+  assert.equal(report.brief_audit.contracts.trigger, false);
+});
+
+test('v20.5 motion_choreography: 34 intent missing warns/strict-fails; valid passes; invalid errors', () => {
+  const missing = validBrief();
+  missing.active_blueprints = ['00', '03', '34'];
+  const relaxed = runWithHistory(missing, []);
+  assert.equal(relaxed.status, 0, JSON.stringify(relaxed.report.errors));
+  assert.ok(codes(relaxed.report.warnings).includes('motion-choreography-missing'));
+  assert.equal(runWithHistory(missing, [], ['--strict']).status, 1);
+
+  const byIntent = validBrief();
+  byIntent.request.raw = 'landing page with GSAP ScrollTrigger pinned scroll story';
+  assert.ok(codes(runWithHistory(byIntent, []).report.warnings).includes('motion-choreography-missing'));
+
+  const ok = validBrief();
+  ok.active_blueprints = ['00', '03', '34'];
+  ok.motion_choreography = { engine: 'gsap', ownership: 'GSAP owns hero pin/scrub; Motion owns UI micro-interactions', pin_budget: 1, reduced_motion: 'Settled final states, no pin or scrub, content in DOM order.' };
+  const okRun = runWithHistory(ok, [], ['--strict']);
+  assert.equal(okRun.status, 0, JSON.stringify(okRun.report.errors) + JSON.stringify(okRun.report.warnings));
+  assert.equal(okRun.report.brief_audit.motion_choreography.pass, true);
+
+  const bad = validBrief();
+  bad.motion_choreography = { engine: 'jquery', ownership: 'both', pin_budget: 99, reduced_motion: 'none' };
+  const badCodes = codes(runWithHistory(bad, []).report.errors);
+  for (const c of ['motion-choreography-engine', 'motion-choreography-ownership', 'motion-choreography-pin-budget', 'motion-choreography-reduced-motion'])
+    assert.ok(badCodes.includes(c), c);
+});
+
+test('v20.5 scene_3d: 35/37 intent missing warns/strict-fails; route enum + fallback/poster/budget enforced', () => {
+  const missing = validBrief();
+  missing.active_blueprints = ['00', '03', '35'];
+  assert.ok(codes(runWithHistory(missing, []).report.warnings).includes('scene-3d-missing'));
+  assert.equal(runWithHistory(missing, [], ['--strict']).status, 1);
+
+  const spline = validBrief();
+  spline.request.raw = 'hero with a Spline scene';
+  assert.ok(codes(runWithHistory(spline, []).report.warnings).includes('scene-3d-missing'));
+
+  const ok = validBrief();
+  ok.active_blueprints = ['00', '03', '37'];
+  ok.scene_3d = { route: 'distilled', fallback: 'Static poster with headline and CTA, no canvas', poster: 'hero-poster.webp', budget_kb: 180 };
+  const okRun = runWithHistory(ok, [], ['--strict']);
+  assert.equal(okRun.status, 0, JSON.stringify(okRun.report.errors) + JSON.stringify(okRun.report.warnings));
+  assert.equal(okRun.report.brief_audit.scene_3d.route, 'distilled');
+
+  const none = validBrief();
+  none.scene_3d = { route: 'none', fallback: null, poster: null, budget_kb: 0 };
+  assert.equal(runWithHistory(none, [], ['--strict']).status, 0);
+
+  const bad = validBrief();
+  bad.scene_3d = { route: 'unity', fallback: '', poster: '', budget_kb: -1 };
+  assert.ok(codes(runWithHistory(bad, []).report.errors).includes('scene-3d-route'));
+  const bad2 = validBrief();
+  bad2.scene_3d = { route: 'r3f', fallback: '', poster: '', budget_kb: 99999 };
+  const c2 = codes(runWithHistory(bad2, []).report.errors);
+  for (const c of ['scene-3d-fallback', 'scene-3d-poster', 'scene-3d-budget']) assert.ok(c2.includes(c), c);
+});
+
+test('v20.5 contracts: 33/36 intent missing warns/strict-fails; editor_hygiene true + digest-or-pending enforced', () => {
+  const missing = validBrief();
+  missing.active_blueprints = ['00', '03', '24'];
+  missing.blueprint_ids = ['33', '36'];
+  assert.ok(codes(runWithHistory(missing, []).report.warnings).includes('contracts-missing'));
+  assert.equal(runWithHistory(missing, [], ['--strict']).status, 1);
+
+  const ok = validBrief();
+  ok.contracts = { editor_hygiene: true, ai_rules_digest: 'pending' };
+  assert.equal(runWithHistory(ok, [], ['--strict']).status, 0);
+  const hashed = validBrief();
+  hashed.contracts = { editor_hygiene: true, ai_rules_digest: 'sha256:' + 'a'.repeat(64) };
+  assert.equal(runWithHistory(hashed, [], ['--strict']).status, 0);
+
+  const bad = validBrief();
+  bad.contracts = { editor_hygiene: false, ai_rules_digest: 'later' };
+  const bc = codes(runWithHistory(bad, []).report.errors);
+  assert.ok(bc.includes('contracts-editor-hygiene') && bc.includes('contracts-ai-rules-digest'));
 });

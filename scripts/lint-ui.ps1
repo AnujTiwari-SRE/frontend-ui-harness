@@ -210,6 +210,28 @@ if ($HookStdin) {
         if ($LASTEXITCODE -ne 0) { Note "catalogue: check-catalogue gate failed (see FAIL lines above)" }
       }
     }
+    # v20.5 contract gate: delegate to scripts/check-contracts.mjs
+    # (dynamic classes, unreverted GSAP, Canvas isolation, Spline/R3F
+    # fallback, AI_RULES drift) - catalogue-gate precedent, no regex twin.
+    # Project-shaped targets only (src/app/components or AI_RULES.md), so
+    # linting the kit tree itself is unchanged. Script or node missing =
+    # warn-skip, never silent.
+    # NOTE: untested on Windows (no pwsh in the kit CI image used to author
+    # this) - logic mirrors the .sh twin; verify on a Windows machine.
+    if ((Test-Path (Join-Path $Target "src")) -or (Test-Path (Join-Path $Target "app")) -or (Test-Path (Join-Path $Target "components")) -or (Test-Path (Join-Path $Target "AI_RULES.md"))) {
+      $contracts = $null
+      foreach ($cand in @((Join-Path $PSScriptRoot "check-contracts.mjs"), (Join-Path $Target "scripts/check-contracts.mjs"))) {
+        if (Test-Path $cand) { $contracts = $cand; break }
+      }
+      $node = Get-Command node -ErrorAction SilentlyContinue
+      if (-not $contracts) { Warn "contracts: project target but scripts/check-contracts.mjs not found - contract gate skipped" }
+      elseif (-not $node) { Warn "contracts: node not found - contract gate skipped (install Node or run node scripts/check-contracts.mjs elsewhere)" }
+      else {
+        $conOut = & node $contracts $Target 2>&1
+        $conOut | ForEach-Object { Write-Output $_ }
+        if ($LASTEXITCODE -ne 0) { Note "contracts: check-contracts gate failed (see violations above)" }
+      }
+    }
     Invoke-Typecheck $Target
   }
 }

@@ -2,7 +2,7 @@
 // build-catalogue.mjs — deterministic catalogue of core/components-library.
 //
 // Scans every file under core/components-library/** and writes:
-//   core/components-library/catalogue.json  (machine index, kit 20.4.0)
+//   core/components-library/catalogue.json  (machine index, kit 20.5.0)
 //   core/components-library/catalogue.md    (human index + query help)
 // Excluded from the index (listed in catalogue.json "exclusions"):
 //   catalogue.json, catalogue.md, adapters/ADAPTERS.md, */index.ts|tsx
@@ -1663,7 +1663,7 @@ const countBy = (key) => {
 }
 
 const catalogue = {
-  kit_version: '20.4.0',
+  kit_version: '20.5.0',
   generated_from: 'core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)',
   families: FAMILIES,
   exclusions: exclusions.map((rel) => `core/components-library/${rel}`),
@@ -1687,7 +1687,7 @@ function renderMd() {
     const vanilla = inFam.filter((c) => c.path.endsWith('.html')).length
     return `| ${f} | ${inFam.length} | ${react} | ${vanilla} |`
   }).join('\n')
-  return `# Component catalogue — Frontend UI Harness v20.4.0
+  return `# Component catalogue — Frontend UI Harness v20.5.0
 
 Machine index: \`catalogue.json\` (same folder). Regenerate both with
 \`node scripts/build-catalogue.mjs\`; verify without writing with

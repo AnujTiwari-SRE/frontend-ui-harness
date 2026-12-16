@@ -166,7 +166,9 @@ export function loadKit(kitDir) {
 
 // Routing table transcribed from kit core/blueprints/ROUTER.md
 // (Intent-to-Blueprint Routing Table). Deterministic keyword scoring:
-// page rows first, then component rows; 00 baseline always included.
+// 00 baseline always, 1 page (01-12), 1-3 component/opt-in slots
+// (13-32 plus trigger-gated 34/35/37); contracts 33/36 beside the cap
+// in a separate field (v20.5).
 export const PAGE_ROUTES = [
   { keywords: ['dashboard', 'analytics', 'ops', 'admin home', 'metrics', 'overview', 'saas'], page: '01', components: ['14', '15', '16', '24'] },
   { keywords: ['incident', 'war room', 'sre', 'replay', 'on-call', 'oncall'], page: '02', components: ['13', '17', '30', '31'] },
@@ -182,6 +184,13 @@ export const PAGE_ROUTES = [
   { keywords: ['portfolio', 'profile', 'personal site', 'showcase'], page: '12', components: ['24', '26', '30'] },
 ];
 export const COMPONENT_ROUTES = [
+  // v20.5 opt-in blueprints (inside the 1-3 cap, trigger-gated only).
+  // Listed first so an explicit 34/35/37 intent wins a cap slot over
+  // generic motion/theme rows; keywords are narrow so they do not steal
+  // Blueprint 27's plain animation/motion intent.
+  { keywords: ['gsap', 'scrolltrigger', 'scroll-trigger', 'scrub', 'kinetic type', 'kinetic typography', 'pinned scroll', 'pinned stage', 'scroll choreography', 'motion choreography'], components: ['34'], opt_in: true },
+  { keywords: ['r3f', 'react three fiber', 'three.js', 'webgl', 'real 3d', '3d scene', '3d model', '3d canvas', '3d hero', '3d product'], components: ['35'], opt_in: true },
+  { keywords: ['spline', 'distilled scene', 'distilled 3d', 'scene_3d'], components: ['37'], opt_in: true },
   { keywords: ['dropdown', 'select', 'combobox', 'picker', 'menu'], components: ['13', '25'] },
   { keywords: ['command palette', 'global search', 'quick actions'], components: ['14'] },
   { keywords: ['table', 'data grid', 'filters', 'export'], components: ['15', '24'] },
@@ -203,34 +212,49 @@ export const COMPONENT_ROUTES = [
   { keywords: ['redesign', 'fix this ui', 'polish', 'glow-up', 'make it look better'], components: ['32', '26', '25'] },
 ];
 
+// v20.5 contracts beside the cap: 33 (editor/agent hygiene) and 36
+// (generated AI_RULES digest) never consume a component slot and are
+// returned in the separate `contracts` field, not active_blueprints.
+export const CONTRACT_BLUEPRINTS = ['33', '36'];
+export const COMPONENT_CAP = 3;
+
 export function routeBlueprints(kit, { business_type = '', screen = '', style_hint = '' }) {
   const hay = `${business_type} ${screen} ${style_hint}`.toLowerCase();
   const score = (row) => row.keywords.reduce((n, k) => n + (hay.includes(k) ? k.length : 0), 0);
   const pageRanked = PAGE_ROUTES.map(r => ({ r, s: score(r) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
   const reasons = ['00 visual-craft-baseline always applies (ROUTER.md Default-Unless-Overridden Law)'];
-  const active = ['00'];
   let page = null, runnerUp = null;
   if (pageRanked.length) {
     page = pageRanked[0].r;
     runnerUp = pageRanked[1]?.r.page ?? null;
-    active.push(page.page);
     reasons.push(`page blueprint ${page.page} matched screen/business keywords (${page.keywords.filter(k => hay.includes(k)).join(', ')})`);
-    for (const c of page.components) if (!active.includes(c)) active.push(c);
-    reasons.push(`component blueprints ${page.components.join(', ')} from ROUTER.md page row`);
   } else {
     reasons.push('no page archetype matched; baseline + component rows only — name the screen for a page blueprint');
   }
+  // Component slots cap at 3 (13-32 plus opt-in 34/35/37). Explicitly
+  // matched component/opt-in rows claim slots first (in table order,
+  // opt-ins first); the page row's default components fill what remains.
+  const components = [];
+  const claim = (id, why) => {
+    if (components.includes(id)) return;
+    if (components.length >= COMPONENT_CAP) { reasons.push(`component blueprint ${id} dropped by the 1-3 cap (${why})`); return; }
+    components.push(id); reasons.push(why);
+  };
   for (const row of COMPONENT_ROUTES) {
     if (score(row) > 0) {
-      for (const c of row.components) if (!active.includes(c)) { active.push(c); reasons.push(`component blueprint ${c} matched widget keywords (${row.keywords.filter(k => hay.includes(k)).join(', ')})`); }
+      for (const c of row.components)
+        claim(c, `${row.opt_in ? 'opt-in ' : ''}component blueprint ${c} matched ${row.opt_in ? 'trigger' : 'widget'} keywords (${row.keywords.filter(k => hay.includes(k)).join(', ')})`);
     }
   }
-  const capped = active.slice(0, 8); // baseline + page + up to 6 component/polish
+  if (page) for (const c of page.components) claim(c, `component blueprint ${c} from ROUTER.md page row ${page.page}`);
+  reasons.push('contracts 33, 36 beside the cap (separate contracts field; never displace a component slot)');
+  const describe = (id) => {
+    const b = kit.blueprints.get(id);
+    return { id, slug: b?.slug ?? id, title: b?.title ?? id, ref: `/v1/blueprints/${id}`, bytes: b?.bytes ?? 0 };
+  };
   return {
-    active_blueprints: capped.map(id => {
-      const b = kit.blueprints.get(id);
-      return { id, slug: b?.slug ?? id, title: b?.title ?? id, ref: `/v1/blueprints/${id}`, bytes: b?.bytes ?? 0 };
-    }),
+    active_blueprints: ['00', ...(page ? [page.page] : []), ...components].map(describe),
+    contracts: CONTRACT_BLUEPRINTS.map(describe),
     routing_reason: reasons.join('; '),
     runner_up_page: runnerUp,
   };

@@ -179,11 +179,11 @@
    never LLM-regenerate the page for one axis.
 5. VERIFY + HUMAN-CRAFT GATE (no skipped gates, v20.1): EVERY
    build incl. demos runs enhance-brief validate --strict ->
-   lint -> check-component-plan (static) and/or verify.mjs
+   lint -> check-component-plan + check-contracts (static) and/or verify.mjs
    (rendered) before claiming done; the verify report +
    brief_audit are recorded with the build. A skipped gate is
    reported as skipped, never as passed. lint + verify.mjs at 1440x900 +
-   375x812 — geometric gates, diversity check, reduced-motion
+   390x844 — geometric gates, diversity check, reduced-motion
    pass, v16 sameness gate (WARN — re-roll the struck axis only),
    v17 scrollbar probe (WARN), and v18: quality (dead anchors +
    example.com canonical HARD-FAIL; voids/icon-wells/unmarked
@@ -209,6 +209,7 @@
 - Catalogue:         node scripts/build-catalogue.mjs --check && node scripts/check-catalogue.mjs
 - Brief audit:       node scripts/enhance-brief.mjs validate <brief.json> --strict
 - Component plan:    node scripts/check-component-plan.mjs [--brief design-brief.json] <built-html-or-dir>
+- Contracts:         node scripts/check-contracts.mjs (33/34/35/36/37 static gate; Windows: scripts/check-contracts.ps1) · AI_RULES: node scripts/emit-ai-rules.mjs (Windows: scripts/emit-ai-rules.ps1)
 
 ## Pointers (read on demand, not by default)
 - DESIGN.md (type/spacing/layout/anti-slop) · tokens.css (every
@@ -238,7 +239,7 @@
   (Stages 0 + 6); project memory/ fallback; seeded when absent.
 
 ## Blueprints (auto-routing, default-unless-overridden)
-Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`). State the selection (`Active Blueprints: 00 + …`) in the plan; an explicit user override replaces only the detail it names.
+Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32 plus opt-in 34/35/37 — GSAP/Motion choreography, real R3F 3D, spline/distilled scene — trigger-gated only, inside the cap) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`), with contracts 33 (editor/agent hygiene) + 36 (generated AI_RULES digest) beside the cap — they never displace a component slot and their Section 8 is audited like every active blueprint. State the selection (`Active Blueprints: 00 + … · Contracts: 33, 36`) in the plan; an explicit user override replaces only the detail it names.
 
 ## Bottom priority (re-read before finishing)
 Tokens only. Lucide only. Real copy (assumed = ledgered +

@@ -192,6 +192,24 @@ else
         [ "$CAT_RC" -ne 0 ] && note "catalogue: check-catalogue gate failed (see FAIL lines above)"
       fi
     fi
+    # v20.5 contract gate: delegate to scripts/check-contracts.mjs
+    # (dynamic classes, unreverted GSAP, Canvas isolation, Spline/R3F
+    # fallback, AI_RULES drift) — catalogue-gate precedent, no grep twin.
+    # Project-shaped targets only (src/app/components or AI_RULES.md), so
+    # linting the kit tree itself is unchanged. Script or node missing =
+    # warn-skip, never silent.
+    if [ -d "$TARGET/src" ] || [ -d "$TARGET/app" ] || [ -d "$TARGET/components" ] || [ -f "$TARGET/AI_RULES.md" ]; then
+      SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+      CONTRACTS=""
+      for cand in "$SCRIPT_DIR/check-contracts.mjs" "$TARGET/scripts/check-contracts.mjs"; do [ -f "$cand" ] && { CONTRACTS="$cand"; break; }; done
+      if [ -z "$CONTRACTS" ]; then warn "contracts: project target but scripts/check-contracts.mjs not found - contract gate skipped"
+      elif ! command -v node >/dev/null 2>&1; then warn "contracts: node not found - contract gate skipped (install Node or run node scripts/check-contracts.mjs elsewhere)"
+      else
+        CON_OUT=$(node "$CONTRACTS" "$TARGET" 2>&1); CON_RC=$?
+        printf '%s\n' "$CON_OUT"
+        [ "$CON_RC" -ne 0 ] && note "contracts: check-contracts gate failed (see violations above)"
+      fi
+    fi
     typecheck "$TARGET"
   fi
 fi
