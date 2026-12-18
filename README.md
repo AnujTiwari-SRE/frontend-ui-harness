@@ -481,7 +481,7 @@ cd frontend-ui-harness
 .\scripts\new-project.ps1 -Stack react -Dir .\my-app -Agent auto
 ```
 
-Repos: GitHub [`AnujTiwari-SRE/frontend-ui-harness`](https://github.com/AnujTiwari-SRE/frontend-ui-harness), GitLab [`ciago-technologies-group/frontend-ui-harness`](https://gitlab.com/ciago-technologies-group/frontend-ui-harness) (public), Bitbucket [`anujtiwari-sre/frontend-ui-harness`](https://bitbucket.org/anujtiwari-sre/frontend-ui-harness) (Ciago Technologies project) — same kit, same version, on all three.
+Repos: GitHub [`AnujTiwari-SRE/frontend-ui-harness`](https://github.com/AnujTiwari-SRE/frontend-ui-harness), GitLab [`ciago-technologies-group/frontend-ui-harness`](https://gitlab.com/ciago-technologies-group/frontend-ui-harness) (public) — same kit, same version, on both. (A private Bitbucket mirror is kept as backup.)
 
 ### Windows notes
 
