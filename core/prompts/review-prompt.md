@@ -10,3 +10,5 @@ For each check answer PASS or FAIL with file:line evidence:
 7. SCOPE: files edited beyond the blueprint's touch list?
 8. GATES: lint-ui.sh output attached? verify.mjs summary attached (console, HTTP, overflow, a11y, both themes, both viewports)?
 VERDICT: SHIP only if every check is PASS. Otherwise list fixes in priority order and return to Builder.
+
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}; single-explicit only with recorded rationale). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch >=44px, mobile nav (brief responsive{...}). Palette from scored candidates: palette_decision with scores, runner-ups, subject-bound rationale.

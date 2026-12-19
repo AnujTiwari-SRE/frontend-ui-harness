@@ -6,7 +6,7 @@ import { ThemeProvider } from "../lib/theme"
 import { NotFoundState } from "../components/golden/NotFoundState"
 import { RouteErrorFallback } from "../components/golden/RouteErrorBoundary"
 import appCss from "../index.css?url"
-const themeScript = "(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.dataset.theme='dark'}}catch(e){document.documentElement.dataset.theme='light'}})();"
+const themeScript = "(function(){try{var t=localStorage.getItem('theme');var d=t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}})();"
 export const Route = createRootRoute({
   head: () => ({
     meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Northwind Ops — Revenue Operations" }, { name: "description", content: "Paid, pending and failed invoices for revenue teams." }, { property: "og:title", content: "Northwind Ops — Revenue Operations" }, { property: "og:description", content: "Paid, pending and failed invoices for revenue teams." }, { property: "og:type", content: "website" }, { property: "og:url", content: "https://your-domain.example/" }],

@@ -53,8 +53,8 @@ export function TestimonialsCard({ testimonials = defaults, interval = 4500, cla
       <div className="flex gap-2">
         {testimonials.map((t, i) => (
           <button key={t.name} type="button" onClick={() => setIndex(i)} aria-label={`Show testimonial from ${t.name}`} aria-current={i === index}
-            className="group relative h-2 w-7 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <span aria-hidden className={cn("absolute inset-0 origin-center rounded-full transition-[transform,background-color] duration-300 motion-reduce:transition-none",
+            className="group grid h-11 w-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span aria-hidden className={cn("block h-2 w-7 origin-center rounded-full transition-[transform,background-color] duration-300 motion-reduce:transition-none",
               i === index ? "scale-x-100 bg-primary" : "scale-x-[0.29] bg-border-strong group-hover:bg-muted-foreground")} />
           </button>
         ))}

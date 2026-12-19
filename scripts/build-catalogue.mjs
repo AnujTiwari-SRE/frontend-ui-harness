@@ -2,7 +2,7 @@
 // build-catalogue.mjs — deterministic catalogue of core/components-library.
 //
 // Scans every file under core/components-library/** and writes:
-//   core/components-library/catalogue.json  (machine index, kit 20.5.0)
+//   core/components-library/catalogue.json  (machine index, kit 20.6.1)
 //   core/components-library/catalogue.md    (human index + query help)
 // Excluded from the index (listed in catalogue.json "exclusions"):
 //   catalogue.json, catalogue.md, adapters/ADAPTERS.md, */index.ts|tsx
@@ -39,6 +39,7 @@ const GAP_SECTIONS = new Set([
   'ProductCard', 'GalleryGrid', 'BeforeAfterSlider', 'BookingPanel',
   'StickyCtaBar', 'AnnouncementBar', 'MapHoursPanel', 'OfferBanner',
   'ComparisonTable', 'TimelineSection',
+  'ThemeToggle', // v20.6.1 default-law toggle (original, not a distilled archetype)
 ])
 
 // Explicit family overrides (path relative to the library) — wins over
@@ -51,6 +52,12 @@ const OVERRIDES = {
   'sections/OfferBanner.tsx': 'offer',
   'sections/BeforeAfterSlider.tsx': 'before-after',
   'sections/NewsletterSection.tsx': 'cta',
+  // v20.6.1 theme-button default law: one toggle, every route, family nav.
+  'sections/ThemeToggle.tsx': 'nav',
+  'vanilla/sections-theme-toggle.html': 'nav',
+  'adapters/ThemeToggle.vue': 'nav',
+  'adapters/ThemeToggle.svelte': 'nav',
+  'adapters/ThemeToggle.astro': 'nav',
   'twentyfirst/AnnouncementBar.tsx': 'announcement',
   'twentyfirst/AlertBannerVariants.tsx': 'announcement',
   'twentyfirst/StickyTopNav.tsx': 'nav',
@@ -996,6 +1003,7 @@ const OVERRIDES = {
 // component the port follows. Route/licence/attribution are overridden to
 // the source library's terms so a port never claims plain "original".
 const VANILLA_LINEAGE = {
+  'vanilla/sections-theme-toggle.html': { lineage: 'sections', derived_from: 'sections', derived_from_component: 'sections/ThemeToggle.tsx', route: 'original', licence: 'Apache-2.0 (kit) — original', attribution: 'Vanilla twin of the kit ThemeToggle original (v20.6.1 theme-button default law); original vanilla code, re-tokenised.' },
   'vanilla/hero-spotlight.html': { lineage: 'vengeance', derived_from: 'vengeance', derived_from_component: 'vengeance/AuroraHero.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla port of the Vengeance UI AuroraHero pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.' },
   'vanilla/marquee-logo-rail.html': { lineage: 'vengeance', derived_from: 'vengeance', derived_from_component: 'vengeance/LogoSlider.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla port of the Vengeance UI LogoSlider pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.' },
   'vanilla/footer-giant-wordmark.html': { lineage: 'vengeance', derived_from: 'vengeance', derived_from_component: 'vengeance/AnimatedFooter.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla port of the Vengeance UI AnimatedFooter pattern (Ashutoshx11/VengeanceUI), MIT, copyright 2025-2026 Ashutoshx7; original vanilla code, re-tokenised.' },
@@ -1689,7 +1697,7 @@ const countBy = (key) => {
 }
 
 const catalogue = {
-  kit_version: '20.6.0',
+  kit_version: '20.6.1',
   generated_from: 'core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)',
   families: FAMILIES,
   exclusions: exclusions.map((rel) => `core/components-library/${rel}`),
@@ -1713,7 +1721,7 @@ function renderMd() {
     const vanilla = inFam.filter((c) => c.path.endsWith('.html')).length
     return `| ${f} | ${inFam.length} | ${react} | ${vanilla} |`
   }).join('\n')
-  return `# Component catalogue — Frontend UI Harness v20.6.0
+  return `# Component catalogue — Frontend UI Harness v20.6.1
 
 Machine index: \`catalogue.json\` (same folder). Regenerate both with
 \`node scripts/build-catalogue.mjs\`; verify without writing with

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme Toggle — Vanilla</title>
+<!--
+  id: vanilla-sections-theme-toggle-html
+  family: nav
+  lineage: sections — ThemeToggle (the default-law light/dark toggle)
+  licence route: original (Apache-2.0 kit) — original code, no upstream material
+  Visible theme toggle every harness build ships by default: system
+  preference on first load, choice persisted to localStorage ("theme"),
+  .dark class + data-theme synced on <html>, aria-pressed + named next
+  state, keyboard-native <button>. The inline script in <head> applies
+  the stored/system theme before first paint (no flash of wrong theme);
+  keep it in <head> in production. Self-contained snippet: token names
+  mirror core/tokens.css (delete the local :root/.dark fallback blocks
+  and import tokens.css in production — tokens stay paired light+dark).
+-->
+<script>(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||((!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.style.colorScheme=d?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})();</script>
+<style>
+  /* Local token fallback blocks — values copied from core/tokens.css
+     (light :root + dark .dark/[data-theme="dark"], paired).
+     Production use: delete both blocks and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --accent:oklch(0.95 0.006 250); --accent-foreground:oklch(0.20 0.012 252);
+    --border:oklch(0.845 0.006 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --duration-fast:150ms; --ease-out:cubic-bezier(0.2,0,0,1);
+  }
+  .dark,[data-theme="dark"]{
+    --background:oklch(0.125 0.012 255); --surface:oklch(0.155 0.014 255); --card:oklch(0.185 0.015 255);
+    --foreground:oklch(0.955 0.006 250); --muted-foreground:oklch(0.67 0.014 252);
+    --primary:oklch(0.66 0.17 255); --primary-foreground:oklch(0.16 0.02 255);
+    --accent:oklch(0.225 0.016 255); --accent-foreground:oklch(0.955 0.006 250);
+    --border:oklch(0.31 0.015 255); --ring:oklch(0.66 0.17 255);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55;transition:background-color var(--duration-fast) var(--ease-out),color var(--duration-fast) var(--ease-out)}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--border);padding:.75rem 0}
+  .brand{font-weight:700}
+  .theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-width:2.5rem;min-height:2.5rem;padding:.5rem .75rem;border:1px solid transparent;border-radius:var(--radius-control);background:transparent;color:var(--foreground);font:inherit;font-size:.875rem;font-weight:500;cursor:pointer;transition:background-color var(--duration-fast) var(--ease-out),color var(--duration-fast) var(--ease-out)}
+  .theme-toggle:hover{background:var(--accent);color:var(--accent-foreground)}
+  .theme-toggle svg{width:1rem;height:1rem;flex:none}
+  .theme-toggle .icon-sun{display:none}
+  [data-theme="dark"] .theme-toggle .icon-sun{display:block}
+  [data-theme="dark"] .theme-toggle .icon-moon{display:none}
+</style>
+</head>
+<body>
+<header class="wrap bar">
+  <span class="brand">Your brand</span>
+  <!-- Lucide sun/moon paths (ISC), stroke currentColor; in a project with
+       the icon sprite, reference icons.svg#sun / #moon instead. -->
+  <button type="button" class="theme-toggle" data-theme-toggle data-component="vanilla-sections-theme-toggle-html" aria-pressed="false" aria-label="Switch to dark theme">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    <span data-theme-toggle-label>Dark</span>
+  </button>
+</header>
+<main class="wrap">
+  <h1>Theme toggle</h1>
+  <p class="lede">First load follows your system preference. Choosing a theme persists it across reloads; the pre-paint script in the head prevents any flash of the wrong theme.</p>
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  function sync() {
+    var dark = root.dataset.theme === "dark" || root.classList.contains("dark");
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(dark));
+      btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      var label = btn.querySelector("[data-theme-toggle-label]");
+      if (label) label.textContent = dark ? "Light" : "Dark";
+    });
+  }
+  function apply(dark, persist) {
+    root.classList.toggle("dark", dark);
+    root.dataset.theme = dark ? "dark" : "light";
+    root.style.colorScheme = dark ? "dark" : "light";
+    if (persist) { try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) { /* storage unavailable: session-only */ } }
+    sync();
+  }
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () { apply(!(root.dataset.theme === "dark"), true); });
+  });
+  // Follow the OS while the user has made no explicit choice.
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", function () {
+    var choice = null;
+    try { choice = localStorage.getItem("theme"); } catch (e) { choice = null; }
+    if (!choice || choice === "system") apply(mq.matches, false);
+  });
+  sync();
+})();
+</script>
+</body>
+</html>

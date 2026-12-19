@@ -32,12 +32,33 @@ document.querySelector("#submit-customer").addEventListener("click", (e) => {
   const err = document.querySelector("#form-error")
   if (!name || !email.includes("@")) { e.preventDefault(); err.hidden = false; err.textContent = "Enter the customer name and a work email with an @ sign so the invite reaches them." } else { showToast("Customer added — " + name + " was added and the invite is on its way.") }
 })
-const toggle = document.querySelector("#theme-toggle")
-toggle.addEventListener("click", () => {
-  const dark = document.documentElement.classList.toggle("dark")
+// Theme toggle (default law): system on first load (pre-paint script in
+// index.html), explicit choice persisted, every [data-theme-toggle] synced.
+function syncThemeToggles() {
+  const dark = document.documentElement.dataset.theme === "dark"
+  document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(dark))
+    btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme")
+    const use = btn.querySelector("use"); if (use) use.setAttribute("href", dark ? "icons.svg#sun" : "icons.svg#moon")
+    const label = btn.querySelector("[data-theme-toggle-label]"); if (label) label.textContent = dark ? "Light" : "Dark"
+  })
+}
+function applyTheme(dark, persist) {
+  document.documentElement.classList.toggle("dark", dark)
   document.documentElement.dataset.theme = dark ? "dark" : "light"
-  localStorage.setItem("theme", dark ? "dark" : "light")
+  document.documentElement.style.colorScheme = dark ? "dark" : "light"
+  if (persist) { try { localStorage.setItem("theme", dark ? "dark" : "light") } catch { /* storage unavailable: session-only */ } }
+  syncThemeToggles()
+}
+document.querySelectorAll("[data-theme-toggle]").forEach(btn =>
+  btn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme !== "dark", true)))
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+systemTheme.addEventListener("change", () => {
+  let choice = null
+  try { choice = localStorage.getItem("theme") } catch { choice = null }
+  if (!choice || choice === "system") applyTheme(systemTheme.matches, false)
 })
+syncThemeToggles()
 renderRows()
 
 // Drawer (mobile nav): native dialog gives Escape + backdrop close.

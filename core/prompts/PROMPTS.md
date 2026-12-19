@@ -824,3 +824,5 @@ lightness (void background L = 0.11), geometric gates, CLS < 0.05;
 theme toggle flips the whole page void <-> porcelain with zero
 component changes.
 ```
+
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}; single-explicit only with recorded rationale). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch >=44px, mobile nav (brief responsive{...}). Palette from scored candidates: palette_decision with scores, runner-ups, subject-bound rationale.

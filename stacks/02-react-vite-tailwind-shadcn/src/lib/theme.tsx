@@ -26,6 +26,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     document.documentElement.classList.toggle("dark", resolvedTheme === "dark")
     document.documentElement.dataset.theme = resolvedTheme
+    document.documentElement.style.colorScheme = resolvedTheme
   }, [resolvedTheme])
   const setTheme = React.useCallback((t: Theme) => { setThemeState(t); try { window.localStorage.setItem("theme", t) } catch { /* storage unavailable (private mode): theme stays in memory for this session */ } }, [])
   const toggle = React.useCallback(() => setTheme(resolvedTheme === "dark" ? "light" : "dark"), [resolvedTheme, setTheme])

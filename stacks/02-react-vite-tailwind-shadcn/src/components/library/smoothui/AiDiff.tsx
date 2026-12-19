@@ -20,7 +20,7 @@ export function AiDiff({ heading, description, beforeLabel, afterLabel, beforeTe
       <div className="bg-surface p-6 sm:p-10"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{afterLabel}</p>
         <p className="mt-2 max-w-xl text-pretty text-lg text-foreground">{afterText}</p></div>
       <div aria-hidden className="absolute inset-0 overflow-hidden bg-primary-subtle" style={{ width: `${at}%` }}>
-        <div className="w-[100vw] max-w-5xl p-6 sm:p-10"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{beforeLabel}</p>
+        <div className="w-full max-w-5xl p-6 sm:p-10"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{beforeLabel}</p>
         <p className="mt-2 max-w-xl text-pretty text-lg text-foreground">{beforeText}</p></div></div>
       <span aria-hidden className="absolute inset-y-0 w-0.5 bg-primary" style={{ left: `${at}%` }} />
     </div>

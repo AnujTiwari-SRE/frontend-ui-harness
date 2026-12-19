@@ -1,4 +1,4 @@
-# Component catalogue — Frontend UI Harness v20.6.0
+# Component catalogue — Frontend UI Harness v20.6.1
 
 Machine index: `catalogue.json` (same folder). Regenerate both with
 `node scripts/build-catalogue.mjs`; verify without writing with
@@ -6,7 +6,7 @@ Machine index: `catalogue.json` (same folder). Regenerate both with
 (no timestamps) and fails if any library file is unindexed, any family
 lacks a React or vanilla entry, or any id collides.
 
-**1309 components** across **26 families**.
+**1314 components** across **26 families**.
 Excluded from the index: `adapters/ADAPTERS.md`, `catalogue.json`, `catalogue.md`, `twentyfirst/index.ts`.
 
 ## How to query
@@ -45,7 +45,7 @@ attribution detail: `THIRD-PARTY-NOTICES.md` at the kit root.
 | Family | Total | React | Vanilla |
 |---|---|---|---|
 | hero | 52 | 32 | 17 |
-| nav | 68 | 44 | 24 |
+| nav | 73 | 45 | 25 |
 | marquee | 7 | 4 | 3 |
 | stats | 57 | 32 | 22 |
 | features | 207 | 127 | 79 |
@@ -76,13 +76,13 @@ attribution detail: `THIRD-PARTY-NOTICES.md` at the kit root.
 | Source | Count |
 |---|---|
 | aceternity | 50 |
-| adapters | 30 |
+| adapters | 33 |
 | bolt | 9 |
 | canvasui | 3 |
 | magicui | 41 |
 | motion | 5 |
 | scrolltide | 5 |
-| sections | 32 |
+| sections | 33 |
 | shadcn | 13 |
 | skiper | 69 |
 | smoothui | 129 |
@@ -92,7 +92,7 @@ attribution detail: `THIRD-PARTY-NOTICES.md` at the kit root.
 | twentyfirst | 62 |
 | unlumen | 3 |
 | v0 | 8 |
-| vanilla | 470 |
+| vanilla | 471 |
 | vengeance | 89 |
 | watermelon | 174 |
 
@@ -103,5 +103,5 @@ attribution detail: `THIRD-PARTY-NOTICES.md` at the kit root.
 | adapted | 932 |
 | clean-room | 159 |
 | distilled-archetype | 30 |
-| original | 91 |
+| original | 96 |
 | remix | 97 |

@@ -32,8 +32,8 @@ export function PerspectiveCarousel({ slides = defaults, className }: Perspectiv
         <div className="flex gap-1.5">
           {slides.map((s, i) => (
             <button key={i} type="button" onClick={() => setIndex(i)} aria-label={`Go to slide ${i + 1}: ${s.alt}`} aria-current={i === index}
-              className="relative h-2 w-6 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span aria-hidden className={cn("absolute inset-0 origin-center rounded-full transition-[transform,background-color] duration-300 motion-reduce:transition-none", i === index ? "scale-x-100 bg-primary" : "scale-x-[0.33] bg-border-strong")} />
+              className="grid h-11 w-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span aria-hidden className={cn("block h-2 w-6 origin-center rounded-full transition-[transform,background-color] duration-300 motion-reduce:transition-none", i === index ? "scale-x-100 bg-primary" : "scale-x-[0.33] bg-border-strong")} />
             </button>
           ))}
         </div>

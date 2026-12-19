@@ -4,6 +4,31 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.6.1] — 2026-12-19
+### Added — AI palette scoring, theme button default, responsiveness default
+- **Palette decision:** roll generates 8 scored palette+typography
+  candidates inside the character constraint (weights in
+  docs/palette-scoring.md), top wins with 2.0 seeded tie-break;
+  `palette_decision` in the brief; validator recomputes scores
+  (floor 68, generic rationale / tampered scores / unjustified
+  non-top fail); API mirror parity. 432 rolls: mean 86.66→88.65,
+  below-80 20→0, fit 100%, unique 70→160.
+- **Theme button default law (AGENTS 14d):** visible toggle every
+  build, system-first, persisted, pre-paint, accessible, AA both
+  themes; brief `theme{mode,default_theme,rationale}`,
+  `single-explicit`+rationale the only opt-out. Catalogue
+  sections-theme-toggle + vanilla twin + adapters (1,314/26),
+  starters wired, check-contracts theme-* + lint + verify
+  `report.themeToggle` probe (flip/persist/keyboard).
+- **Responsiveness default law (AGENTS 14e, docs/RESPONSIVE-LAW.md):**
+  matrix 320/390/768/1024/1440/2560, zero overflow, ≥44px touch,
+  mobile nav, no hover-only, motion guards, scroll-or-stack data;
+  brief `responsive{...}` absent fails --strict;
+  `scripts/check-responsive.mjs` (17 rules) wired into lint
+  (sh + ps1 mirror, ps1 untested on Windows), verify
+  `report.responsive` matrix. Starter violations fixed (mobile
+  nav disclosures, table wrappers, catalogue touch/hover/fixed-width).
+
 ## [20.6.0] — 2026-12-19
 ### Fixed — design + colour (diagnosis-led)
 - **Colour character constraint:** 11 character classes (added luxury,

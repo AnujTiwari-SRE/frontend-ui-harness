@@ -59,7 +59,7 @@ const NON_COPY_KEY = /(^|_)(id|ids|url|uri|href|src|path|seed|version|hash|sha|c
 // copy_voice.avoid (a ban list — naming slop there is not using it).
 // palette_rationale/typography_rationale are the proof manifest (design
 // reasoning, e.g. "390px", "4 percent budget"), not customer copy.
-const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale', 'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'color_choice', 'palette_resolved', 'bespoke_params', 'active_blueprints', 'blueprints', 'blueprint_ids', 'intent_blueprints', 'intent', 'motion_intent', 'scene_intent']);
+const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale', 'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'color_choice', 'palette_resolved', 'bespoke_params', 'active_blueprints', 'blueprints', 'blueprint_ids', 'intent_blueprints', 'intent', 'motion_intent', 'scene_intent', 'palette_decision', 'theme', 'responsive']);
 
 function walkCopy(value, field, out) {
   if (typeof value === 'string') { out.push({ field, text: value }); return; }
@@ -219,7 +219,10 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   }
 
   // Theme + pairing existence.
-  const themeId = firstString(brief, ['theme', 'theme_id', 'business_theme', 'businessTheme']);
+  // Legacy API shape: theme as a string is the business theme and wins;
+  // canonical shape: business_theme + theme{mode,...} toggle object.
+  const themeId = (typeof brief.theme === 'string' ? firstString(brief, ['theme']) : null)
+    || firstString(brief, ['theme_id', 'business_theme', 'businessTheme']);
   let themeAudit = { id: themeId, exists: null };
   if (themeId && kit) {
     const t = kit.businessThemes.byId.get(themeId);
@@ -525,6 +528,132 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     contractsAudit.pass = !errors.some((e) => String(e.field || '').startsWith('contracts'));
   }
 
+
+  // --- v20.6.1 palette_decision + theme toggle + responsive (mirror) ---
+  const GENERIC_RATIONALE = /\b(modern and clean|clean and modern|looks professional|professional look|visually appealing|eye-catching|stunning design|beautiful website|user-friendly design|sleek and modern|polished digital experience|features and benefits|thoughtful layout|engaging (and|&) contemporary|contemporary design|nice website)\b/i;
+  const lowEntropy = (t) => { const v = String(t || '').trim(); if (v.length < 15) return false;
+    const uniq = new Set(v.toLowerCase().replace(/\s+/g, '')).size;
+    return uniq <= 4 || /(.)\1{9,}/.test(v) || new Set(v.toLowerCase().split(/\s+/)).size <= 3; };
+
+  const pd = isObj(brief.palette_decision) ? brief.palette_decision : null;
+  let paletteDecisionAudit = { present: Boolean(pd), mode: pd?.mode || null,
+    candidates: Array.isArray(pd?.candidates) ? pd.candidates.length : 0,
+    chosen: pd?.chosen || null, chosen_score: null, runner_ups: pd?.runner_ups || [],
+    margin: typeof pd?.margin === 'number' ? pd.margin : null, floor: 68, pass: false };
+  if (brief.palette_decision !== undefined && !pd) {
+    err('palette-decision', 'palette_decision', 'palette_decision must be an object {candidates[>=6], scores, chosen, runner_ups, rationale}');
+  } else if (!pd) {
+    if (charClass) warn('palette-decision-missing', 'palette_decision',
+      'brief.palette_decision {candidates[>=6], scores, chosen, runner_ups, rationale} is missing — roll with roll-brief.mjs so the palette choice is scored and recorded (strict fails)');
+    paletteDecisionAudit.pass = !charClass;
+  } else if (['override', 'preservation'].includes(lower(pd.mode))) {
+    const reason = pd.override?.reason || pd.rationale || '';
+    if (typeof reason !== 'string' || reason.trim().length < 20)
+      err('palette-decision-override', 'palette_decision.override.reason',
+        'override/preservation palette_decision requires a recorded reason >=20 chars');
+    paletteDecisionAudit.pass = !errors.some((e) => String(e.field || '').startsWith('palette_decision'));
+  } else {
+    const cands = Array.isArray(pd.candidates) ? pd.candidates : [];
+    if (cands.length < 6) err('palette-decision-candidates', 'palette_decision.candidates',
+      `palette_decision needs >=6 scored candidates (got ${cands.length}) — generate candidates and score them, never a single uncompared palette`);
+    const chosenCand = cands.find((c) => c && c.id === pd.chosen) || null;
+    if (!chosenCand) err('palette-decision-chosen', 'palette_decision.chosen',
+      'palette_decision.chosen must name one of the recorded candidates');
+    const runners = Array.isArray(pd.runner_ups) ? pd.runner_ups.filter((r) => r && r !== pd.chosen) : [];
+    if (runners.length < 2) err('palette-decision-runners', 'palette_decision.runner_ups',
+      'palette_decision.runner_ups must record >=2 runner-ups distinct from chosen');
+    for (const c of cands) {
+      if (!c || typeof c.score !== 'number' || c.score < 0 || c.score > 100)
+        err('palette-decision-score', 'palette_decision.candidates', `candidate ${c?.id || '?'} score must be a number 0-100`);
+    }
+    if (chosenCand && typeof chosenCand.score === 'number') {
+      paletteDecisionAudit.chosen_score = chosenCand.score;
+      const explicit = lower(pd.mode) === 'explicit-user-colour';
+      if (chosenCand.score < 68 && !explicit) err('palette-decision-low-score', 'palette_decision.chosen',
+        `chosen palette score ${chosenCand.score} is below the 68 floor — pick a better candidate or record an explicit user colour`);
+      const top = Math.max(...cands.map((c) => (typeof c?.score === 'number' ? c.score : -1)));
+      const justified = explicit || (pd.tie_break && top - chosenCand.score <= 2.0)
+        || (isObj(pd.override) && typeof pd.override.reason === 'string' && pd.override.reason.trim().length >= 20)
+        || pd.colour_choice?.chosen_by === 'user' || brief.colour_choice?.chosen_by === 'user';
+      if (top - chosenCand.score > 2.0 && !justified) err('palette-decision-not-top', 'palette_decision.chosen',
+        `chosen score ${chosenCand.score} is >2.0 below the top candidate ${top} without tie-break/override/user-pick justification`);
+    }
+    const rationale = typeof pd.rationale === 'string' ? pd.rationale.trim()
+      : (paletteRationale || '');
+    if (rationale.length < 160) err('palette-decision-rationale', 'palette_decision.rationale',
+      'palette rationale must be >=160 chars naming the chosen palette, subject binding, trade-off vs a runner-up and typography');
+    else if (GENERIC_RATIONALE.test(rationale) || lowEntropy(rationale))
+      err('palette-decision-rationale', 'palette_decision.rationale',
+        'palette rationale is generic filler; bind it to the subject, runner-up trade-off and typography');
+    paletteDecisionAudit.pass = !errors.some((e) => String(e.field || '').startsWith('palette_decision'));
+  }
+
+  const themeBlock = isObj(brief.theme) ? brief.theme : null;
+  let themeToggleAudit = { present: Boolean(themeBlock), mode: 'toggle', default_theme: 'system', pass: false };
+  if (brief.theme !== undefined && typeof brief.theme !== 'string' && !themeBlock) {
+    err('theme-mode', 'theme', 'brief.theme must be an object {mode: toggle|single-explicit, default_theme: light|dark|system, rationale} (business theme stays in business_theme)');
+  } else if (!themeBlock) {
+    warn('theme-missing', 'theme',
+      'brief.theme {mode:"toggle", default_theme:"system", rationale} is missing — the theme button is default law (v20.6.1); absent means a visible toggle with system default is required (strict fails)');
+    themeToggleAudit.pass = true;
+  } else {
+    const mode = lower(themeBlock.mode || 'toggle');
+    themeToggleAudit.mode = mode || null;
+    if (!['toggle', 'single-explicit'].includes(mode))
+      err('theme-mode', 'theme.mode', `theme.mode must be toggle|single-explicit (got ${JSON.stringify(themeBlock.mode ?? null)})`);
+    const dt = lower(themeBlock.default_theme || 'system');
+    themeToggleAudit.default_theme = dt || null;
+    if (!['light', 'dark', 'system'].includes(dt))
+      err('theme-default', 'theme.default_theme', `theme.default_theme must be light|dark|system (got ${JSON.stringify(themeBlock.default_theme ?? null)})`);
+    const tr = typeof themeBlock.rationale === 'string' ? themeBlock.rationale.trim() : '';
+    if (mode === 'single-explicit') {
+      if (tr.length < 24) err('theme-rationale', 'theme.rationale',
+        'theme.mode "single-explicit" requires rationale >=24 chars recording the explicit user instruction or single-theme art-piece reason');
+      else if (GENERIC_RATIONALE.test(tr) || lowEntropy(tr)) err('theme-rationale-generic', 'theme.rationale',
+        'single-explicit rationale is generic filler; name the explicit instruction / art constraint');
+    } else if (tr && (GENERIC_RATIONALE.test(tr) || lowEntropy(tr))) {
+      err('theme-rationale-generic', 'theme.rationale', 'theme rationale is generic filler');
+    }
+    themeToggleAudit.pass = !errors.some((e) => String(e.field || '').startsWith('theme'));
+  }
+
+  const respBlock = isObj(brief.responsive) ? brief.responsive : null;
+  let responsiveAudit = { present: Boolean(respBlock), breakpoints_checked: null, nav_pattern: null, touch_targets: null, pass: false };
+  if (brief.responsive !== undefined && !respBlock) {
+    err('responsive', 'responsive', 'brief.responsive must be an object {breakpoints_checked, nav_pattern, touch_targets, motion_small_screen, data_rule, rationale}');
+  } else if (!respBlock) {
+    warn('responsive-missing', 'responsive',
+      'brief.responsive {breakpoints_checked:[320,390,768,1024,1440,2560], nav_pattern, touch_targets:44, motion_small_screen, data_rule, rationale} is missing — responsiveness is a committed axis (v20.6.1; strict fails)');
+  } else {
+    const REQUIRED_BP = [320, 390, 768, 1024, 1440, 2560];
+    const bp = (Array.isArray(respBlock.breakpoints_checked) ? respBlock.breakpoints_checked : [])
+      .map((v) => typeof v === 'string' ? Number(v.replace(/px$/i, '')) : v)
+      .filter((v) => typeof v === 'number' && Number.isFinite(v));
+    responsiveAudit.breakpoints_checked = bp;
+    const missingBp = REQUIRED_BP.filter((w) => !bp.includes(w));
+    if (missingBp.length) err('responsive-breakpoints', 'responsive.breakpoints_checked',
+      `breakpoints_checked must include all of ${REQUIRED_BP.join('/')} (missing: ${missingBp.join(', ')})`);
+    const nav = lower(respBlock.nav_pattern);
+    responsiveAudit.nav_pattern = nav || null;
+    const NAV_PATTERNS = ['bottom-nav', 'hamburger-sheet', 'hamburger-drawer', 'details-disclosure', 'wrap-links', 'sidebar-collapse', 'none-single-page'];
+    if (!NAV_PATTERNS.includes(nav)) err('responsive-nav-pattern', 'responsive.nav_pattern',
+      `nav_pattern must be one of ${NAV_PATTERNS.join('|')} (got ${JSON.stringify(respBlock.nav_pattern ?? null)})`);
+    const tt = typeof respBlock.touch_targets === 'string' ? Number(respBlock.touch_targets.replace(/px$/i, '')) : respBlock.touch_targets;
+    responsiveAudit.touch_targets = typeof tt === 'number' && Number.isFinite(tt) ? tt : null;
+    if (typeof tt !== 'number' || !Number.isFinite(tt) || tt < 44) err('responsive-touch-targets', 'responsive.touch_targets',
+      'touch_targets must be a number >=44 (the law; committing less fails)');
+    if (!['off', 'reduced', 'static-poster', 'none-no-motion'].includes(lower(respBlock.motion_small_screen)))
+      err('responsive-motion', 'responsive.motion_small_screen', 'motion_small_screen must be off|reduced|static-poster|none-no-motion');
+    if (!['scroll', 'stack', 'scroll-or-stack', 'hide-secondary-columns', 'none-no-data'].includes(lower(respBlock.data_rule)))
+      err('responsive-data-rule', 'responsive.data_rule', 'data_rule must be scroll|stack|scroll-or-stack|hide-secondary-columns|none-no-data');
+    const rr = typeof respBlock.rationale === 'string' ? respBlock.rationale.trim() : '';
+    if (nav === 'none-single-page' && rr.length < 24) err('responsive-rationale', 'responsive.rationale',
+      'nav_pattern "none-single-page" requires rationale >=24 chars');
+    else if (rr.length < 12) err('responsive-rationale', 'responsive.rationale', 'rationale must be >=12 chars naming how this surface reflows');
+    else if (GENERIC_RATIONALE.test(rr) || lowEntropy(rr)) err('responsive-rationale-generic', 'responsive.rationale', 'responsive rationale is generic filler');
+    responsiveAudit.pass = !errors.some((e) => String(e.field || '').startsWith('responsive'));
+  }
+
   let conceptRepeat = { status: 'none' };
   if (concept?.id) {
     for (const prev of previousList) {
@@ -551,6 +680,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       diversity: { previous_present: previousList.length > 0, checked: diversityChecked, repeated_axes: repeatedAxes, current },
       stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix, art_direction: artDirection, composition: compositionAudit,
       motion_choreography: motionAudit, scene_3d: sceneAudit, contracts: contractsAudit,
+      palette_decision: paletteDecisionAudit, theme_toggle: themeToggleAudit, responsive: responsiveAudit,
       catalogue: { available: kit ? kit.catalogue.available : null, checked_ids: ids, missing_ids: missingIds },
     },
     errors,

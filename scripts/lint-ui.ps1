@@ -212,13 +212,14 @@ if ($HookStdin) {
     }
     # v20.5 contract gate: delegate to scripts/check-contracts.mjs
     # (dynamic classes, unreverted GSAP, Canvas isolation, Spline/R3F
-    # fallback, AI_RULES drift) - catalogue-gate precedent, no regex twin.
-    # Project-shaped targets only (src/app/components or AI_RULES.md), so
-    # linting the kit tree itself is unchanged. Script or node missing =
-    # warn-skip, never silent.
+    # fallback, AI_RULES drift; v20.6.1 theme-button default law) -
+    # catalogue-gate precedent, no regex twin. Project-shaped targets only
+    # (src/app/components, AI_RULES.md, or a root index.html so HTML-stack
+    # builds reach the theme gate), so linting the kit tree itself is
+    # unchanged. Script or node missing = warn-skip, never silent.
     # NOTE: untested on Windows (no pwsh in the kit CI image used to author
     # this) - logic mirrors the .sh twin; verify on a Windows machine.
-    if ((Test-Path (Join-Path $Target "src")) -or (Test-Path (Join-Path $Target "app")) -or (Test-Path (Join-Path $Target "components")) -or (Test-Path (Join-Path $Target "AI_RULES.md"))) {
+    if ((Test-Path (Join-Path $Target "src")) -or (Test-Path (Join-Path $Target "app")) -or (Test-Path (Join-Path $Target "components")) -or (Test-Path (Join-Path $Target "AI_RULES.md")) -or (Test-Path (Join-Path $Target "index.html"))) {
       $contracts = $null
       foreach ($cand in @((Join-Path $PSScriptRoot "check-contracts.mjs"), (Join-Path $Target "scripts/check-contracts.mjs"))) {
         if (Test-Path $cand) { $contracts = $cand; break }
@@ -262,6 +263,23 @@ if ($HookStdin) {
         else { Warn "page-aggregate: $k count $($agg[$k]) above $($aggThresholds[$k]) - boxes/rhythm monotony risk (v20.6)" }
       }
     }
+    # v20.6.1 responsiveness law: delegate to scripts/check-responsive.mjs
+    # (mirror of lint-ui.sh; NOTE untested on Windows - no pwsh here).
+    if ((Test-Path (Join-Path $Target "src")) -or (Test-Path (Join-Path $Target "app")) -or (Test-Path (Join-Path $Target "components")) -or (Test-Path (Join-Path $Target "index.html"))) {
+      $responsive = $null
+      foreach ($cand in @((Join-Path $PSScriptRoot "check-responsive.mjs"), (Join-Path $Target "scripts/check-responsive.mjs"))) {
+        if (Test-Path $cand) { $responsive = $cand; break }
+      }
+      $node = Get-Command node -ErrorAction SilentlyContinue
+      if (-not $responsive) { Warn "responsive: project target but scripts/check-responsive.mjs not found - responsive gate skipped" }
+      elseif (-not $node) { Warn "responsive: node not found - responsive gate skipped (install Node or run node scripts/check-responsive.mjs elsewhere)" }
+      else {
+        $respOut = & node $responsive $Target 2>&1
+        $respOut | ForEach-Object { Write-Output $_ }
+        if ($LASTEXITCODE -ne 0) { Note "responsive: check-responsive gate failed (see violations above)" }
+      }
+    }
+
     Invoke-Typecheck $Target
   }
 }

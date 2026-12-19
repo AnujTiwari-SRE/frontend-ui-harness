@@ -16,7 +16,7 @@ export function Vortex({
       <style>{`@keyframes vortex-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .vortex-ring { animation: none; } }`}</style>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
-          className="vortex-ring h-[36rem] w-[36rem] rounded-full blur-3xl"
+          className="vortex-ring h-[36rem] w-[36rem] max-w-full rounded-full blur-3xl"
           style={{
             animation: `vortex-spin ${duration}s linear infinite`,
             background:

@@ -17,7 +17,7 @@ export function OrbitCards({ heading, description, items = [], className }: Orbi
     on(); addEventListener("scroll", on, { passive: true });
     return () => { removeEventListener("scroll", on); cancelAnimationFrame(raf); }; }, []);
   return (<section ref={ref} className={cn("relative overflow-hidden bg-surface px-4 py-20 sm:px-6 lg:px-8", className)} aria-label={heading}>
-    <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-primary-border opacity-50"
+    <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-primary-border opacity-50"
       style={{ transform: `translate(-50%,-50%) rotate(${p * 50}deg)` }} />
     <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[24rem] w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-border opacity-60"
       style={{ transform: `translate(-50%,-50%) rotate(${-p * 34}deg)` }} />

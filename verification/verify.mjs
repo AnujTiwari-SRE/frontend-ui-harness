@@ -24,6 +24,17 @@
 // vue/svelte/astro per-stack evidence) or vanilla twin inclusion
 // (html-css-js), and the auto-recorded history entry carries concept +
 // stack (picker values, aliases normalised) alongside builtComponents.
+// v20.6.1 theme-button default law (report.themeToggle): every route
+// (desktop/light) must render a VISIBLE [data-theme-toggle] with an
+// accessible name + aria-pressed; on the first route the probe clicks
+// it and requires the resolved theme to flip (.dark/data-theme), a
+// token value (--background/body bg) to actually change, aria-pressed
+// to flip, the choice to persist across reload, and keyboard Enter to
+// flip it back — then restores the pre-probe stored choice so later
+// routes still start from the same state. Missing/non-switching =
+// FAIL. Brief theme{mode:"single-explicit",rationale} is the only
+// opt-out (recorded, skipped); single-explicit without rationale
+// FAILs. No Playwright = built-not-run (skipped_no_playwright path).
 // v20.5 frame-perf gate (report.framePerf, post-loop): per route x
 // viewport (1440x900, 390x844), light theme, scripted scroll-through
 // (half-viewport steps to the bottom and back) with a rAF frame-delta
@@ -35,6 +46,13 @@
 // Chromium frame times are a floor/proxy, not the user's laptop
 // verdict, so the gate hard-fails only past the budget and WARNs in
 // the 20ms..budget band (degradation visible before it is jank).
+// v20.6.1 responsiveness law (report.responsive): post-loop viewport
+// matrix 320/390/768/1024/1440/2560 + 390 reduced-motion via
+// responsive-probes.mjs runResponsiveMatrix — overflow, touch rects,
+// toggle visibility on mobile, nav visibility, pinning/parallax state,
+// wide geometry. briefThemeMode single-explicit (with rationale) sets
+// expectThemeToggle=false; --skip-responsive records skipped + WARN.
+// No Playwright = built-not-run in the skipped report, never a pass.
 // Reduced motion is respected and checked: the budget pass runs with
 // no-preference emulation, plus one desktop reduced-motion pass that
 // is warn-only (median still past budget there = animations are not
@@ -52,7 +70,7 @@ try {
   // Fallback (Mac, Windows, any OS): Playwright is not installed. Record the
   // skip in the report, print the manual checklist, exit 0 - never crash,
   // and never let a skipped gate read as a pass.
-  try { mkdirSync('.verify-artifacts', { recursive: true }); writeFileSync('.verify-artifacts/verify-report.json', JSON.stringify({ status: 'skipped_no_playwright', startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], framePerf: [], failures: 0 }, null, 2)) } catch {}
+  try { mkdirSync('.verify-artifacts', { recursive: true }); writeFileSync('.verify-artifacts/verify-report.json', JSON.stringify({ status: 'skipped_no_playwright', startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], framePerf: [], themeToggle: [{ status: 'built-not-run', detail: 'Playwright absent — theme-toggle probe not executed, not a pass' }], responsive: [{ status: 'built-not-run', detail: 'Playwright absent — responsive viewport matrix not executed, not a pass' }], failures: 0 }, null, 2)) } catch {}
   console.warn('WARNING: Playwright is not installed, so the automated browser gate cannot run.')
   console.warn('Install it with: bun add -d playwright && bun x playwright install chromium')
   console.warn('Until then, run this manual checklist instead:\n')
@@ -66,19 +84,21 @@ const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean
 // v20.5 frame budget: --frame-budget-ms wins, then brief
 // perf_budget.frame_ms_median, then the 34ms default (see header).
 let briefFrameBudgetMs = null
-let briefComposition = null, briefSurface = null, briefCharacter = null
+let briefComposition = null, briefSurface = null, briefCharacter = null, briefTheme = null, briefThemeMode = 'toggle'
 try {
   const b = JSON.parse(readFileSync('design-brief.json', 'utf8'))
   briefComposition = b.composition || null
   briefSurface = b.request?.surface || b.surface || null
   briefCharacter = (typeof b.character === 'object' ? b.character?.class : b.character) || null
+  briefTheme = (b && typeof b.theme === 'object') ? b.theme : null
+  briefThemeMode = briefTheme?.mode === 'single-explicit' ? 'single-explicit' : 'toggle'
   const v = Number(b && b.perf_budget && (b.perf_budget.frame_ms_median ?? b.perf_budget.median_frame_ms))
   if (v > 0) briefFrameBudgetMs = v
 } catch {}
 const frameBudgetMs = Number(get('--frame-budget-ms', '')) || briefFrameBudgetMs || 34
 const skipFramePerf = args.includes('--skip-frame-perf')
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [], componentPlan: [], framePerf: [], boxBudget: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [], componentPlan: [], framePerf: [], boxBudget: [], themeToggle: [], responsive: [] }
 let failures = 0
 const builtMarkersByRoute = {}
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
@@ -321,15 +341,70 @@ for (const route of routes) {
       // Interactive smoke tests run once per route on desktop/light to avoid repetition side effects
       const interactive = []
       if (vname === 'desktop' && theme === 'light') {
-        const hasToggle = await page.locator('[data-theme-toggle]').count()
-        if (hasToggle) {
-          const before = await page.evaluate(() => ({ cls: document.documentElement.className, bg: getComputedStyle(document.body).backgroundColor }))
-          await page.click('[data-theme-toggle]'); await page.waitForTimeout(200)
-          const after = await page.evaluate(() => ({ cls: document.documentElement.className, attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }))
-          if (before.bg === after.bg && before.cls === after.cls && !after.attr) interactive.push('theme toggle did not change theme')
-          await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(150)
-          const persisted = await page.evaluate(() => ({ cls: document.documentElement.className, attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }))
-          if (persisted.bg !== after.bg) interactive.push('theme did not persist after reload')
+        // v20.6.1 theme-button default law probe (see header).
+        const singleExplicit = briefTheme && briefTheme.mode === 'single-explicit'
+        const rationale = singleExplicit && typeof briefTheme.rationale === 'string' ? briefTheme.rationale.trim() : ''
+        if (singleExplicit && rationale.length >= 12) {
+          report.themeToggle.push({ route, status: 'single-explicit', rationale })
+        } else {
+          if (singleExplicit && route === routes[0]) interactive.push('theme single-explicit without rationale in brief — opt-out must record theme{mode:"single-explicit",rationale:"..."} (explicit user instruction / single-theme art piece), never silent')
+          const toggleLoc = page.locator('[data-theme-toggle]:visible').first()
+          const toggleCount = await page.locator('[data-theme-toggle]').count()
+          const visibleCount = await page.locator('[data-theme-toggle]:visible').count()
+          if (!visibleCount) {
+            interactive.push(toggleCount
+              ? 'theme toggle present but not visible — the light/dark toggle ships visible in the shell/header by default'
+              : 'theme toggle missing ([data-theme-toggle]) — every build ships a visible light/dark toggle by default (system first load, persisted, aria-pressed); opt out only via brief theme{mode:"single-explicit",rationale:"..."}')
+            report.themeToggle.push({ route, status: 'missing', count: toggleCount, visible: 0 })
+          } else {
+            const themeState = () => page.evaluate(() => {
+              const btn = [...document.querySelectorAll('[data-theme-toggle]')].find((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 })
+              let stored = null; try { stored = window.localStorage.getItem('theme') } catch {}
+              return {
+                dark: document.documentElement.classList.contains('dark') || document.documentElement.dataset.theme === 'dark',
+                attr: document.documentElement.dataset.theme || null,
+                bg: getComputedStyle(document.body).backgroundColor,
+                token: getComputedStyle(document.documentElement).getPropertyValue('--background').trim(),
+                pressed: btn ? btn.getAttribute('aria-pressed') : null,
+                label: btn ? (btn.getAttribute('aria-label') || btn.textContent || '').trim() : '',
+                stored,
+              }
+            })
+            const before = await themeState()
+            if (!before.label) interactive.push('theme toggle has no accessible name (aria-label naming the next state required)')
+            if (before.pressed !== 'true' && before.pressed !== 'false') interactive.push('theme toggle missing aria-pressed (pressed state must track dark mode)')
+            if (route === routes[0]) {
+              const entry = { route, status: 'probed', before: { dark: before.dark, attr: before.attr, pressed: before.pressed, stored: before.stored } }
+              try {
+                await toggleLoc.click({ timeout: 3000 }); await page.waitForTimeout(250)
+                const after = await themeState()
+                entry.afterClick = { dark: after.dark, attr: after.attr, pressed: after.pressed, stored: after.stored, tokenChanged: after.token !== before.token || after.bg !== before.bg }
+                if (after.dark === before.dark) interactive.push('theme toggle did not switch theme (.dark/data-theme unchanged after click — non-switching toggle)')
+                if (after.token === before.token && after.bg === before.bg) interactive.push('theme toggle flipped state but no token value changed (--background/body background identical — tokens not paired light+dark)')
+                if (before.pressed !== null && after.pressed === before.pressed) interactive.push('theme toggle aria-pressed did not flip with the theme')
+                if (!after.stored) interactive.push('theme choice not persisted (localStorage "theme" unset after toggle)')
+                await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(200)
+                const persisted = await themeState()
+                entry.afterReload = { dark: persisted.dark, attr: persisted.attr, stored: persisted.stored }
+                if (persisted.dark !== after.dark || persisted.bg !== after.bg) interactive.push('theme did not persist after reload (resolved theme reverted)')
+                // Keyboard: Enter on the focused toggle flips it back.
+                await page.locator('[data-theme-toggle]:visible').first().focus()
+                await page.keyboard.press('Enter'); await page.waitForTimeout(250)
+                const keyed = await themeState()
+                entry.afterKeyboard = { dark: keyed.dark, pressed: keyed.pressed }
+                if (keyed.dark === persisted.dark) interactive.push('theme toggle does not respond to keyboard Enter (must be a keyboard-native button)')
+                // Restore the pre-probe stored choice for later routes.
+                await page.evaluate((stored) => { try { if (stored === null) window.localStorage.removeItem('theme'); else window.localStorage.setItem('theme', stored) } catch {} }, before.stored)
+                await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(150)
+              } catch (e) {
+                entry.error = String(e).slice(0, 160)
+                interactive.push('theme toggle probe error: ' + String(e).slice(0, 120))
+              }
+              report.themeToggle.push(entry)
+            } else {
+              report.themeToggle.push({ route, status: 'present', visible: visibleCount, pressed: before.pressed })
+            }
+          }
         }
         const hasTrigger = await page.locator('[data-dialog-trigger]').count()
         if (hasTrigger) {
@@ -1124,6 +1199,33 @@ if (skipFramePerf) {
       report.framePerf.push(entry)
       await page.close()
     }
+  }
+}
+// v20.6.1 responsive viewport matrix (report.responsive).
+if (args.includes('--skip-responsive')) {
+  report.responsive.push({ status: 'skipped_flag', detail: 'skipped via --skip-responsive — matrix not measured, not a pass' })
+  console.log('WARN responsive: skipped via --skip-responsive (320/390/768/1024/1440/2560 matrix not measured)')
+} else {
+  try {
+    const { runResponsiveMatrix } = await import('./responsive-probes.mjs')
+    const matrix = await runResponsiveMatrix({
+      browser, baseUrl: base, routes,
+      strictTouch44: args.includes('--strict-touch-44'),
+      expectThemeToggle: briefThemeMode !== 'single-explicit',
+    })
+    report.responsive.push({ status: matrix.status, briefThemeMode,
+      results: matrix.results, failures: matrix.failures, warnings: matrix.warnings })
+    for (const r of matrix.results) {
+      console.log(`responsive ${r.route} [${r.viewport.name} ${r.viewport.width}px${r.reducedMotionPass ? ' reduced-motion' : ''}] overflow=${r.overflowPx}px touch-checked=${r.touch?.checked ?? 0} toggle=${r.themeToggle?.present ? (r.themeToggle.visible ? 'visible' : 'HIDDEN') : 'absent'} nav-links=${r.nav?.visibleLinks ?? 0} pinned=${r.pinned?.length ?? 0} parallax=${r.parallax?.length ?? 0}`)
+    }
+    matrix.warnings.forEach((w) => console.log('WARN responsive ' + w))
+    matrix.failures.forEach((f) => console.log('FAIL responsive ' + f))
+    if (matrix.status !== 'ran') { console.log('WARN responsive: matrix status ' + matrix.status + ' — built-not-run, not a pass') }
+    else if (matrix.failures.length) failures++
+    else console.log('PASS responsive matrix (' + matrix.results.length + ' route-viewport passes, ' + matrix.warnings.length + ' warnings)')
+  } catch (e) {
+    report.responsive.push({ status: 'error', error: String(e).slice(0, 200) })
+    console.log('WARN responsive matrix error: ' + String(e).slice(0, 200) + ' — not a pass')
   }
 }
 await browser.close()

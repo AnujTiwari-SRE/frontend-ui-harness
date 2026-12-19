@@ -67,7 +67,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/ver
 
 ```json
 { "api_version": "0.2.0", "kit_version": "20.5.0", "kit_sha": "…", "catalogue_hash": "…",
-  "blueprints": 38, "components": 0, "catalogue_total": 1309, "catalogue_families": 26,
+  "blueprints": 38, "components": 0, "catalogue_total": 1314, "catalogue_families": 26,
   "business_themes": 12, "font_pairings": 21, "request_id": "…uuid…" }
 ```
 
@@ -86,7 +86,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/ca
 ```
 
 ```json
-{ "total": 1309, "catalogue_kit_version": "20.5.0",
+{ "total": 1314, "catalogue_kit_version": "20.5.0",
   "families": { "hero": 18, "nav": 26 }, "sources": { "shadcn": 13 },
   "routes": { "adapted": 102, "clean-room": 131 },
   "filters": { "family": "hero", "source": null, "route": null },

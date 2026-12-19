@@ -10,7 +10,7 @@ import { siteNav } from "../../data"
 function ThemeToggle() {
   const { resolvedTheme, toggle } = useTheme()
   const dark = resolvedTheme === "dark"
-  return <Button variant="ghost" size="icon" data-theme-toggle onClick={toggle} aria-label="Toggle colour theme" className="h-10 w-10 md:h-9 md:w-9">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
+  return <Button variant="ghost" size="icon" data-theme-toggle onClick={toggle} aria-pressed={dark} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} className="h-10 w-10 md:h-9 md:w-9">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
 }
 // SiteHeader: sticky marketing/public top bar with dual-theme BrandMark,
 // active nav, mobile Sheet drawer, theme toggle and primary/secondary CTAs.

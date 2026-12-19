@@ -20,5 +20,5 @@ pipelines:
           - node scripts/check-palettes.mjs
           - node scripts/build-catalogue.mjs --check
           - node scripts/check-catalogue.mjs
-          - node --test scripts/enhance-brief.test.mjs scripts/component-plan.test.mjs scripts/readme-prompts.test.mjs scripts/check-contracts.test.mjs
+          - node --test scripts/enhance-brief.test.mjs scripts/component-plan.test.mjs scripts/readme-prompts.test.mjs scripts/check-contracts.test.mjs scripts/palette-scoring.test.mjs scripts/check-responsive.test.mjs
           - cd api && node --test test/*.test.mjs

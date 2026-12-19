@@ -96,3 +96,18 @@
 - Delivery check: replace the demo data with the longest realistic strings (names, IDs, titles); nothing may overflow or push actions off-screen.
 - Delivery check: throttle the network to slow 3G; skeletons must appear within 200ms and resolve without layout shift.
 - Cross-check: every color in the built surface resolves to a ladder or tint token; every number renders in tabular figures.
+
+## Responsiveness + theme (v20.6.1 default law)
+- Binary theme toggle visible in the shell/header on every build:
+  system preference first load, explicit choice persisted, pre-paint
+  script, aria-pressed, AA tokens both themes. Brief
+  `theme{mode,default_theme,rationale}`; `single-explicit`+rationale
+  is the only opt-out. NEVER a missing toggle → ALWAYS ship it.
+- Responsive matrix 320/390/768/1024/1440/2560: zero horizontal
+  overflow, fluid clamp type/spacing, mobile nav pattern, touch
+  ≥44px, no hover-only content, parallax/pinning reduced-or-off on
+  small/touch + reduced-motion, tables scroll-or-stack, toggle
+  reachable at 320/390. Brief `responsive{...}`; gates
+  check-responsive (lint) + verify report.responsive.
+- Palette from scored candidates (`palette_decision`), never a
+  hand-picked single palette.

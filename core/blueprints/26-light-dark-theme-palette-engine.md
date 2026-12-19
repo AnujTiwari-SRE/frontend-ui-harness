@@ -18,7 +18,7 @@
 - Type scale is preset-invariant: Baseline 00 Section 3 applies under every theme.
 
 ## 4. Exact Layout Architecture & Spatial Rhythm
-- Theme state: `"light" | "dark" | "system"` with localStorage key `theme`; resolution order = stored choice → `prefers-color-scheme` → intentional domain default (ops = dark, commerce/editorial = light).
+- Theme state (v20.6.1 binary toggle, system-first): stored explicit choice (`localStorage "theme"` = light|dark) → `prefers-color-scheme` → brief `theme.default_theme` (default `"system"`). The toggle is binary light/dark (no 3-state cycle in the header); `theme{mode:"toggle",default_theme,rationale}` in the brief, `single-explicit`+rationale the only opt-out.
 - Zero-FOUC: a blocking inline `<head>` script reads storage/media/default and sets `document.documentElement.dataset.theme` + the `.dark` class BEFORE first paint; the React ThemeProvider hydrates from those values without flipping them.
 - CSS structure: `:root` holds light values; `.dark, [data-theme="dark"]` holds the dark block; components consume variables only — no `dark:` variant color classes for surfaces.
 
@@ -57,3 +57,15 @@
 - Delivery check: navigate the entire surface with keyboard only; no action may be mouse-exclusive and no focus may be lost.
 - Delivery check: replace the demo data with the longest realistic strings (names, IDs, titles); nothing may overflow or push actions off-screen.
 - Delivery check: throttle the network to slow 3G; skeletons must appear within 200ms and resolve without layout shift.
+
+## Palette decision + responsiveness (v20.6.1)
+- Palette choice is scored: 8 candidates inside the character
+  constraint, deterministic subscores, top wins (2.0 tie-break),
+  `palette_decision` recorded with runner-ups + subject-bound
+  rationale; validator recomputes (floor 68). See
+  docs/palette-scoring.md.
+- Both themes must hold at every responsive matrix width
+  320/390/768/1024/1440/2560: zero overflow, toggle reachable at
+  320/390, touch ≥44px, AA contrast in light AND dark at mobile
+  widths too. Brief `responsive{...}`; check-responsive + verify
+  report.responsive/report.themeToggle enforce.

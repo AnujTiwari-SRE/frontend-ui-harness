@@ -12,3 +12,5 @@ OUTPUT (before ANY code): a blueprint of AT MOST 20 lines containing, in order:
 7. Interactive states: hover/focus, loading, empty, error — how each appears.
 8. Edge cases: longest realistic copy, zero data, failed request, keyboard-only path.
 RULES: no code in this pass except tokens.css / DESIGN.md project choices. If any line above cannot be filled from the prompt, fill it from the Stage 0.5 repaired brief (domain defaults + content pack) and record the assumption in the facts ledger — a missing fact is a ledger entry, never a stop condition. Ask a question only under the Stage 0.5 rule (answer changes IA/offer/trust; choice-based; preselected default; skip = default; at most 3, asked together), then proceed with the answers or the defaults.
+
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}; single-explicit only with recorded rationale). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch >=44px, mobile nav (brief responsive{...}). Palette from scored candidates: palette_decision with scores, runner-ups, subject-bound rationale.

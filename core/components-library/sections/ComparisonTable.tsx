@@ -15,7 +15,7 @@ function Cell({ value }: { value: ComparisonValue }) {
   return <span>{value}</span>;
 }
 
-/** Generic comparison table (plans, options, specs). Real <table> semantics; scrolls horizontally at 390px with a visible hint region. */
+/** Generic comparison table (plans, options, specs). Real table semantics; scrolls horizontally at 390px with a visible hint region. */
 export function ComparisonTable({ heading, subcopy, columns, rows, highlightColumn, caption, headingId, assumed = false, className }: ComparisonTableProps) {
   const autoId = useId(); const id = headingId ?? autoId;
   return (

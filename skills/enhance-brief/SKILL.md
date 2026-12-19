@@ -44,7 +44,7 @@ truth. Canonical detail + full schema:
    `core/concepts.json` seeds or bespoke (seeds are not a ceiling);
    a product-name metaphor is one candidate, never the default
    (name-priming). Plan components by exact `catalogue_id` from
-   `core/components-library/catalogue.json` (1,309 components, 26
+   `core/components-library/catalogue.json` (1,314 components, 26
    families) — pick by looking in `examples/catalogue-gallery/` or
    browse the index, never invent an id — under the source-mix quota
    (below). Palette roles carry **token names only** (`--primary`,
@@ -224,3 +224,26 @@ the page around whatever happens to exist.
 
 ## v20.6 design+colour fix
 Brief commits `character`, resolved palette, `colour_choice` (roll-3-options when colour is a real unspecified choice) and `composition{mode,product_object,section_map}`. Marketing ≥50% frameless/hairline, boxed ≤1/3, card-grid+bento ≤1, no consecutive identical rhythm, hero ≥56px@1440, H2 ≥32px ≥2 sizes; workspace exempt. Component-less frameless sections are lawful and must not be re-boxed by the builder; shadcn only for genuinely interactive families. Validator fit is measured; generic/low-entropy/subject-unbound art_direction and identical cross-build art_direction hash fail strict.
+
+## v20.6.1 laws — palette decision, theme button, responsiveness
+- **Palette:** never hand-pick. Roll generates 8 scored candidates inside
+  the character constraint; brief commits `palette_decision{candidates,
+  scores, chosen, runner_ups, rationale}` (subject-bound rationale,
+  trade-off vs a runner-up, typography covered). Validator recomputes
+  scores; floor 68; generic rationale fails (docs/palette-scoring.md).
+- **Theme button DEFAULT:** visible light/dark toggle in shell/header on
+  every build, system-first, persisted (`localStorage "theme"`),
+  pre-paint script, `.dark`+`data-theme` synced, aria-pressed +
+  aria-label naming next state, keyboard-native, AA both themes.
+  Brief `theme{mode:"toggle",default_theme:"system",rationale}`; only
+  opt-out is `single-explicit` with recorded rationale. Missing/dead
+  toggle = bug (check-contracts theme-*, lint, verify probe).
+- **Responsiveness DEFAULT:** matrix 320/390/768/1024/1440/2560, zero
+  horizontal overflow, fluid clamp type/spacing, mobile nav pattern,
+  touch ≥44px, no hover-only content, parallax/pinning reduced-or-off
+  on small/touch + reduced-motion, fluid media + aspect-ratio, tables
+  scroll-or-stack, toggle reachable at 320/390. Brief
+  `responsive{breakpoints_checked,nav_pattern,touch_targets>=44,
+  motion_small_screen,data_rule,rationale}` — absent fails --strict.
+  Gates: `node scripts/check-responsive.mjs <dir>` (lint delegates) +
+  verify `report.responsive` matrix (docs/RESPONSIVE-LAW.md).

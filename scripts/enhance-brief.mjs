@@ -63,6 +63,8 @@ import {
   conceptNamePriming, evaluateConceptRepeat, evaluateSourceMix,
 } from './lib/component-plan.mjs';
 import { loadPaletteRegistry, characterFromBrief, resolveBriefPalette, judgePalette, PALETTE_FAMILIES, bucketOf } from './lib/palette-character.mjs';
+import { scoreCandidate, rankCandidates, checkRationale, normaliseCandidate,
+  PALETTE_SCORE_FLOOR, MIN_CANDIDATES, TIE_EPSILON } from './lib/palette-scoring.mjs';
 import { evaluateComposition, componentLessSections } from './lib/composition.mjs';
 import { createHash } from 'node:crypto';
 
@@ -835,6 +837,196 @@ export function validateBrief(inputBrief, opts = {}) {
   if (colourChoice?.mode === 'roll-3-options' && (!Array.isArray(colourChoice.options) || colourChoice.options.length !== 3)) {
     err('colour-choice-options', 'colour_choice.options', 'roll-3-options must record exactly 3 options');
   }
+
+  // --- palette decision (v20.6.1 scored candidates) ---
+  // Additive + backward compatible: absent decision warns (strict fails)
+  // when a character is classified, exactly like missing art_direction.
+  // Present decision is fully measured: >=6 candidates, scores recompute
+  // from recorded roles + context, chosen is top or justified override,
+  // chosen score clears the floor, rationale is AI-authored and
+  // non-generic, typography pairing is part of the same decision.
+  // Override/preservation modes are exempt from candidates (recorded
+  // reason instead) — explicit user colour always wins.
+  const paletteDecision = isObj(brief.palette_decision) ? brief.palette_decision : null;
+  const paletteDecisionAudit = { present: Boolean(paletteDecision), mode: paletteDecision?.mode || null,
+    candidates: 0, chosen: null, chosen_score: null, runner_ups: [], margin: null,
+    floor: PALETTE_SCORE_FLOOR, pass: false };
+  if (!paletteDecision) {
+    if (charInfo.character) warn('palette-decision-missing', 'palette_decision',
+      'brief.palette_decision {candidates[>=6], scores, chosen, runner_ups, rationale} is missing — roll with roll-brief.mjs so the palette choice is scored and recorded (strict fails)');
+    paletteDecisionAudit.pass = !charInfo.character;
+  } else if (paletteDecision.mode === 'override' || paletteDecision.mode === 'preservation') {
+    const reason = paletteDecision.override?.reason || paletteDecision.rationale || overrideReason;
+    if (paletteDecision.mode === 'override' && !(typeof reason === 'string' && reason.trim().length >= 10)) {
+      err('palette-decision-override', 'palette_decision.override.reason',
+        'override palette decision needs a recorded reason (>=10 chars)');
+    }
+    paletteDecisionAudit.pass = !errors.some((e) => String(e.field || '').startsWith('palette_decision'));
+  } else {
+    const candidates = Array.isArray(paletteDecision.candidates) ? paletteDecision.candidates : [];
+    paletteDecisionAudit.candidates = candidates.length;
+    if (candidates.length < MIN_CANDIDATES) {
+      err('palette-decision-candidates', 'palette_decision.candidates',
+        `palette decision must record >=${MIN_CANDIDATES} scored candidates (preset-derived + bespoke), got ${candidates.length}`);
+    }
+    const ctx = isObj(paletteDecision.context) ? paletteDecision.context : {};
+    const ctxCharacter = typeof ctx.character === 'string' ? ctx.character : (ctx.character?.class ?? null);
+    if (charInfo.class && ctxCharacter && lower(ctxCharacter) !== lower(charInfo.class) && !ctx.allow_loud) {
+      err('palette-decision-context', 'palette_decision.context.character',
+        `decision was scored for character "${ctxCharacter}" but the brief character is "${charInfo.class}"; re-roll so scores measure this brief`);
+    }
+    // Recompute every score from recorded roles + context.
+    const recomputed = [];
+    for (const [i, cand] of candidates.entries()) {
+      const field = `palette_decision.candidates[${i}]`;
+      if (!isObj(cand) || !cand.id) { err('palette-decision-candidate', field, 'candidate must be an object with an id'); continue; }
+      const result = scoreCandidate(cand, ctx);
+      if (!result) { err('palette-decision-candidate', field, `candidate "${cand.id}" roles cannot be measured (need roles.light/dark primary+background)`); continue; }
+      if (typeof cand.score !== 'number' || Math.abs(cand.score - result.score) > 0.75) {
+        err('palette-decision-score', `${field}.score`,
+          `candidate "${cand.id}" recorded score ${cand.score} does not recompute (${result.score}) from its recorded roles + context`);
+      }
+      for (const [k, v] of Object.entries(result.subscores)) {
+        if (typeof cand.subscores?.[k] !== 'number' || Math.abs(cand.subscores[k] - v) > 1.6) {
+          err('palette-decision-subscore', `${field}.subscores.${k}`,
+            `candidate "${cand.id}" subscore ${k} recorded ${cand.subscores?.[k]} does not recompute (${v})`);
+        }
+      }
+      const pairingIdCand = cand.typography?.pairing_id;
+      if (pairingIdCand && registries.pairingById.size) {
+        const regPairing = registries.pairingById.get(pairingIdCand);
+        if (!regPairing) err('palette-decision-typography', `${field}.typography.pairing_id`,
+          `candidate "${cand.id}" pairing "${pairingIdCand}" is not in core/font-pairings.json`);
+        else if (cand.typography.display && cand.typography.display !== regPairing.display) {
+          err('palette-decision-typography', `${field}.typography.display`,
+            `candidate "${cand.id}" typography metadata does not match the registry pairing "${pairingIdCand}"`);
+        }
+      }
+      recomputed.push({ ...cand, score: result.score, subscores: result.subscores, fit: result.fit });
+    }
+    if (isObj(paletteDecision.weights) && recomputed.length) {
+      const expected = scoreCandidate(candidates[0], ctx)?.weights || {};
+      for (const [k, v] of Object.entries(expected)) {
+        if (typeof paletteDecision.weights[k] !== 'number' || Math.abs(paletteDecision.weights[k] - v) > 0.25) {
+          err('palette-decision-weights', 'palette_decision.weights',
+            `recorded weight ${k}=${paletteDecision.weights[k]} does not match the scoring model (${v})`);
+        }
+      }
+    }
+    const ranked = rankCandidates(recomputed);
+    const chosenCand = recomputed.find((c) => c.id === paletteDecision.chosen) || null;
+    paletteDecisionAudit.chosen = paletteDecision.chosen || null;
+    paletteDecisionAudit.chosen_score = chosenCand?.score ?? null;
+    paletteDecisionAudit.runner_ups = Array.isArray(paletteDecision.runner_ups) ? paletteDecision.runner_ups : [];
+    if (!chosenCand) {
+      err('palette-decision-chosen', 'palette_decision.chosen',
+        `chosen "${paletteDecision.chosen}" is not one of the recorded candidates`);
+    } else {
+      const runnerCands = paletteDecisionAudit.runner_ups
+        .map((id) => recomputed.find((c) => c.id === id)).filter(Boolean);
+      if (paletteDecisionAudit.runner_ups.length < 2 || runnerCands.length < 2
+          || paletteDecisionAudit.runner_ups.includes(chosenCand.id)) {
+        err('palette-decision-runners', 'palette_decision.runner_ups',
+          'record at least 2 runner-up candidate ids (distinct from chosen)');
+      }
+      paletteDecisionAudit.margin = runnerCands.length
+        ? Math.round((chosenCand.score - Math.max(...runnerCands.map((c) => c.score))) * 10) / 10 : null;
+      const explicitMode = paletteDecision.mode === 'explicit-user-colour';
+      if (!explicitMode && chosenCand.score < PALETTE_SCORE_FLOOR) {
+        err('palette-decision-low-score', 'palette_decision.chosen',
+          `chosen candidate "${chosenCand.id}" scores ${chosenCand.score}, below the palette floor ${PALETTE_SCORE_FLOOR} — generate better candidates or record an explicit user-colour override`);
+      }
+      if (!explicitMode && chosenCand.fit === 'fail' && charInfo.character && !colourBypass) {
+        const msg = `chosen candidate "${chosenCand.id}" does not fit character ${charInfo.class} (measured fit fail)`;
+        if (charInfo.character.serious) err('palette-decision-fit', 'palette_decision.chosen', msg);
+        else warn('palette-decision-fit', 'palette_decision.chosen', msg + ' (strict fails)');
+      }
+      // Choice = top, or justified: explicit user colour, user roll-3
+      // pick, anti-repetition exclusion of every higher candidate, or a
+      // recorded AI override with a substantive reason.
+      const top = ranked[0];
+      const override = isObj(paletteDecision.override) ? paletteDecision.override : null;
+      const overrideJustified = Boolean(override && typeof override.reason === 'string'
+        && override.reason.trim().length >= 20);
+      const userPick = colourChoice?.mode === 'roll-3-options' && colourChoice?.chosen_by === 'user'
+        && (colourChoice.chosen === chosenCand.id || colourChoice.chosen === chosenCand.palette);
+      const recentPalettes = new Set((Array.isArray(ctx.recent) ? ctx.recent : [])
+        .map((r) => (typeof r === 'string' ? r : r?.palette)).filter(Boolean));
+      const higher = ranked.filter((c) => c.score > chosenCand.score + 0.001);
+      const antiRepJustified = higher.length > 0 && higher.every((c) => recentPalettes.has(c.palette))
+        && typeof paletteDecision.selection_note === 'string' && /anti-repetition|recent/i.test(paletteDecision.selection_note);
+      const tieBreakJustified = Boolean(top && chosenCand.score >= top.score - TIE_EPSILON - 0.001
+        && isObj(paletteDecision.tie_break)
+        && Number(paletteDecision.tie_break.epsilon) <= TIE_EPSILON
+        && Array.isArray(paletteDecision.tie_break.eligible)
+        && paletteDecision.tie_break.eligible.includes(chosenCand.id)
+        && paletteDecision.tie_break.eligible.includes(top.id));
+      if (top && chosenCand.id !== top.id && !explicitMode && !overrideJustified && !userPick && !antiRepJustified && !tieBreakJustified) {
+        err('palette-decision-not-top', 'palette_decision.chosen',
+          `chosen "${chosenCand.id}" (${chosenCand.score}) is not the top candidate "${top.id}" (${top.score}) and no justified override is recorded (override{kind,reason>=20}, user roll-3 pick, anti-repetition exclusion, or recorded tie-break within ${TIE_EPSILON} points)`);
+      }
+      if (explicitMode && !overrideJustified && !(typeof paletteDecision.explicit_colour === 'string' && paletteDecision.explicit_colour)) {
+        err('palette-decision-override', 'palette_decision.override',
+          'explicit-user-colour decision must record explicit_colour and override{kind:"user-colour",reason}');
+      }
+      // Brief palette + pairing must be the chosen candidate's (one decision).
+      if (paletteId && chosenCand.palette && paletteId !== chosenCand.palette && !overrideJustified && !explicitMode) {
+        err('palette-decision-mismatch', 'palette',
+          `brief palette "${paletteId}" is not the chosen candidate palette "${chosenCand.palette}"; commit the scored choice or record an override`);
+      }
+      const chosenPairing = chosenCand.typography?.pairing_id;
+      if (chosenPairing && pairingId && chosenPairing !== pairingId && !overrideJustified) {
+        err('palette-decision-typography-mismatch', 'typography_pairing',
+          `brief typography_pairing "${pairingId}" is not the pairing chosen with the palette ("${chosenPairing}"); palette + typography are one decision`);
+      }
+      // Rationale: AI-authored, non-generic, subject-bound, trade-off stated.
+      const rationale = (typeof paletteDecision.rationale === 'string' && paletteDecision.rationale.trim())
+        ? paletteDecision.rationale : brief.palette_rationale;
+      const stop = new Set(['the','and','for','with','from','your','our','website','site','page','product','business','service','services','company','online','digital','new','best']);
+      const subjectTokens = [...new Set([req.raw,
+        ...Object.values(ledger.known).filter((v) => typeof v === 'string'), brief.project]
+        .filter((v) => typeof v === 'string').join(' ').toLowerCase()
+        .split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !stop.has(w)))];
+      const rationaleCheck = checkRationale(rationale, {
+        chosen: chosenCand, runnerUps: runnerCands,
+        context: { ...ctx, character_id: ctxCharacter || charInfo.class },
+        subjectTokens,
+      });
+      paletteDecisionAudit.rationale_subject_hits = rationaleCheck.subject_token_hits;
+      if (!rationaleCheck.ok) {
+        err('palette-decision-rationale', 'palette_decision.rationale',
+          'palette rationale rejected: ' + rationaleCheck.reasons.join('; '));
+      }
+      const typeRationale = (typeof paletteDecision.typography?.rationale === 'string'
+          && paletteDecision.typography.rationale.trim())
+        ? paletteDecision.typography.rationale : brief.typography_rationale;
+      const typeNames = [chosenPairing, chosenCand.typography?.display, chosenCand.typography?.body]
+        .filter(Boolean).map((x) => String(x).toLowerCase());
+      if (typeof typeRationale !== 'string' || typeRationale.trim().length < 60
+          || (typeNames.length && !typeNames.some((n) => typeRationale.toLowerCase().includes(n)
+              || typeRationale.toLowerCase().includes(n.replace(/-/g, ' '))))) {
+        err('palette-decision-typography-rationale', 'palette_decision.typography.rationale',
+          'typography rationale (>=60 chars, naming the pairing/display/body chosen with the palette) is required');
+      }
+      // Roll-3 presentation must reference recorded candidates.
+      if (colourChoice?.mode === 'roll-3-options' && Array.isArray(colourChoice.options)) {
+        const optionIds = colourChoice.options.map((o) => (isObj(o) ? (o.candidate_id || o.palette || o.id) : o));
+        for (const oid of optionIds) {
+          if (oid && !recomputed.some((c) => c.id === oid || c.palette === oid)) {
+            err('colour-choice-options', 'colour_choice.options',
+              `roll-3 option "${oid}" is not a recorded palette candidate`);
+          }
+        }
+        if (colourChoice.chosen && colourChoice.chosen !== chosenCand.id
+            && colourChoice.chosen !== chosenCand.palette) {
+          err('colour-choice-chosen', 'colour_choice.chosen',
+            'colour_choice.chosen must match palette_decision.chosen (update both when the user picks a runner-up)');
+        }
+      }
+    }
+    paletteDecisionAudit.pass = !errors.some((e) => String(e.field || '').startsWith('palette_decision')
+      || String(e.field || '').startsWith('colour_choice'));
+  }
   // Composition axis + predicted box budget (v20.6).
   const compositionEval = evaluateComposition(brief, { catalogue: registries.components });
   for (const e of compositionEval.errors) err(e.code, e.field, e.message);
@@ -1105,10 +1297,92 @@ export function validateBrief(inputBrief, opts = {}) {
     contractsAudit.pass = !errors.some((e) => String(e.field || '').startsWith('contracts'));
   }
 
+
+  // --- v20.6.1 theme-button default + responsiveness law ---
+  // brief.theme {mode: toggle|single-explicit, default_theme:
+  // light|dark|system, rationale}. Absent = toggle/system required
+  // (warn; strict fails until committed). single-explicit is the only
+  // opt-out and needs a concrete rationale (explicit user instruction /
+  // single-theme art piece) — never silent.
+  const themeBlock = isObj(brief.theme) ? brief.theme : null;
+  const themeAudit = { present: Boolean(themeBlock), mode: 'toggle', default_theme: 'system', pass: false };
+  if (brief.theme !== undefined && !themeBlock) {
+    err('theme-mode', 'theme', 'brief.theme must be an object {mode: toggle|single-explicit, default_theme: light|dark|system, rationale} (business theme stays in business_theme)');
+  } else if (!themeBlock) {
+    warn('theme-missing', 'theme',
+      'brief.theme {mode:"toggle", default_theme:"system", rationale} is missing — the theme button is default law (v20.6.1, AGENTS 14d); absent means a visible toggle with system default is required (strict mode fails on this)');
+    themeAudit.pass = true; // default applies; warning carries strict failure
+  } else {
+    const mode = lower(themeBlock.mode || 'toggle');
+    themeAudit.mode = mode || null;
+    if (!['toggle', 'single-explicit'].includes(mode))
+      err('theme-mode', 'theme.mode', `theme.mode must be toggle|single-explicit (got ${JSON.stringify(themeBlock.mode ?? null)}); single-explicit is the only opt-out`);
+    const dt = lower(themeBlock.default_theme || 'system');
+    themeAudit.default_theme = dt || null;
+    if (!['light', 'dark', 'system'].includes(dt))
+      err('theme-default', 'theme.default_theme', `theme.default_theme must be light|dark|system (got ${JSON.stringify(themeBlock.default_theme ?? null)}); system-first is the default`);
+    const tr = typeof themeBlock.rationale === 'string' ? themeBlock.rationale.trim() : '';
+    if (mode === 'single-explicit') {
+      if (tr.length < 24) err('theme-rationale', 'theme.rationale',
+        'theme.mode "single-explicit" requires rationale >=24 chars recording the explicit user instruction or single-theme art-piece reason — no silent opt-out from the theme button');
+      else if (GENERIC_ART.test(tr) || lowEntropy(tr)) err('theme-rationale-generic', 'theme.rationale',
+        'single-explicit rationale is generic filler; name the explicit instruction / art constraint that removes the toggle');
+    } else if (tr && (GENERIC_ART.test(tr) || lowEntropy(tr))) {
+      err('theme-rationale-generic', 'theme.rationale', 'theme rationale is generic filler; state the default-theme reason for this surface or omit it');
+    }
+    themeAudit.pass = !errors.some((e) => String(e.field || '').startsWith('theme'));
+  }
+
+  // brief.responsive {breakpoints_checked, nav_pattern, touch_targets,
+  // motion_small_screen, data_rule, rationale} — docs/RESPONSIVE-LAW.md.
+  // Absent warns (strict fails); present-but-malformed always errors.
+  const respBlock = isObj(brief.responsive) ? brief.responsive : null;
+  const responsiveAudit = { present: Boolean(respBlock), breakpoints_checked: null, nav_pattern: null, touch_targets: null, pass: false };
+  if (brief.responsive !== undefined && !respBlock) {
+    err('responsive', 'responsive', 'brief.responsive must be an object {breakpoints_checked, nav_pattern, touch_targets, motion_small_screen, data_rule, rationale} (docs/RESPONSIVE-LAW.md)');
+  } else if (!respBlock) {
+    warn('responsive-missing', 'responsive',
+      'brief.responsive {breakpoints_checked:[320,390,768,1024,1440,2560], nav_pattern, touch_targets:44, motion_small_screen, data_rule, rationale} is missing — responsiveness is a committed axis (v20.6.1, docs/RESPONSIVE-LAW.md; strict mode fails on this)');
+  } else {
+    const REQUIRED_BP = [320, 390, 768, 1024, 1440, 2560];
+    const bpRaw = Array.isArray(respBlock.breakpoints_checked) ? respBlock.breakpoints_checked : [];
+    const bp = bpRaw.map((v) => typeof v === 'string' ? Number(v.replace(/px$/i, '')) : v)
+      .filter((v) => typeof v === 'number' && Number.isFinite(v));
+    responsiveAudit.breakpoints_checked = bp;
+    const missingBp = REQUIRED_BP.filter((w) => !bp.includes(w));
+    if (missingBp.length) err('responsive-breakpoints', 'responsive.breakpoints_checked',
+      `breakpoints_checked must include all of ${REQUIRED_BP.join('/')} (missing: ${missingBp.join(', ')}) — the reflow matrix incl. 2560 wide geometry`);
+    const nav = lower(respBlock.nav_pattern);
+    responsiveAudit.nav_pattern = nav || null;
+    const NAV_PATTERNS = ['bottom-nav', 'hamburger-sheet', 'hamburger-drawer', 'details-disclosure', 'wrap-links', 'sidebar-collapse', 'none-single-page'];
+    if (!NAV_PATTERNS.includes(nav)) err('responsive-nav-pattern', 'responsive.nav_pattern',
+      `nav_pattern must be one of ${NAV_PATTERNS.join('|')} (got ${JSON.stringify(respBlock.nav_pattern ?? null)})`);
+    const tt = typeof respBlock.touch_targets === 'string' ? Number(respBlock.touch_targets.replace(/px$/i, '')) : respBlock.touch_targets;
+    responsiveAudit.touch_targets = typeof tt === 'number' && Number.isFinite(tt) ? tt : null;
+    if (typeof tt !== 'number' || !Number.isFinite(tt) || tt < 44) err('responsive-touch-targets', 'responsive.touch_targets',
+      'touch_targets must be a number >=44 (the law; committing less fails)');
+    const mss = lower(respBlock.motion_small_screen);
+    if (!['off', 'reduced', 'static-poster', 'none-no-motion'].includes(mss))
+      err('responsive-motion', 'responsive.motion_small_screen',
+        `motion_small_screen must be off|reduced|static-poster|none-no-motion (got ${JSON.stringify(respBlock.motion_small_screen ?? null)}) — parallax/pinning reduced or off on small/touch + reduced-motion`);
+    const dr = lower(respBlock.data_rule);
+    if (!['scroll', 'stack', 'scroll-or-stack', 'hide-secondary-columns', 'none-no-data'].includes(dr))
+      err('responsive-data-rule', 'responsive.data_rule',
+        `data_rule must be scroll|stack|scroll-or-stack|hide-secondary-columns|none-no-data (got ${JSON.stringify(respBlock.data_rule ?? null)})`);
+    const rr = typeof respBlock.rationale === 'string' ? respBlock.rationale.trim() : '';
+    if (nav === 'none-single-page' && rr.length < 24) err('responsive-rationale', 'responsive.rationale',
+      'nav_pattern "none-single-page" requires rationale >=24 chars saying why no nav pattern is required');
+    else if (rr.length < 12) err('responsive-rationale', 'responsive.rationale',
+      'rationale must be >=12 chars naming how this surface reflows (stack order, nav, data, motion)');
+    else if (GENERIC_ART.test(rr) || lowEntropy(rr)) err('responsive-rationale-generic', 'responsive.rationale',
+      'responsive rationale is generic filler; name the concrete reflow for this surface');
+    responsiveAudit.pass = !errors.some((e) => String(e.field || '').startsWith('responsive'));
+  }
+
   // --- brief_audit completeness (validator-filled; strict fails closed) ---
   const AUDIT_FIELDS = ['source', 'facts', 'slop_hits', 'theme', 'diversity', 'catalogue',
     'stack', 'concept', 'source_mix', 'concept_repeat', 'art_direction',
-    'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'verdict', 'fallback_reason'];
+    'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'palette_decision', 'theme_toggle', 'responsive', 'verdict', 'fallback_reason'];
   if (!isObj(brief.brief_audit)) {
     warn('audit-missing', 'brief_audit',
       'brief_audit not filled yet; paste report.brief_audit from this run into the brief before building');
@@ -1167,9 +1441,12 @@ export function validateBrief(inputBrief, opts = {}) {
     art_direction: artAudit,
     composition: compositionAudit,
     colour_choice: colourChoiceAudit,
+    palette_decision: paletteDecisionAudit,
     motion_choreography: motionAudit,
     scene_3d: sceneAudit,
     contracts: contractsAudit,
+    theme_toggle: themeAudit,
+    responsive: responsiveAudit,
     verdict,
     fallback_reason: brief.fallback_reason === 'none' ? null : (brief.fallback_reason ?? null),
     repairs,

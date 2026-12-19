@@ -8,7 +8,7 @@ import { useTheme } from "../../lib/theme"
 export type PageHeaderStatus = "live" | "idle" | "warning" | "error"
 const DOT: Record<PageHeaderStatus, string> = { live: "bg-success", idle: "bg-muted-foreground", warning: "bg-warning", error: "bg-destructive" }
 
-function ThemeToggleButton() { const { resolvedTheme, toggle } = useTheme(); const dark = resolvedTheme === "dark"; return <Button variant="ghost" size="icon" data-theme-toggle onClick={toggle} aria-label="Toggle colour theme" className="h-9 w-9">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button> }
+function ThemeToggleButton() { const { resolvedTheme, toggle } = useTheme(); const dark = resolvedTheme === "dark"; return <Button variant="ghost" size="icon" data-theme-toggle onClick={toggle} aria-pressed={dark} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} className="h-9 w-9">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button> }
 
 export function PageHeader({ title, status, statusLabel, context = [], children }: { title: string; status?: PageHeaderStatus; statusLabel?: string; context?: string[]; children?: ReactNode }) {
   return (

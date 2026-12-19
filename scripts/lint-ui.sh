@@ -228,11 +228,12 @@ else
     fi
     # v20.5 contract gate: delegate to scripts/check-contracts.mjs
     # (dynamic classes, unreverted GSAP, Canvas isolation, Spline/R3F
-    # fallback, AI_RULES drift) — catalogue-gate precedent, no grep twin.
-    # Project-shaped targets only (src/app/components or AI_RULES.md), so
-    # linting the kit tree itself is unchanged. Script or node missing =
-    # warn-skip, never silent.
-    if [ -d "$TARGET/src" ] || [ -d "$TARGET/app" ] || [ -d "$TARGET/components" ] || [ -f "$TARGET/AI_RULES.md" ]; then
+    # fallback, AI_RULES drift; v20.6.1 theme-button default law) —
+    # catalogue-gate precedent, no grep twin. Project-shaped targets only
+    # (src/app/components, AI_RULES.md, or a root index.html so HTML-stack
+    # builds reach the theme gate), so linting the kit tree itself is
+    # unchanged. Script or node missing = warn-skip, never silent.
+    if [ -d "$TARGET/src" ] || [ -d "$TARGET/app" ] || [ -d "$TARGET/components" ] || [ -f "$TARGET/AI_RULES.md" ] || [ -f "$TARGET/index.html" ]; then
       SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
       CONTRACTS=""
       for cand in "$SCRIPT_DIR/check-contracts.mjs" "$TARGET/scripts/check-contracts.mjs"; do [ -f "$cand" ] && { CONTRACTS="$cand"; break; }; done
@@ -242,6 +243,23 @@ else
         CON_OUT=$(node "$CONTRACTS" "$TARGET" 2>&1); CON_RC=$?
         printf '%s\n' "$CON_OUT"
         [ "$CON_RC" -ne 0 ] && note "contracts: check-contracts gate failed (see violations above)"
+      fi
+    fi
+    # v20.6.1 responsiveness law: delegate to scripts/check-responsive.mjs
+    # (viewport/zoom, fixed geometry, 100vw, fluid media, table wrappers,
+    # hover-only, touch floor, mobile nav, toggle-on-mobile, parallax
+    # guards, brief responsive block) — same project-shaped trigger and
+    # warn-skip discipline as the contract gate above.
+    if [ -d "$TARGET/src" ] || [ -d "$TARGET/app" ] || [ -d "$TARGET/components" ] || [ -f "$TARGET/index.html" ]; then
+      SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+      RESPONSIVE=""
+      for cand in "$SCRIPT_DIR/check-responsive.mjs" "$TARGET/scripts/check-responsive.mjs"; do [ -f "$cand" ] && { RESPONSIVE="$cand"; break; }; done
+      if [ -z "$RESPONSIVE" ]; then warn "responsive: project target but scripts/check-responsive.mjs not found - responsive gate skipped"
+      elif ! command -v node >/dev/null 2>&1; then warn "responsive: node not found - responsive gate skipped (install Node or run node scripts/check-responsive.mjs elsewhere)"
+      else
+        RESP_OUT=$(node "$RESPONSIVE" "$TARGET" 2>&1); RESP_RC=$?
+        printf '%s\n' "$RESP_OUT"
+        [ "$RESP_RC" -ne 0 ] && note "responsive: check-responsive gate failed (see violations above)"
       fi
     fi
     typecheck "$TARGET"

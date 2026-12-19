@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// check-contracts.mjs — v20.5 static contract gate (Blueprints 33/34/35/36).
+// check-contracts.mjs — v20.5 static contract gate (Blueprints 33/34/35/36)
+// + v20.6.1 theme-button default law (below).
 // One zero-dependency Node checker for the editor/agent hygiene, motion
 // choreography, real-3D and AI_RULES contracts. lint-ui.sh/.ps1 delegate
 // here (catalogue-gate precedent) instead of growing grep twins.
@@ -55,6 +56,26 @@
 //   mismatch = drift (hand-edited or stale; regenerate). Inputs not
 //   found beside it = warning (unverifiable here), never a silent pass.
 //
+// theme-* (v20.6.1, theme-button default law) — every project-shaped
+// target (entry file: index.html/app.html/App.*/app/layout/__root/
+// +layout.svelte/layouts/*.astro/app.component.ts, or a brief beside
+// source files) ships a VISIBLE light/dark toggle by default. Brief
+// theme{mode,default_theme,rationale} is read when present; absent
+// theme (or absent brief) defaults to toggle-required. Evidence, not
+// marker-only: a data-theme-toggle tag with aria-label + aria-pressed,
+// a click handler, a real flip (.dark class / data-theme), localStorage
+// persistence, prefers-color-scheme system respect, a pre-paint FOUC
+// script in the head/layout file, and paired light+dark --background
+// tokens. next-themes (setTheme) counts as flip+persist+system.
+// Opt-out is ONLY brief theme{mode:"single-explicit",rationale:"..."}
+// (explicit user instruction / single-theme art piece); without a
+// rationale it fails, and theme rules ignore check-contracts-allow
+// suppression — the brief is the only audited exit. Limits: project-
+// wide heuristic evidence (handler/flip may live in a theme module);
+// no head/layout file or no token CSS in the target = warning
+// (unverifiable here, run at project root), never a silent pass.
+// Library/component-only targets (no entry, no brief) are out of scope.
+//
 // Suppression (audited, never silent): a file-level comment
 //   check-contracts-allow: <rule> — <reason>
 // downgrades that rule in that file to a warning naming the reason.
@@ -86,6 +107,7 @@ const MAX_FILES = 5000;
 const MAX_BYTES = 1000000;
 
 const files = []; // {path, rel, text}
+const cssFiles = []; // token-pairing evidence for the theme rule
 function collect(path) {
   if (files.length >= MAX_FILES) return;
   let st;
@@ -98,14 +120,16 @@ function collect(path) {
       if (e.name.startsWith('.') && e.name !== '.') continue;
       collect(join(path, e.name));
     }
-  } else if (SOURCE_EXT.test(path) || basename(path) === 'AI_RULES.md') {
+  } else if (SOURCE_EXT.test(path) || basename(path) === 'AI_RULES.md' || /\.css$/i.test(path)) {
     if (st.size > MAX_BYTES) return;
     try {
-      files.push({
+      const entry = {
         path,
         rel: rootStat.isDirectory() ? relative(root, path) : basename(path),
         text: readFileSync(path, 'utf8'),
-      });
+      };
+      if (/\.css$/i.test(path)) cssFiles.push(entry);
+      else files.push(entry);
     } catch { /* unreadable file: skipped, scan continues */ }
   }
 }
@@ -122,9 +146,9 @@ function allowedRules(text) {
   }
   return map;
 }
-function report(file, rule, index, message) {
+function report(file, rule, index, message, opts = {}) {
   const entry = { rule, file: file.rel, line: lineOf(file.text, index), message };
-  const allow = file.allow?.get(rule);
+  const allow = opts.noSuppress ? undefined : file.allow?.get(rule);
   if (allow) warnings.push({ ...entry, message: `${message} [suppressed: ${allow}]` });
   else violations.push(entry);
 }
@@ -275,6 +299,147 @@ for (const f of files) {
       rule: 'ai-rules-drift', file: f.rel, line: 1,
       message: 'AI_RULES.md lacks the subordinate-to-brief note — regenerate with emit-ai-rules.mjs',
     });
+  }
+}
+
+// --- theme-button default law (v20.6.1) -------------------------------------
+{
+  const posix = (f) => f.rel.split(sep).join('/');
+  // Harness tooling copies inside a scaffolded project are not build
+  // evidence (their source mentions the marker/keys they check for).
+  const sourceFiles = files.filter((f) => SOURCE_EXT.test(f.path)
+    && !/(^|\/)scripts\/check-contracts\.mjs$/.test(posix(f))
+    && !/(^|\/)verification\/verify\.mjs$/.test(posix(f)));
+  const briefName = ['design-brief.json', 'enhance-brief.json']
+    .find((n) => existsSync(join(root, n)));
+  let brief = null;
+  let briefTheme = null;
+  const briefFile = { rel: briefName || 'design-brief.json', text: '', allow: new Map() };
+  if (briefName) {
+    try {
+      brief = JSON.parse(readFileSync(join(root, briefName), 'utf8'));
+      briefTheme = brief && typeof brief.theme === 'object' ? brief.theme : null;
+    } catch {
+      warnings.push({ rule: 'theme-brief-unparseable', file: briefName, line: 1,
+        message: 'brief JSON unparseable here — theme mode unreadable, defaulting to toggle-required (the brief validator owns the parse error)' });
+    }
+  }
+  const ENTRY = /(^|\/)(index\.html|app\.html)$|(^|\/)App\.(tsx|jsx|vue|svelte)$|(^|\/)app\/layout\.(tsx|jsx)$|(^|\/)__root\.(tsx|jsx)$|(^|\/)\+layout\.svelte$|(^|\/)layouts\/[^/]+\.astro$|(^|\/)app\.component\.ts$/;
+  const entryFiles = sourceFiles.filter((f) => ENTRY.test(posix(f)));
+  const projectShaped = entryFiles.length > 0 || (brief !== null && sourceFiles.length > 0);
+  const anchor = entryFiles[0] || sourceFiles[0] || briefFile;
+  const themeReport = (rule, message, file = anchor, index = 0) =>
+    report(file, rule, index, message, { noSuppress: true });
+
+  let singleExplicit = false;
+  if (briefTheme) {
+    const mode = briefTheme.mode;
+    if (mode !== undefined && !['toggle', 'dual', 'light-dark', 'system', 'single-explicit'].includes(mode)) {
+      themeReport('theme-mode-unknown',
+        `brief theme.mode "${mode}" is not toggle|single-explicit — the toggle ships by default; opt out only as theme{mode:"single-explicit",rationale:"..."}`, briefFile);
+    }
+    if (briefTheme.default_theme !== undefined
+      && !['light', 'dark', 'system'].includes(briefTheme.default_theme)) {
+      themeReport('theme-default-unknown',
+        `brief theme.default_theme "${briefTheme.default_theme}" is not light|dark|system`, briefFile);
+    }
+    if (mode === 'single-explicit') {
+      const rationale = typeof briefTheme.rationale === 'string' ? briefTheme.rationale.trim() : '';
+      if (rationale.length < 12) {
+        themeReport('theme-opt-out-rationale',
+          'brief theme.mode is "single-explicit" without a rationale — single-theme is allowed only on explicit user instruction / single-theme art piece, recorded as theme{mode:"single-explicit",rationale:"<why>"}; never silent', briefFile);
+      } else singleExplicit = true;
+    }
+  }
+
+  if (projectShaped && !singleExplicit) {
+    // Marker tags only: a querySelector("[data-theme-toggle]") reference
+    // is wiring, not a toggle. Tag = '<name ... data-theme-toggle ... >'
+    // with no '>' between '<' and the marker.
+    const markerTags = [];
+    for (const f of sourceFiles) {
+      for (const m of f.text.matchAll(/data-theme-toggle(?![-\w])/g)) {
+        const lt = f.text.lastIndexOf('<', m.index);
+        if (lt < 0 || m.index - lt > 400) continue;
+        const head = f.text.slice(lt, m.index);
+        if (head.includes('>') || !/^<\/?[A-Za-z]/.test(head)) continue;
+        const gt = f.text.indexOf('>', m.index);
+        markerTags.push({ file: f, index: lt, tag: f.text.slice(lt, gt < 0 ? m.index + 20 : gt) });
+      }
+    }
+    if (!markerTags.length) {
+      themeReport('theme-toggle-missing',
+        'no visible theme toggle (data-theme-toggle) in this build — the light/dark toggle ships by default in the shell/header (system first load, persisted, aria-pressed); opt out only via brief theme{mode:"single-explicit",rationale:"..."}');
+    } else {
+      for (const t of markerTags) {
+        const missing = [];
+        if (!/aria-label\]?\s*=/.test(t.tag)) missing.push('aria-label naming the next state');
+        if (!/aria-pressed\]?\s*=/.test(t.tag)) missing.push('aria-pressed');
+        if (missing.length) {
+          themeReport('theme-toggle-a11y',
+            `theme toggle is missing ${missing.join(' + ')} — accessible name + pressed state are part of the default law (keyboard-native <button>, Lucide Sun/Moon)`,
+            t.file, t.index);
+        }
+      }
+      const allText = sourceFiles.map((f) => f.text).join('\n');
+      const nextThemes = /from\s+['"]next-themes['"]/.test(allText) && /\bsetTheme\s*\(/.test(allText);
+      const handlerInMarkerFile = markerTags.some((t) =>
+        /\bonClick\s*=|@click|onclick\s*=|on:click|\(click\)|addEventListener\(\s*['"]click['"]/.test(t.file.text));
+      const handlerBySelector = /addEventListener\(\s*['"]click['"][\s\S]{0,200}?data-theme-toggle|data-theme-toggle[\s\S]{0,200}?addEventListener\(\s*['"]click['"]/.test(allText);
+      // Flip evidence excludes the pre-paint script itself: head/layout
+      // files are dropped, and <head> is stripped from HTML so a
+      // single-file vanilla page's body script still counts.
+      const flipText = sourceFiles
+        .filter((f) => !/(^|\/)app\/layout\.(tsx|jsx)$|(^|\/)__root\.(tsx|jsx)$/.test(posix(f)))
+        .map((f) => (/\.html?$/i.test(f.path) ? f.text.replace(/<head[\s\S]*?<\/head>/i, '') : f.text))
+        .join('\n');
+      const flips = nextThemes
+        || /classList\.(toggle|add|remove)\(\s*['"]dark['"]/.test(flipText)
+        || /\.dataset\.theme\s*=/.test(flipText)
+        || /setAttribute\(\s*['"]data-theme['"]/.test(flipText);
+      const unwired = [];
+      if (!handlerInMarkerFile && !handlerBySelector) unwired.push('no click handler on/near the toggle');
+      if (!flips) unwired.push('nothing flips .dark/data-theme (marker-only or non-switching toggle)');
+      if (unwired.length) {
+        themeReport('theme-toggle-unwired',
+          `theme toggle does not switch: ${unwired.join('; ')} — wire it to flip .dark + data-theme on <html> (catalogue sections-theme-toggle / starter theme module)`,
+          markerTags[0].file, markerTags[0].index);
+      }
+      const persists = nextThemes
+        || sourceFiles.some((f) => /localStorage\.setItem\(/.test(f.text) && /theme/.test(f.text));
+      if (!persists) {
+        themeReport('theme-persistence-missing',
+          'theme choice is not persisted (no localStorage.setItem for the theme) — the toggle must remember the explicit choice across reloads');
+      }
+      if (!nextThemes && !/prefers-color-scheme/.test(allText)) {
+        themeReport('theme-system-missing',
+          'no prefers-color-scheme handling — first load must respect the system preference until the user chooses');
+      }
+      const headFiles = sourceFiles.filter((f) =>
+        /(^|\/)(index\.html|app\.html)$|(^|\/)app\/layout\.(tsx|jsx)$|(^|\/)__root\.(tsx|jsx)$|(^|\/)layouts\/[^/]+\.astro$/.test(posix(f)));
+      const hasFouc = headFiles.some((f) =>
+        /localStorage\.getItem\(/.test(f.text) && /prefers-color-scheme/.test(f.text)
+        && (/dataset\.theme/.test(f.text) || /classList/.test(f.text)));
+      if (!headFiles.length) {
+        warnings.push({ rule: 'theme-fouc-unverified', file: anchor.rel, line: 1,
+          message: 'no index.html/app.html/layout file in target — pre-paint theme script unverifiable here; run check-contracts at the project root' });
+      } else if (!hasFouc) {
+        themeReport('theme-fouc-missing',
+          'no pre-paint theme script in the head/layout file (localStorage + prefers-color-scheme applied before first paint) — stored/system theme will flash wrong on load; use the canonical inline script (catalogue THEME_INIT_SCRIPT)',
+          headFiles[0], 0);
+      }
+      const tokenCss = cssFiles.filter((f) => /--background\s*:/.test(f.text));
+      const paired = cssFiles.some((f) =>
+        /(\.dark|\[data-theme=["']dark["']\])[^{]*\{[^}]*--background\s*:/.test(f.text));
+      if (!tokenCss.length) {
+        warnings.push({ rule: 'theme-tokens-unverified', file: anchor.rel, line: 1,
+          message: 'no token CSS (--background) in target — paired light+dark tokens unverifiable here; run check-contracts at the project root (verify contrast matrix gates AA in both themes)' });
+      } else if (!paired) {
+        themeReport('theme-tokens-unpaired',
+          'token CSS defines --background with no .dark/[data-theme="dark"] counterpart — light and dark token sets ship as a pair (AA in both, verify contrast matrix)',
+          { ...tokenCss[0], allow: new Map() }, tokenCss[0].text.indexOf('--background'));
+      }
+    }
   }
 }
 

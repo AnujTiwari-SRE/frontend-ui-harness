@@ -1,5 +1,5 @@
 {
-  "kit_version": "20.6.0",
+  "kit_version": "20.6.1",
   "generated_from": "core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)",
   "families": [
     "hero",
@@ -36,10 +36,10 @@
     "core/components-library/twentyfirst/index.ts"
   ],
   "totals": {
-    "components": 1309,
+    "components": 1314,
     "by_family": {
       "hero": 52,
-      "nav": 68,
+      "nav": 73,
       "marquee": 7,
       "stats": 57,
       "features": 207,
@@ -67,13 +67,13 @@
     },
     "by_source": {
       "aceternity": 50,
-      "adapters": 30,
+      "adapters": 33,
       "bolt": 9,
       "canvasui": 3,
       "magicui": 41,
       "motion": 5,
       "scrolltide": 5,
-      "sections": 32,
+      "sections": 33,
       "shadcn": 13,
       "skiper": 69,
       "smoothui": 129,
@@ -83,7 +83,7 @@
       "twentyfirst": 62,
       "unlumen": 3,
       "v0": 8,
-      "vanilla": 470,
+      "vanilla": 471,
       "vengeance": 89,
       "watermelon": 174
     },
@@ -91,7 +91,7 @@
       "adapted": 932,
       "clean-room": 159,
       "distilled-archetype": 30,
-      "original": 91,
+      "original": 96,
       "remix": 97
     }
   },
@@ -529,7 +529,8 @@
       "shell": "bare",
       "variants": [],
       "states": [
-        "hover"
+        "hover",
+        "focus-visible"
       ]
     },
     {
@@ -2365,6 +2366,96 @@
         "hover",
         "focus-visible",
         "assumed-content"
+      ]
+    },
+    {
+      "id": "adapters-theme-toggle-astro",
+      "version": "1.0.0",
+      "family": "nav",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/ThemeToggle.astro",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": true,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "composition_family": "prose-column",
+      "framing": "none",
+      "box_load": 0,
+      "shell": "bare",
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "selected",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-theme-toggle-svelte",
+      "version": "1.0.0",
+      "family": "nav",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/ThemeToggle.svelte",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": true,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "composition_family": "prose-column",
+      "framing": "none",
+      "box_load": 0,
+      "shell": "bare",
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "selected",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "adapters-theme-toggle-vue",
+      "version": "1.0.0",
+      "family": "nav",
+      "source": "adapters",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Original framework conversion of the kit React section; see adapters/ADAPTERS.md.",
+      "route": "original",
+      "path": "core/components-library/adapters/ThemeToggle.vue",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": true,
+        "svelte": false,
+        "astro": false,
+        "vanilla": false
+      },
+      "tokens_only": true,
+      "composition_family": "prose-column",
+      "framing": "none",
+      "box_load": 0,
+      "shell": "bare",
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "selected",
+        "reduced-motion"
       ]
     },
     {
@@ -5014,6 +5105,36 @@
         "hover",
         "focus-visible",
         "assumed-content"
+      ]
+    },
+    {
+      "id": "sections-theme-toggle",
+      "version": "1.0.0",
+      "family": "nav",
+      "source": "sections",
+      "licence": "Apache-2.0 (kit)",
+      "attribution": "Original gap-fill section written for this kit (v20).",
+      "route": "original",
+      "path": "core/components-library/sections/ThemeToggle.tsx",
+      "frameworks": {
+        "react": true,
+        "next": true,
+        "vue": true,
+        "svelte": true,
+        "astro": true,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "composition_family": "prose-column",
+      "framing": "none",
+      "box_load": 0,
+      "shell": "bare",
+      "variants": [],
+      "states": [
+        "hover",
+        "focus-visible",
+        "selected",
+        "reduced-motion"
       ]
     },
     {
@@ -17842,6 +17963,38 @@
         "focus-visible",
         "selected",
         "assumed-content",
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "vanilla-sections-theme-toggle-html",
+      "version": "1.0.0",
+      "family": "nav",
+      "source": "vanilla",
+      "licence": "Apache-2.0 (kit) — original",
+      "attribution": "Vanilla twin of the kit ThemeToggle original (v20.6.1 theme-button default law); original vanilla code, re-tokenised.",
+      "route": "original",
+      "lineage": "sections",
+      "derived_from": "sections",
+      "derived_from_component": "sections/ThemeToggle.tsx",
+      "path": "core/components-library/vanilla/sections-theme-toggle.html",
+      "frameworks": {
+        "react": false,
+        "next": false,
+        "vue": false,
+        "svelte": false,
+        "astro": false,
+        "vanilla": true
+      },
+      "tokens_only": true,
+      "composition_family": "prose-column",
+      "framing": "hairline",
+      "box_load": 1,
+      "shell": "bare",
+      "variants": [],
+      "states": [
+        "focus-visible",
+        "selected",
         "reduced-motion"
       ]
     },

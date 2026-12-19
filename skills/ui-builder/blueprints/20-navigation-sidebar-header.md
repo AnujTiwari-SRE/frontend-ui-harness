@@ -26,7 +26,7 @@
 - Nav item: `h-9 px-3 rounded-lg flex items-center gap-2.5 text-sm font-medium` — Lucide icon `size-4 stroke-[1.75]`, label, optional right count pill. Collapsed mode: icon-only with tooltip + `aria-label`.
 - Group structure: micro-label + 1–6 items; dividers are spacing, not lines, between groups.
 - Header utility cluster (right, in order): CopyButton (contextual), Cmd+K trigger (Blueprint 14), NotificationBell (Blueprint 21), ThemeToggle, single primary CTA.
-- ThemeToggle: Sun/Moon icon button cycling light → dark → system via `useTheme` (or the starter's theme module); `aria-label` names the next state.
+- ThemeToggle (DEFAULT, v20.6.1): binary Sun/Moon icon button in the header on every build — system preference first load, explicit light/dark choice persisted (`localStorage "theme"`), pre-paint script, `data-theme-toggle`, `aria-pressed`, `aria-label` names the next state, reachable at 320/390 (never inside desktop-only nav). Brief `theme{mode:"toggle",default_theme:"system"}`; only recorded `single-explicit`+rationale opts out.
 - Mobile Sheet nav mirrors the desktop groups exactly — same labels, same order, larger rows (`h-11`).
 
 ## 6. Keyboard, Pointer & Micro-Interaction Contract
@@ -56,3 +56,11 @@
 - Delivery check: collapse and expand the sidebar 5 times; persisted state must match the final position after a reload.
 - Delivery check: at 390px the header must show menu, title, and at most 2 utility icons before overflow into the palette/sheet.
 - Cross-check: every color in the built surface resolves to a ladder or tint token; every number renders in tabular figures.
+
+## Responsive header (v20.6.1)
+- Desktop nav hiding below md/lg requires a mobile pattern (Sheet/
+  Drawer, details disclosure, bottom nav, wrap-links) recorded as
+  brief `responsive.nav_pattern`; touch targets ≥44px; zero overflow
+  at 320/390; theme toggle stays visible/tappable on mobile.
+  Matrix 320/390/768/1024/1440/2560 gated by check-responsive +
+  verify report.responsive.

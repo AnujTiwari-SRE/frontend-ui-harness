@@ -83,6 +83,33 @@
     genuinely interactive families; watermelon+smoothui <=40% of
     plan, family <=2 (hero/cta <=1), bespoke frameless excluded
     from quota denominator. Catalogue carries box_load/framing.
+14d. Theme button DEFAULT (v20.6.1): every build ships a VISIBLE
+    light/dark toggle in the shell/header — missing toggle = bug.
+    System preference first load, explicit choice persisted
+    (localStorage "theme"), pre-paint inline head script (no flash
+    of wrong theme), .dark + data-theme synced, accessible
+    (aria-label naming next state, aria-pressed, keyboard-native
+    button, focus-visible, Lucide Sun/Moon), tokens paired
+    light+dark (AA both). All stacks (catalogue
+    sections-theme-toggle + vanilla twin + adapters; starters
+    wired). Brief commits theme{mode,default_theme,rationale};
+    absent = toggle required. Opt-out ONLY explicit user
+    instruction / single-theme art piece recorded as
+    theme{mode:"single-explicit",rationale:"..."} — never silent.
+    check-contracts theme-* + lint + verify probe enforce
+    (marker-only/non-switching FAILS).
+14e. Responsiveness DEFAULT (v20.6.1): every build reflows at
+    320/390/768/1024/1440 + 2560 wide geometry, zero horizontal
+    overflow, fluid clamp type/spacing, viewport meta (zoom never
+    disabled), mobile nav pattern when desktop links hide, touch
+    targets >=44px, no hover-only content, parallax/pinning
+    reduced-or-off on small/touch + reduced-motion, fluid media
+    with aspect-ratio, tables scroll-or-stack, theme toggle
+    reachable at 320/390, no fixed hero geometry / 100vw.
+    Brief commits responsive{breakpoints_checked,nav_pattern,
+    touch_targets>=44,motion_small_screen,data_rule,rationale};
+    absent fails --strict. check-responsive (lint) + verify
+    responsive matrix enforce; docs/RESPONSIVE-LAW.md.
 15. Head contract (v11): title (10-65 chars), description (50-170),
     absolute canonical, OG set + JSON-LD, one h1, main landmark;
     robots.txt + sitemap.xml in the static root. lint seo-* +
@@ -122,7 +149,13 @@
    luxury/kids-education/finance-trust) filter 26 curated presets
    + bespoke seed-hue ~50/50, uniform inside the eligible set,
    loudness diagnostic only, fit MEASURED by the validator;
-   explicit user colour/preservation overrides with a recorded
+   palette choice is SCORED (v20.6.1): roll generates 8 candidates
+   inside the character constraint, scores each (character/audience/
+   mood/content/locality/brand/harmony/contrast-AA/accent/anti-
+   repetition/pair/typography), picks top (2.0 tie-break), records
+   palette_decision{candidates,scores,chosen,runner_ups,rationale};
+   validator recomputes scores, floor 68, generic rationale fails
+   (docs/palette-scoring.md). Explicit user colour/preservation overrides with a recorded
    reason; colour as a real unspecified choice = roll-3-options
    recorded in brief.colour_choice); surface pools:
    workspace/dashboard L8-only, Geist only on devtools, etc.;
@@ -156,7 +189,7 @@
    leftover starter indigo; scripts/check-palettes.mjs gates
    every palette). The universal scrollbar layer (tokens.css) and
    the unified library (59 shadcn primitives + the v20 catalogue:
-   1,309 components / 26 families across shadcn, v0, Bolt,
+   1,314 components / 26 families across shadcn, v0, Bolt,
    Aceternity, Magic UI, Skiper, 21st, Vengeance, Watermelon,
    Motion, Scrolltide, ThreeUI, SmoothUI, sections,
    templates, vanilla twins and adapters — machine index
@@ -194,8 +227,8 @@
    lint -> check-component-plan + check-contracts (static) and/or verify.mjs
    (rendered) before claiming done; the verify report +
    brief_audit are recorded with the build. A skipped gate is
-   reported as skipped, never as passed. lint + verify.mjs at 1440x900 +
-   390x844 — geometric gates, diversity check, reduced-motion
+   reported as skipped, never as passed. lint (incl. check-responsive) + verify.mjs at 1440x900 +
+   390x844 + responsive matrix 320/390/768/1024/1440/2560 (report.responsive; theme probe report.themeToggle) — geometric gates, diversity check, reduced-motion
    pass, v16 sameness gate (WARN — re-roll the struck axis only),
    v17 scrollbar probe (WARN), and v18: quality (dead anchors +
    example.com canonical HARD-FAIL; voids/icon-wells/unmarked
@@ -221,6 +254,7 @@
 - Catalogue:         node scripts/build-catalogue.mjs --check && node scripts/check-catalogue.mjs
 - Brief audit:       node scripts/enhance-brief.mjs validate <brief.json> --strict
 - Component plan:    node scripts/check-component-plan.mjs [--brief design-brief.json] <built-html-or-dir>
+- Responsive:        node scripts/check-responsive.mjs <dir> (lint delegates; Windows: scripts/check-responsive.ps1, untested mirror)
 - Contracts:         node scripts/check-contracts.mjs (33/34/35/36/37 static gate; Windows: scripts/check-contracts.ps1) · AI_RULES: node scripts/emit-ai-rules.mjs (Windows: scripts/emit-ai-rules.ps1)
 
 ## Pointers (read on demand, not by default)
@@ -239,7 +273,7 @@
   typography / font pairings and palette accent budget
   (v20, character selection rolled back v20.1). Installers copy to references/;
   core/content-packs/ (5) copy to content-packs/.
-- core/components-library/catalogue.json (1,309/26 families;
+- core/components-library/catalogue.json (1,314/26 families;
   per-component source/licence/route) · core/business-themes.json
   (12) · core/font-pairings.json (21) · core/concepts.json
   (concept/motif seeds) — registries the roll, enhance-brief

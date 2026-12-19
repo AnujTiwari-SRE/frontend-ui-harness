@@ -145,3 +145,12 @@ unchanged, and no raw colour appears in any adapter.
   canvas/WebGL effects (particles, globes, shaders) need per-framework
   rewrites and are not promised. For Astro, the island route covers
   the rest of the library today.
+
+## ThemeToggle adapters (v20.6.1)
+The theme toggle ships per framework: React `sections-theme-toggle`,
+vanilla twin, and Vue/Svelte/Astro adapters with identical contract —
+`data-theme-toggle`, binary light/dark, system-first, persisted
+choice, pre-paint script, aria-pressed + next-state aria-label,
+keyboard-native, ≥44px, reachable at 320/390. Astro uses the adapter
+for the static header (no island needed for the toggle itself).
+Brief `theme{mode,default_theme,rationale}` governs opt-out.

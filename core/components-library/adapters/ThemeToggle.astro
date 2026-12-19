@@ -1,0 +1,48 @@
+---
+// Adapter: sections/ThemeToggle.tsx -> Astro (native, zero framework JS).
+// Token classes only; requires the kit tokens.css + Tailwind semantic
+// mapping, and the pre-paint theme script inline in the layout <head>
+// (see sections/ThemeToggle.tsx THEME_INIT_SCRIPT) so first paint already
+// carries the stored/system theme. Default-law toggle: system first
+// load, persisted choice, aria-pressed. Icons: Lucide sun/moon paths
+// (ISC) inline — install @lucide/astro in a real project if preferred.
+interface Props { showLabel?: boolean }
+const { showLabel = false } = Astro.props;
+---
+<button type="button" data-theme-toggle data-component="adapters-theme-toggle-astro" aria-pressed="false"
+  aria-label="Switch to dark theme"
+  class="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-foreground transition-colors duration-[var(--duration-fast)] hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
+  <svg data-icon-moon width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+  <svg data-icon-sun width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+  {showLabel && <span data-theme-toggle-label>Dark</span>}
+</button>
+<script>
+  const root = document.documentElement;
+  function syncThemeToggles() {
+    const dark = root.dataset.theme === "dark" || root.classList.contains("dark");
+    document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(dark));
+      btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      const sun = btn.querySelector("[data-icon-sun]"); if (sun) (sun as HTMLElement).hidden = !dark;
+      const moon = btn.querySelector("[data-icon-moon]"); if (moon) (moon as HTMLElement).hidden = dark;
+      const label = btn.querySelector("[data-theme-toggle-label]"); if (label) label.textContent = dark ? "Light" : "Dark";
+    });
+  }
+  function applyTheme(dark: boolean, persist: boolean) {
+    root.classList.toggle("dark", dark);
+    root.dataset.theme = dark ? "dark" : "light";
+    root.style.colorScheme = dark ? "dark" : "light";
+    if (persist) { try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* storage unavailable: session-only */ } }
+    syncThemeToggles();
+  }
+  document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(!(root.dataset.theme === "dark"), true));
+  });
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", () => {
+    let choice: string | null = null;
+    try { choice = localStorage.getItem("theme"); } catch { choice = null; }
+    if (!choice || choice === "system") applyTheme(mq.matches, false);
+  });
+  syncThemeToggles();
+</script>

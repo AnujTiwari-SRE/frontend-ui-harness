@@ -74,6 +74,27 @@
 // legacy v18 pools with character:null (purple band resampled, not shifted).
 //
 // Output: JSON on stdout, shaped to merge into design-brief.json.
+//
+// v20.6.1 — AI palette decision: instead of drawing one palette uniformly
+// inside the character, the roll GENERATES >=6 candidates (default 8:
+// preset-derived systems + bespoke rich systems, both polarities weighted
+// by the character lean, each bundled with a typography pairing), scores
+// every candidate deterministically (scripts/lib/palette-scoring.mjs:
+// character fit, audience/mood, content/locality, brand colours, harmony,
+// contrast AA, accent discipline, anti-repetition distance, dark+light
+// pair quality, typography fit) and picks the best, recording candidates,
+// scores, runner-ups and rationale facts in palette_decision. The brief
+// author (AI) then writes palette_decision.rationale — the validator
+// rejects generic rationale, tampered scores, low-score choices and
+// non-top choices without a justified override. Context inputs:
+// --audience, --mood, --content, --locality, --brand-colours "#hex,#hex".
+// --explicit-colour "#hex" makes that colour the chosen candidate with a
+// recorded override (explicit user colour always wins). --user-present
+// (alias --present-3) also emits colour_choice roll-3-options (top 3) for
+// presentation when the user is present to pick. Character remains the
+// hard constraint around generation (v20.6): candidates are generated
+// only inside it, so fit/magenta gates are unchanged; scoring chooses
+// WITHIN fit, it never ranks loudness by itself.
 
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -81,8 +102,10 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadPaletteRegistry, classifyCharacter, eligibleCurated, bespokeShareFor,
   bespokeHueAllowed, sampleBespokeParams, judgePalette, bucketOf as bucketOfHue, POOL_FLOOR } from './lib/palette-character.mjs';
-import { deriveBespoke } from './apply-brief.mjs';
-import { parseOklch } from './lib/color.mjs';
+import { deriveBespoke, parseMatrix, expandPalette } from './apply-brief.mjs';
+import { parseOklch, hexToOklch } from './lib/color.mjs';
+import { scoreCandidate, rankCandidates, neutralTemperature,
+  PALETTE_DECISION_VERSION, MIN_CANDIDATES, TIE_EPSILON } from './lib/palette-scoring.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -113,7 +136,8 @@ if (has('help') || args.includes('-h')) {
     'Usage:',
     '  node scripts/roll-brief.mjs [--seed <n>] [--variants 3] [--memory-dir <path>] [--allow-purple]',
     '  node scripts/roll-brief.mjs --surface workspace|dashboard|landing|commerce|local-business|portfolio|devtools|editorial|game',
-    'Palette: v20.6 character constraint around the v18 roll (26 curated presets + bespoke seed-hue ~50/50, uniform inside character). --character <id> states it, --intent marketing|console splits devtools, --allow-loud lifts caps/avoid with --reason recorded.',
+    'Palette: v20.6 character constraint around generation; v20.6.1 generates >=6 scored candidates (preset-derived + bespoke, typography bundled) and picks the best — see palette_decision in the output. --character <id> states it, --intent marketing|console splits devtools, --allow-loud lifts caps/avoid with --reason recorded.',
+    'Decision context: --audience "..." --mood "..." --content "..." --locality "..." --brand-colours "#hex,#hex" --candidates 8 (6-12) --user-present (emit roll-3 colour_choice) --explicit-colour "#hex" --reason "..." (user colour wins, recorded).',
     '  node scripts/roll-brief.mjs --business <id> [--surface <class>] [--seed <n>]',
     '  node scripts/roll-brief.mjs --preserve',
     '  node scripts/roll-brief.mjs --override --layout L4 --palette terracotta-linen --hue-family orange --voice "Warm Craft Serif" --reason "..."',
@@ -229,8 +253,34 @@ const characterOut = () => classified
   ? { character: { class: classified.class, source: classified.source, ...(allowLoud ? { allow_loud: true, override_reason: opt('reason') || 'allow-loud flag' } : {}) } }
   : { character: null };
 
+// v20.6.1 decision context inputs.
+const CANDIDATE_COUNT = Math.min(12, Math.max(MIN_CANDIDATES, Number(opt('candidates', '8')) || 8));
+const USER_PRESENT = has('user-present') || has('present-3') || has('colour-choice') || has('color-choice');
+const brandColoursRaw = opt('brand-colours') ?? opt('brand-colors') ?? opt('brand-colour') ?? opt('brand-color');
+const BRAND_COLOURS = brandColoursRaw
+  ? String(brandColoursRaw).split(',').map((s) => s.trim()).filter(Boolean) : [];
+for (const hex of BRAND_COLOURS) {
+  if (!hexToOklch(hex)) { console.error('roll-brief: --brand-colours entry "' + hex + '" is not a hex colour'); process.exit(2); }
+}
+const explicitColourRaw = opt('explicit-colour') ?? opt('explicit-color');
+let EXPLICIT_COLOUR = null;
+if (explicitColourRaw !== undefined) {
+  const parsed = hexToOklch(String(explicitColourRaw).trim());
+  if (!parsed) { console.error('roll-brief: --explicit-colour "' + explicitColourRaw + '" is not a hex colour'); process.exit(2); }
+  EXPLICIT_COLOUR = { hex: String(explicitColourRaw).trim().toLowerCase(), oklch: parsed };
+}
+const DECISION_INPUT = {
+  audience: opt('audience') || null,
+  mood: opt('mood') || null,
+  content: opt('content') || null,
+  locality: opt('locality') || null,
+};
+
 if (has('preserve')) {
-  console.log(JSON.stringify({ source: 'preservation', preservationMode: true, character: null, note: 'Homepage-Preservation Mode: the roll is bypassed — the frozen homepage dictates the tuple and tokens.' }, null, 2));
+  console.log(JSON.stringify({ source: 'preservation', preservationMode: true, character: null,
+    palette_decision: { version: PALETTE_DECISION_VERSION, mode: 'preservation', candidates: [], chosen: null,
+      rationale: null, rationale_status: 'not-required-preservation' },
+    note: 'Homepage-Preservation Mode: the roll is bypassed — the frozen homepage dictates the tuple and tokens.' }, null, 2));
   process.exit(0);
 }
 
@@ -392,81 +442,362 @@ const themeOut = () => (theme ? {
   },
 } : {});
 
-function drawPalette() {
-  const polarity = rnd() < DARK_CHANCE ? 'dark' : 'light';
-  const pool = curatedPool(polarity);
-  const { share, reason } = CHARACTER ? bespokeShareFor(pool.length) : { share: 0.5, reason: null };
-  if (pool.length && rnd() >= share) { // curated, uniform inside eligible set
-    const chosen = pick(pool);
-    const reg = PALETTE_REG?.curatedPalettes?.[chosen.name];
-    return { palette: chosen.name, hue: chosen.hue, hueFamily: bucketOf(chosen.hue), polarity,
-      bespoke: false, poolSize: pool.length, bespokeShare: share, poolReason: reason,
-      paletteResolved: reg ? { primary: reg.primary, accent: reg.accent, polarity } : null };
-  }
-  // Bespoke: hue resampled (rejection) inside character preferred-avoid
-  // intersected with business families. No +60 shift, ever.
-  const pd = theme?.paletteDirection;
-  const families = pd?.hueFamilies || null;
-  const neutralDraw = families?.includes('neutral') && rnd() < 0.2;
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const hue = Math.floor(rnd() * 360);
-    if (!bespokeHueAllowed(CHARACTER, hue, { hueFamilies: families, avoidFamilies: pd?.avoid, allowPurple })) continue;
-    const params = sampleBespokeParams(CHARACTER, rnd, { registry: PALETTE_REG });
-    if (neutralDraw) params.neutralPrimary = true;
-    const derived = bespokeDerived(hue, params);
-    const block = derived[polarity];
-    const judge = CHARACTER ? judgePalette(CHARACTER, {
-      primary: parseOklch(block.primary), accent: parseOklch(block.accent),
-      background: parseOklch(block.background), polarity, bespoke: true }) : { fit: 'pass' };
-    if (judge.fit !== 'pass') continue; // gamut/floor resample inside eligible set
-    return { palette: (neutralDraw ? 'bespoke-neutral-' : 'bespoke-') + hue, hue,
-      hueFamily: neutralDraw ? 'neutral' : bucketOf(hue), polarity, bespoke: true,
-      bespokeParams: params, derived, judge, poolSize: pool.length, bespokeShare: share, poolReason: reason };
-  }
-  // Fallback: any eligible preset (never an out-of-character bespoke).
-  if (pool.length) { const c = pick(pool); return { palette: c.name, hue: c.hue, hueFamily: bucketOf(c.hue), polarity, bespoke: false, poolSize: pool.length, bespokeShare: share, poolReason: reason }; }
-  throw new Error('roll-brief: no eligible palette inside character ' + (CHARACTER?.id || 'legacy'));
+// ---------- v20.6.1 candidate generation + scored choice ----------
+// Candidates are generated ONLY inside the character constraint (v20.6
+// law), then scored; the best score wins. Generation is seeded (rnd), so
+// a seed + context reproduces the same candidate set and choice, and the
+// validator recomputes every score from the recorded roles + context.
+let MATRIX = null;
+function matrixPalettes() {
+  if (MATRIX) return MATRIX;
+  const path = join(KIT_ROOT, 'core', 'references', 'layout-and-diversity-matrix.md');
+  MATRIX = existsSync(path) ? parseMatrix(readFileSync(path, 'utf8')) : new Map();
+  return MATRIX;
 }
-function drawTuple() {
-  const p = drawPalette();
-  const t = { layoutArchetype: pick(EFF_ARCHETYPES), palette: p.palette, hue: p.hue, hueFamily: p.hueFamily, polarity: p.polarity, bespoke: p.bespoke, typographyVoice: pick(EFF_VOICES),
-    bespokeParams: p.bespokeParams, derived: p.derived, judge: p.judge, paletteResolved: p.paletteResolved,
-    poolSize: p.poolSize, bespokeShare: p.bespokeShare, poolReason: p.poolReason };
-  t.fontPairing = drawPairing(t);
-  return t;
+const rolesOf = (t) => ({
+  primary: t.primary, primary_foreground: t['primary-foreground'],
+  secondary: t.secondary, accent: t['accent-brand'],
+  accent_foreground: t['accent-brand-foreground'], background: t.background,
+  surface: t.surface, foreground: t.foreground,
+  muted_foreground: t['muted-foreground'],
+});
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
-function rollOne(extraExcluded, extraCombos, extraPalettes) {
-  const blocked = new Set([...excluded, ...(extraExcluded || [])]);
-  const blockedPalettes = new Set([...excludedPalettes, ...(extraPalettes || [])]);
-  const blockedCombos = new Set([...excludedCombos, ...(extraCombos || [])]);
-  const comboFree = (t) => {
-    if (forcedPairing) return true; // an explicitly forced pairing is the user's call
-    const ck = comboKey(t.palette, t.fontPairing?.id);
-    return !ck || !blockedCombos.has(ck);
+// Pairing pool for candidate bundles: pairings whose voice is in the
+// effective voice pool, industry-fitting first (seeded shuffle inside
+// each tier). A forced pairing bundles with every candidate.
+function candidatePairings() {
+  if (forcedPairing) return [forcedPairing];
+  let pool = PAIRINGS.filter((f) => (f.voices || []).some((v) => EFF_VOICES.includes(v)));
+  if (!pool.length) pool = PAIRINGS;
+  if (theme) {
+    const fit = pool.filter((f) => (f.industries || []).includes(theme.id));
+    const rest = pool.filter((f) => !(f.industries || []).includes(theme.id));
+    if (fit.length) return [...shuffle(fit), ...shuffle(rest)];
+  }
+  return shuffle(pool);
+}
+const pairingBundle = (f) => (f ? {
+  pairing_id: f.id, display: f.display, body: f.body, mono: f.mono,
+  voices: f.voices || [], industries: f.industries || [],
+  voice: (f.voices || []).find((v) => EFF_VOICES.includes(v)) || (f.voices || [])[0] || null,
+} : null);
+
+function decisionContext(extraRecent = []) {
+  const pd = theme?.paletteDirection || {};
+  return {
+    character: CHARACTER ? CHARACTER.id : null,
+    ...(allowLoud && classified ? { classified_character: classified.class, allow_loud: true } : {}),
+    surface: surface || null,
+    business_theme: theme?.id || null,
+    hue_families: pd.hueFamilies || null,
+    avoid_families: pd.avoid || null,
+    light_lean: pd.lightLean || null,
+    audience: DECISION_INPUT.audience,
+    mood: DECISION_INPUT.mood,
+    content: DECISION_INPUT.content,
+    locality: DECISION_INPUT.locality,
+    brand_colours: BRAND_COLOURS,
+    recent: [
+      ...recent.map((b) => ({ palette: b.palette || null,
+        hue: b.hue ?? b.seedHue ?? null,
+        pairing_id: pairingIdOf(b) || null })),
+      ...extraRecent,
+    ],
   };
-  let legacyFree = null;
-  for (let i = 0; i < 500; i++) {
-    const t = drawTuple();
-    if (blocked.has(key(t))) continue;
-    if (blockedPalettes.has(paletteKeyOf(t.palette, t.hue)) && i < 400) continue;
-    if (comboFree(t)) return t;
-    if (!legacyFree) legacyFree = t;
-  }
-  // Deterministic fallback: scan archetype x curated x voice (within the
-  // effective pool) for any free tuple — combo-respecting first, then
-  // legacy-only, so a repeated (palette, pairing) happens only when no
-  // alternative exists in the pool.
-  for (const respectCombo of [true, false]) {
-    for (const a of EFF_ARCHETYPES) for (const { name, hue, polarity } of [...curatedPool('light'), ...curatedPool('dark')]) for (const v of EFF_VOICES) {
-      const t = { layoutArchetype: a, palette: name, hue, hueFamily: bucketOf(hue), polarity, bespoke: false, typographyVoice: v };
-      t.fontPairing = drawPairing(t);
-      if (!blocked.has(key(t)) && (!respectCombo || comboFree(t))) return t;
-    }
-  }
-  if (legacyFree) return legacyFree;
-  throw new Error('roll-brief: no tuple available outside the exclusion window');
 }
 
+function presetCandidate(entry, pairing) {
+  const matrixPal = matrixPalettes().get(entry.name);
+  let themes = null;
+  if (matrixPal) themes = expandPalette(matrixPal, CHARACTER ? { character: CHARACTER } : {});
+  else {
+    // Registry-only fallback (matrix missing): derive both polarities
+    // around the registered primary/accent hues.
+    const hue = entry.hue ?? 250;
+    themes = deriveBespoke(hue, { character: CHARACTER,
+      bespokeParams: sampleBespokeParams(CHARACTER, rnd, { registry: PALETTE_REG }) });
+  }
+  const reg = PALETTE_REG?.curatedPalettes?.[entry.name];
+  const lead = themes[entry.polarity];
+  const accent = parseOklch(lead['accent-brand']);
+  const primary = parseOklch(lead.primary);
+  return {
+    id: entry.name, kind: 'preset', palette: entry.name,
+    hue: reg && reg.primary.c >= 0.03 ? Math.round(reg.primary.h) : entry.hue,
+    polarity: entry.polarity,
+    roles: { light: rolesOf(themes.light), dark: rolesOf(themes.dark) },
+    neutral: { template: 'curated', temperature: neutralTemperature(lead.background),
+      hue: Math.round(parseOklch(lead.background).h) },
+    harmony: { template: 'curated',
+      offset: primary && accent ? Math.round(((accent.h - primary.h + 540) % 360) - 180) : null },
+    combination: null,
+    typography: pairingBundle(pairing),
+    _themes: themes,
+  };
+}
+
+function bespokeCandidate(hue, polarity, pairing, { kind = 'bespoke', neutralPrimary = false, params = null } = {}) {
+  const p = params || sampleBespokeParams(CHARACTER, rnd, { registry: PALETTE_REG });
+  if (neutralPrimary) p.neutralPrimary = true;
+  const themes = deriveBespoke(hue, { character: CHARACTER, bespokeParams: p });
+  const lead = themes[polarity];
+  return {
+    id: (neutralPrimary ? 'bespoke-neutral-' : 'bespoke-') + hue,
+    kind, palette: (neutralPrimary ? 'bespoke-neutral-' : 'bespoke-') + hue,
+    hue, polarity,
+    roles: { light: rolesOf(themes.light), dark: rolesOf(themes.dark) },
+    neutral: { template: p.neutral?.template || 'same-hue',
+      temperature: neutralTemperature(lead.background),
+      hue: Math.round(parseOklch(lead.background).h) },
+    harmony: { template: p.harmony?.template || 'analogous', offset: p.harmony?.offset ?? null },
+    combination: p.combination || null,
+    bespoke_params: p,
+    typography: pairingBundle(pairing),
+    _themes: themes,
+  };
+}
+
+function generateCandidates(extraRecent = []) {
+  const count = CANDIDATE_COUNT;
+  const context = decisionContext(extraRecent);
+  const pairings = candidatePairings();
+  let pairingIdx = 0;
+  const nextPairing = () => (pairings.length ? pairings[pairingIdx++ % pairings.length] : null);
+  // Polarity allocation by character/business lean (both polarities are
+  // compared; the lean is scored, not a hard pool ban — v20.6 law).
+  let pDark = DARK_CHANCE;
+  const darkTarget = Math.min(count - 1, Math.max(1, Math.round(count * pDark)));
+  const candidates = [];
+  const usedIds = new Set();
+  const add = (cand) => {
+    if (!cand || usedIds.has(cand.id)) return false;
+    usedIds.add(cand.id);
+    candidates.push(cand);
+    return true;
+  };
+  // --- preset-derived candidates (half the set when the pool allows) ---
+  const presetPoolAll = CHARACTER
+    ? [...curatedPool('light'), ...curatedPool('dark')]
+    : EFF_CURATED.map(([name, hue, polarity]) => ({ name, hue, polarity }));
+  const recentPalettes = new Set(context.recent.map((r) => r.palette).filter(Boolean));
+  let presetPool = presetPoolAll.filter((e) => !recentPalettes.has(e.name));
+  if (presetPool.length < 3) presetPool = presetPoolAll;
+  // Preset-derived minority (curated proof) + bespoke majority
+  // (continuous-hue variety), stratified by the polarity allocation so
+  // minority-polarity presets (nocturne-amber for editorial,
+  // cobalt-gallery light for expressive) are genuinely reachable.
+  const presetTarget = Math.min(presetPool.length, Math.max(2, Math.floor(count * 0.375)));
+  // Minority polarity gets >=2 preset slots when the allocation allows,
+  // so dark presets stay reachable for light-leaning characters (and
+  // vice versa); pure stratified shuffle (bucket-diversity greedy made
+  // unique-bucket presets near-always included).
+  let presetDarkTarget = Math.round(presetTarget * (darkTarget / count));
+  if (darkTarget >= 2 && presetTarget >= 3) presetDarkTarget = Math.max(presetDarkTarget, 2);
+  if (count - darkTarget >= 2 && presetTarget >= 4) {
+    presetDarkTarget = Math.min(presetDarkTarget, presetTarget - 2);
+  }
+  presetDarkTarget = Math.min(presetTarget, Math.max(presetTarget > 1 ? 1 : 0, presetDarkTarget));
+  const shuffledPresets = shuffle(presetPool);
+  const pickPresets = (polarity, target) => {
+    let picked = 0;
+    for (const entry of shuffledPresets) {
+      if (picked >= target) break;
+      if (entry.polarity !== polarity || usedIds.has(entry.name)) continue;
+      if (add(presetCandidate(entry, nextPairing()))) picked++;
+    }
+    return picked;
+  };
+  pickPresets('dark', presetDarkTarget);
+  pickPresets('light', presetTarget - candidates.length);
+  if (candidates.length < presetTarget) pickPresets('dark', presetTarget - candidates.length);
+  // --- bespoke rich systems (the rest), incl. brand/explicit seeds ---
+  const pd = theme?.paletteDirection;
+  const families = pd?.hueFamilies || null;
+  const bespokeHues = [];
+  const bespokePolarity = () => {
+    const darkSoFar = candidates.filter((c) => c.polarity === 'dark').length;
+    const slotsLeft = count - candidates.length;
+    if (darkSoFar < darkTarget && (slotsLeft <= darkTarget - darkSoFar || rnd() < pDark)) return 'dark';
+    if (darkSoFar >= darkTarget) return 'light';
+    return rnd() < pDark ? 'dark' : 'light';
+  };
+  const tryBespoke = (hue, opts = {}) => {
+    const polarity = opts.polarity || bespokePolarity();
+    const cand = bespokeCandidate(hue, polarity, nextPairing(), opts);
+    const lead = cand._themes[polarity];
+    const judge = CHARACTER ? judgePalette(CHARACTER, {
+      primary: parseOklch(lead.primary), accent: parseOklch(lead['accent-brand']),
+      background: parseOklch(lead.background), polarity, bespoke: true }) : { fit: 'pass' };
+    if (judge.fit !== 'pass' && !opts.allowJudgeFail) return false;
+    if (add(cand)) { bespokeHues.push(hue); return true; }
+    return false;
+  };
+  if (EXPLICIT_COLOUR) {
+    // Explicit user colour: seeded as a candidate and chosen by override
+    // below, whatever the ranking says (recorded reason required there).
+    tryBespoke(Math.round(EXPLICIT_COLOUR.oklch.h), { kind: 'explicit', allowJudgeFail: true });
+  } else if (BRAND_COLOURS.length) {
+    const brandHue = Math.round(hexToOklch(BRAND_COLOURS[0]).h);
+    tryBespoke(brandHue, { kind: 'brand-derived', allowJudgeFail: true });
+  }
+  const neutralDraw = families?.includes('neutral');
+  let neutralUsed = false;
+  // Each bespoke slot keeps the better of 2 seeded parameter draws at
+  // the drawn hue (generation-side quality, like judge-fit rejection
+  // sampling; recorded params are the kept draw's, scores recompute).
+  let guard = 0;
+  while (candidates.length < count && guard++ < 300) {
+    const pairing = nextPairing();
+    const polarity = bespokePolarity();
+    let hue = null;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const h = Math.floor(rnd() * 360);
+      if (!bespokeHueAllowed(CHARACTER, h, { hueFamilies: families, avoidFamilies: pd?.avoid, allowPurple })) continue;
+      if (bespokeHues.some((x) => Math.min(Math.abs(x - h), 360 - Math.abs(x - h)) < 22) && attempt < 120) continue;
+      hue = h; break;
+    }
+    if (hue === null) continue;
+    let best = null;
+    for (let draw = 0; draw < 2; draw++) {
+      const useNeutral = neutralDraw && !neutralUsed && rnd() < 0.25;
+      const cand = bespokeCandidate(hue, polarity, pairing, { neutralPrimary: useNeutral });
+      const lead = cand._themes[polarity];
+      const judge = CHARACTER ? judgePalette(CHARACTER, {
+        primary: parseOklch(lead.primary), accent: parseOklch(lead['accent-brand']),
+        background: parseOklch(lead.background), polarity, bespoke: true }) : { fit: 'pass' };
+      if (judge.fit !== 'pass') continue;
+      const { _themes, ...recorded } = cand;
+      const scoredDraw = scoreCandidate(recorded, context).score;
+      if (!best || scoredDraw > best.scoredDraw) best = { cand, scoredDraw, useNeutral };
+    }
+    if (best && add(best.cand)) {
+      bespokeHues.push(best.cand.hue);
+      neutralUsed = neutralUsed || best.useNeutral;
+    }
+  }
+  // Pool-floor fallback: top up from presets if bespoke generation starved
+  // (never emit fewer than MIN_CANDIDATES when presets exist).
+  for (const entry of shuffledPresets) {
+    if (candidates.length >= count) break;
+    if (!usedIds.has(entry.name)) add(presetCandidate(entry, nextPairing()));
+  }
+  if (candidates.length < MIN_CANDIDATES) {
+    throw new Error('roll-brief: could not generate ' + MIN_CANDIDATES + ' palette candidates inside character ' + (CHARACTER?.id || 'legacy'));
+  }
+  // --- score + rank + choose ---
+  const scored = candidates.map((cand) => {
+    const { _themes, ...recorded } = cand;
+    const result = scoreCandidate(recorded, context);
+    return { ...recorded, score: result.score, subscores: result.subscores,
+      fit: result.fit, loudness: result.loudness, _themes };
+  });
+  const ranked = rankCandidates(scored);
+  let chosen = ranked[0];
+  let selectionNote = null;
+  let tieBreak = null;
+  if (EXPLICIT_COLOUR) {
+    chosen = scored.find((c) => c.kind === 'explicit') || chosen;
+    selectionNote = 'explicit user colour overrides the ranking';
+  } else {
+    // Measured equals: seeded pick among candidates within TIE_EPSILON
+    // of the top score (recent-build repeats excluded first).
+    const fresh = ranked.filter((c) => !recentPalettes.has(c.palette));
+    const pool = fresh.length ? fresh : ranked;
+    const topScore = pool[0].score;
+    const eligible = pool.filter((c) => c.score >= topScore - TIE_EPSILON);
+    if (eligible.length > 1) {
+      chosen = eligible[Math.floor(rnd() * eligible.length)];
+      tieBreak = { epsilon: TIE_EPSILON, eligible: eligible.map((c) => c.id), seed: SEED };
+      if (chosen.id !== pool[0].id) {
+        selectionNote = 'seeded tie-break among ' + eligible.length
+          + ' candidates within ' + TIE_EPSILON + ' points of the top score';
+      }
+    } else {
+      chosen = pool[0];
+      if (recentPalettes.has(ranked[0].palette) && chosen.id !== ranked[0].id) {
+        selectionNote = 'top candidate ' + ranked[0].id + ' repeats a recent build; best non-repeating candidate chosen (anti-repetition)';
+      }
+    }
+  }
+  const runnerUps = ranked.filter((c) => c.id !== chosen.id).slice(0, 2);
+  const weights = scored[0] ? scoreCandidate(scored[0], context).weights : {};
+  const decision = {
+    version: PALETTE_DECISION_VERSION,
+    mode: EXPLICIT_COLOUR ? 'explicit-user-colour' : 'scored-candidates',
+    seed: SEED,
+    context,
+    weights,
+    candidates: scored.map(({ _themes, ...c }) => c),
+    chosen: chosen.id,
+    runner_ups: runnerUps.map((c) => c.id),
+    margin: runnerUps.length ? Math.round((chosen.score - runnerUps[0].score) * 10) / 10 : null,
+    ...(selectionNote ? { selection_note: selectionNote } : {}),
+    ...(tieBreak ? { tie_break: tieBreak } : {}),
+    ...(EXPLICIT_COLOUR ? { explicit_colour: EXPLICIT_COLOUR.hex,
+      override: { kind: 'user-colour', reason: opt('reason') || 'explicit user colour supplied to roll-brief' } } : {}),
+    rationale: null,
+    rationale_status: 'ai-author-required',
+    rationale_facts: {
+      chosen: chosen.id, chosen_score: chosen.score,
+      runner_up: runnerUps[0]?.id || null, runner_up_score: runnerUps[0]?.score ?? null,
+      character: CHARACTER?.id || null, polarity: chosen.polarity,
+      hue_family: bucketOfHue(chosen.hue),
+      typography_pairing: chosen.typography?.pairing_id || null,
+      strongest_subscores: Object.entries(chosen.subscores)
+        .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + ' ' + v),
+      weakest_subscore: Object.entries(chosen.subscores)
+        .sort((a, b) => a[1] - b[1]).slice(0, 1).map(([k, v]) => k + ' ' + v)[0] || null,
+      note: 'Author palette_decision.rationale (>=160 chars): name the chosen palette/hue, bind to character/audience/mood/content/locality, state the trade-off vs the runner-up, cover the typography pairing. Generic rationale fails validation.',
+    },
+    typography: {
+      pairing_id: chosen.typography?.pairing_id || null,
+      voice: chosen.typography?.voice || null,
+      rationale: null,
+      rationale_status: 'ai-author-required',
+    },
+  };
+  return { decision, chosen, ranked, context,
+    poolSize: presetPoolAll.length };
+}
+
+function rollOne(extraRecent = []) {
+  const { decision, chosen, poolSize } = generateCandidates(extraRecent);
+  const archetype = pick(EFF_ARCHETYPES);
+  const lead = chosen._themes[chosen.polarity];
+  const pairing = PAIRINGS.find((f) => f.id === chosen.typography?.pairing_id) || null;
+  const { share, reason } = CHARACTER ? bespokeShareFor(poolSize) : { share: 0.5, reason: null };
+  return {
+    layoutArchetype: archetype,
+    palette: chosen.palette,
+    hue: chosen.hue,
+    hueFamily: chosen.kind !== 'preset' && chosen.bespoke_params?.neutralPrimary
+      ? 'neutral' : bucketOfHue(chosen.hue),
+    polarity: chosen.polarity,
+    bespoke: chosen.kind !== 'preset',
+    bespokeParams: chosen.bespoke_params || null,
+    derived: chosen.kind !== 'preset' ? {
+      light: { primary: chosen._themes.light.primary, accent: chosen._themes.light['accent-brand'], background: chosen._themes.light.background },
+      dark: { primary: chosen._themes.dark.primary, accent: chosen._themes.dark['accent-brand'], background: chosen._themes.dark.background },
+    } : null,
+    judge: { fit: chosen.fit, loudness: chosen.loudness },
+    paletteResolved: {
+      primary: parseOklch(lead.primary), accent: parseOklch(lead['accent-brand']),
+      background: parseOklch(lead.background), polarity: chosen.polarity,
+    },
+    poolSize, bespokeShare: share, poolReason: reason,
+    typographyVoice: chosen.typography?.voice || pick(EFF_VOICES),
+    fontPairing: pairing,
+    decision,
+    chosenCandidate: chosen,
+  };
+}
 // ---------- override path (recorded, reason required) ----------
 // Override bypasses the surface pools by design — it is the written-reason
 // escape hatch. The surface class is still recorded when supplied.
@@ -483,6 +814,10 @@ if (has('override')) {
     layoutArchetype: opt('layout', 'L1'), palette: opt('palette', 'bespoke'),
     hueFamily: opt('hue-family', bucketOf(hue)), typographyVoice: opt('voice', VOICES[0]),
     ...characterOut(),
+    palette_decision: { version: PALETTE_DECISION_VERSION, mode: 'override',
+      candidates: [], chosen: null, rationale: reason,
+      rationale_status: 'override-reason',
+      override: { kind: 'user-override', reason } },
     source: 'override', overrideReason: reason,
   };
   const overridePairing = drawPairing(out);
@@ -498,15 +833,18 @@ if (has('override')) {
 // ---------- the roll ----------
 const variants = Math.max(1, Number(opt('variants', '1')) || 1);
 const taken = [];
-const takenCombos = [];
-const takenPalettes = [];
+const variantRecent = [];
 const out = [];
 for (let i = 0; i < variants; i++) {
-  const t = rollOne(taken, takenCombos, takenPalettes);
+  const t = rollOne(variantRecent);
+  // Variant tuples must differ; candidate generation already excludes
+  // earlier variants' palettes via anti-repetition context.
+  if (taken.includes(key(t))) {
+    const alt = EFF_ARCHETYPES.find((a) => !taken.includes([a, t.hueFamily, t.typographyVoice].join('|')));
+    if (alt) t.layoutArchetype = alt;
+  }
   taken.push(key(t));
-  takenPalettes.push(paletteKeyOf(t.palette, t.hue));
-  const ck = comboKey(t.palette, t.fontPairing?.id);
-  if (ck) takenCombos.push(ck);
+  variantRecent.push({ palette: t.palette, hue: t.hue, pairing_id: t.fontPairing?.id || null });
   out.push({
     ...(surface ? { surface } : {}),
     ...(surfaceInferred ? { surfaceInferredFromBusiness: true } : {}),
@@ -525,6 +863,19 @@ for (let i = 0; i < variants; i++) {
     ...(t.poolReason ? { pool: { eligible_presets: t.poolSize, floor: POOL_FLOOR, bespoke_share: t.bespokeShare, reason: t.poolReason } } : {}),
     hueFamily: t.hueFamily, polarity: t.polarity, typographyVoice: t.typographyVoice,
     ...characterOut(),
+    ...(EXPLICIT_COLOUR ? { explicit_colour: true, override_reason: opt('reason') || 'explicit user colour supplied to roll-brief' } : {}),
+    palette_decision: t.decision,
+    ...(USER_PRESENT ? { colour_choice: {
+      mode: 'roll-3-options',
+      options: [t.chosenCandidate,
+        ...t.decision.runner_ups.map((id) => t.decision.candidates.find((c) => c.id === id))]
+        .filter(Boolean).map((c) => ({ candidate_id: c.id, palette: c.palette,
+          score: c.score, polarity: c.polarity, hue_family: bucketOfHue(c.hue),
+          typography_pairing: c.typography?.pairing_id || null })),
+      chosen: t.decision.chosen,
+      chosen_by: 'ai-provisional',
+      note: 'Present these 3 to the user; if the user picks a runner-up, set chosen + chosen_by:"user" and update palette_decision.chosen + brief palette/pairing to match.',
+    } } : {}),
     ...(t.fontPairing ? { fontPairing: pairingOut(t.fontPairing) } : {}),
     source: 'roll', seed: SEED,
   });

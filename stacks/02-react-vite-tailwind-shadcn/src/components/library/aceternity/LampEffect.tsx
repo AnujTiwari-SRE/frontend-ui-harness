@@ -32,7 +32,7 @@ export function LampEffect({
         style={{ opacity: on ? intensity : 0 }}
       >
         <div
-          className="h-64 w-[36rem] max-w-none transition-transform duration-700 motion-reduce:transition-none"
+          className="h-64 w-[36rem] max-w-full transition-transform duration-700 motion-reduce:transition-none"
           style={{
             transform: on ? "scaleX(1)" : "scaleX(0.55)",
             background:

@@ -35,6 +35,7 @@ import { parseOklch, contrastRatio, hexToOklch, deltaEOK, oklchToLinearSrgb, lin
 import { parseMatrix, expandPalette, deriveBespoke } from './apply-brief.mjs'
 import { loadPaletteRegistry, judgePalette, eligibleCurated, bespokeHueAllowed,
   sampleBespokeParams, loudnessOf, POOL_FLOOR } from './lib/palette-character.mjs'
+import { scoreCandidate, CHARACTER_VOICES, PALETTE_SCORE_FLOOR, TIE_EPSILON } from './lib/palette-scoring.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -224,6 +225,75 @@ for (let hue = 0; hue < 360; hue += 15) {
     for (const c of reg.characters.filter((x) => x.serious)) {
       for (let h = 300; h < 360; h++) if (bespokeHueAllowed(c, h, {}))
         failures.push(`hue sanity: serious ${c.id} allows magenta/rose hue ${h}`)
+    }
+  }
+}
+
+// 2c. v20.6.1 scoring gates: every fitting preset clears the decision
+// floor under its characters; cobalt-gallery (watch) and nocturne-amber
+// (story) score within tie-break reach of the top fitting preset for
+// their characters; dull/loud/banana probes score below the floor.
+{
+  const reg = loadPaletteRegistry()
+  const fontsPath = join(SCRIPT_DIR, '..', 'core', 'font-pairings.json')
+  const fonts = existsSync(fontsPath) ? JSON.parse(readFileSync(fontsPath, 'utf8')).pairings : []
+  const rolesOf = (t) => ({ primary: t.primary, primary_foreground: t['primary-foreground'],
+    secondary: t.secondary, accent: t['accent-brand'],
+    accent_foreground: t['accent-brand-foreground'], background: t.background,
+    surface: t.surface, foreground: t.foreground, muted_foreground: t['muted-foreground'] })
+  if (reg && fonts.length) {
+    for (const ch of reg.characters) {
+      const pairing = fonts.find((f) => (f.voices || []).includes(CHARACTER_VOICES[ch.id]?.[0])) || fonts[0]
+      const rows = Object.entries(reg.curatedPalettes)
+        .filter(([, pal]) => pal.characterFits.includes(ch.id))
+        .map(([name, pal]) => {
+          const themes = expandPalette(palettes.get(name), { character: ch })
+          const cand = { id: name, kind: 'preset', palette: name, hue: pal.primary.h,
+            polarity: pal.polarity,
+            roles: { light: rolesOf(themes.light), dark: rolesOf(themes.dark) },
+            typography: { pairing_id: pairing.id, display: pairing.display, body: pairing.body,
+              voices: pairing.voices, industries: pairing.industries } }
+          return { name, score: scoreCandidate(cand, { character: ch.id }).score }
+        }).sort((a, b) => b.score - a.score)
+      for (const row of rows) {
+        if (row.score < PALETTE_SCORE_FLOOR)
+          failures.push(`scoring floor: ${row.name} scores ${row.score} for ${ch.id}, below floor ${PALETTE_SCORE_FLOOR}`)
+      }
+      if (!rows.length || rows[0].score < 82)
+        failures.push(`scoring reach: ${ch.id} top fitting preset scores ${rows[0]?.score}, expected >=82`)
+      const reach = (name, chars) => {
+        if (!chars.includes(ch.id)) return
+        const row = rows.find((r) => r.name === name)
+        if (!row) { failures.push(`scoring reach: ${name} not eligible for ${ch.id}`); return }
+        if (rows[0].score - row.score > TIE_EPSILON + 0.1)
+          failures.push(`scoring reach: ${name} scores ${row.score} for ${ch.id}, ${(rows[0].score - row.score).toFixed(1)} below top ${rows[0].name} ${rows[0].score} — outside tie-break reach ${TIE_EPSILON}`)
+      }
+      reach('cobalt-gallery', ['expressive-portfolio', 'playful-consumer', 'kids-education'])
+      reach('nocturne-amber', ['calm-professional', 'editorial', 'luxury'])
+    }
+    const probe = (primary, accent, character) => scoreCandidate({
+      id: 'probe', kind: 'bespoke', palette: 'bespoke-1', hue: 1, polarity: 'light',
+      roles: {
+        light: { primary, primary_foreground: 'oklch(0.99 0 0)', secondary: 'oklch(0.94 0.005 250)',
+          accent, accent_foreground: 'oklch(0.99 0 0)', background: 'oklch(0.96 0.005 250)',
+          surface: 'oklch(0.94 0.005 250)', foreground: 'oklch(0.23 0.02 250)',
+          muted_foreground: 'oklch(0.51 0.02 250)' },
+        dark: { primary, primary_foreground: 'oklch(0.99 0 0)', secondary: 'oklch(0.2 0.01 250)',
+          accent, accent_foreground: 'oklch(0.99 0 0)', background: 'oklch(0.15 0.01 250)',
+          surface: 'oklch(0.175 0.01 250)', foreground: 'oklch(0.93 0.01 250)',
+          muted_foreground: 'oklch(0.67 0.014 250)' },
+      },
+      typography: { pairing_id: fonts[0].id, display: fonts[0].display, body: fonts[0].body,
+        voices: fonts[0].voices, industries: fonts[0].industries },
+    }, { character }).score
+    const probes = [
+      ['magenta-on-calm', probe('oklch(0.55 0.18 330)', 'oklch(0.6 0.15 10)', 'calm-professional')],
+      ['banana-ultraviolet-on-luxury', probe('oklch(0.8 0.17 95)', 'oklch(0.55 0.2 300)', 'luxury')],
+      ['dull-grey-on-calm', probe('oklch(0.55 0.04 250)', 'oklch(0.55 0.03 250)', 'calm-professional')],
+    ]
+    for (const [label, score] of probes) {
+      if (score >= PALETTE_SCORE_FLOOR)
+        failures.push(`scoring probe: ${label} scores ${score}, must stay below floor ${PALETTE_SCORE_FLOOR}`)
     }
   }
 }

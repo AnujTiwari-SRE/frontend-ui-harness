@@ -12,8 +12,48 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'enhance-brief.mjs');
+const ROLL = join(dirname(fileURLToPath(import.meta.url)), 'roll-brief.mjs');
+
+// v20.6.1: fixtures carry a real scored palette_decision from the seeded
+// roll (cached per argument set), with AI-authored rationale filled in —
+// exactly the brief-author workflow the validator measures.
+const decisionCache = new Map();
+function rolledDecision(args, rationale, typographyRationale) {
+  const key = args.join(' ');
+  if (!decisionCache.has(key)) {
+    const dir = mkdtempSync(join(tmpdir(), 'roll-memory-'));
+    try {
+      const res = spawnSync(process.execPath,
+        [ROLL, ...args, '--memory-dir', dir], { encoding: 'utf8' });
+      assert.equal(res.status, 0, res.stderr);
+      decisionCache.set(key, JSON.parse(res.stdout));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+  const roll = JSON.parse(JSON.stringify(decisionCache.get(key)));
+  const decision = roll.palette_decision;
+  decision.rationale = rationale;
+  decision.rationale_status = 'authored';
+  decision.typography.rationale = typographyRationale;
+  decision.typography.rationale_status = 'authored';
+  return { roll, decision };
+}
+function salonRoll() {
+  const { roll, decision } = rolledDecision(
+    ['--business', 'salon', '--surface', 'local-business', '--seed', '1',
+     '--audience', 'Indiranagar salon clients booking haircuts',
+     '--mood', 'warm welcoming', '--content', 'hair salon booking',
+     '--locality', 'Indiranagar'],
+    'placeholder', 'placeholder');
+  const chosen = decision.candidates.find((c) => c.id === decision.chosen);
+  decision.rationale =
+    `${chosen.id} ${roll.hueFamily} system fits the warm-local character for Indiranagar salon clients booking haircuts: warm neutrals carry the price board without shouting, and it beat ${decision.runner_ups[0]} because that accent read jewellery-counter rather than chair-side. ${chosen.typography.display} display with ${chosen.typography.body} body keeps prices direct at large sizes.`;
+  decision.typography.rationale =
+    `${chosen.typography.display} display with ${chosen.typography.body} body (${chosen.typography.pairing_id}) pairs a warm headline voice with a plain booking-form body; long salon names wrap at 390px without clipping.`;
+  return { roll, decision };
+}
 
 function validBrief() {
+  const salon = salonRoll();
   return {
     schema_version: '1.0',
     source: 'agent',
@@ -44,9 +84,20 @@ function validBrief() {
       ],
     },
     business_theme: 'salon',
+    theme: { mode: 'toggle', default_theme: 'system',
+      rationale: 'Salon clients book from phones in daylight and at night; system-first with a visible header toggle.' },
+    responsive: { breakpoints_checked: [320, 390, 768, 1024, 1440, 2560],
+      nav_pattern: 'hamburger-sheet', touch_targets: 44,
+      motion_small_screen: 'reduced', data_rule: 'scroll-or-stack',
+      rationale: 'Single-column stack under 768, sheet nav, price table scrolls in its wrapper, hero motion reduced on touch.' },
     archetype_seed: 'L3',
-    palette_family: 'orange',
-    palette: 'terracotta-linen',
+    palette_family: salon.roll.hueFamily,
+    palette: salon.roll.palette,
+    polarity: salon.roll.polarity,
+    palette_resolved: salon.roll.palette_resolved,
+    ...(salon.roll.bespoke ? { bespoke: true, seedHue: salon.roll.seedHue,
+      bespoke_params: salon.roll.bespoke_params, primary: salon.roll.primary,
+      accent: salon.roll.accent, background: salon.roll.background } : {}),
     character: { class: 'warm-local', source: 'business-theme' },
     colour_choice: { mode: 'roll', recorded: true },
     palette_roles: {
@@ -57,7 +108,10 @@ function validBrief() {
       primary: '--primary',
       accent: '--accent',
     },
-    typography_pairing: 'instrument-manrope',
+    typography_pairing: salon.roll.fontPairing.id,
+    palette_decision: salon.decision,
+    palette_rationale: salon.decision.rationale,
+    typography_rationale: salon.decision.typography.rationale,
     // Source-mix compliant: 3 of 5 coverable ids are vengeance/skiper/
     // twentyfirst (services + map-hours have no new-library coverage and
     // are auto-excepted in the audit), plus a shadcn booking primitive.
@@ -133,6 +187,9 @@ function validBrief() {
       contracts: { present: false, trigger: false, pass: true },
       composition: { mode: 'frameless-editorial', pass: true },
       colour_choice: { mode: 'roll', recorded: true },
+      palette_decision: { present: true, pass: true },
+      theme_toggle: { present: true, mode: 'toggle', pass: true },
+      responsive: { present: true, pass: true },
       verdict: 'pass',
       fallback_reason: null,
     },
@@ -340,12 +397,31 @@ test('dashboard brief passes strict with measured palette_character audit', () =
   brief.request.surface = 'dashboard';
   brief.business_theme = 'devtools-saas';
   brief.character = { class: 'calm-professional', source: 'inferred' };
-  brief.palette_family = 'orange';
-  brief.palette = 'midnight-copper';
-  brief.polarity = 'dark';
   brief.composition = { mode: 'workspace-panel', section_map: brief.section_order.map((section) => ({ section, family: 'panel', framing: 'boxed' })) };
-  brief.palette_rationale = 'Deep ink neutrals with a muted copper primary and quiet counter-accent.';
-  brief.typography_rationale = 'Archivo display with Inter body; headings wrap long product names at 390px without clipping.';
+  const dash = rolledDecision(
+    ['--surface', 'dashboard', '--seed', '1',
+     '--audience', 'ops engineers watching pipelines',
+     '--mood', 'calm serious', '--content', 'ci dashboard'],
+    'placeholder', 'placeholder');
+  const dashChosen = dash.decision.candidates.find((c) => c.id === dash.decision.chosen);
+  dash.decision.rationale =
+    `${dashChosen.id} ${dash.roll.hueFamily} system on deep ink neutrals fits calm-professional character for ops engineers watching pipelines: the primary marks the one failing stage without magenta alarm colour, and it beat ${dash.decision.runner_ups[0]} because that accent competed with info status. ${dashChosen.typography.display} display with ${dashChosen.typography.body} body keeps dense tables tabular.`;
+  dash.decision.typography.rationale =
+    `${dashChosen.typography.display} display with ${dashChosen.typography.body} body (${dashChosen.typography.pairing_id}) gives instrument-panel headings and tabular figures; long pipeline names wrap at 390px without clipping.`;
+  brief.palette = dash.roll.palette;
+  brief.palette_family = dash.roll.hueFamily;
+  brief.polarity = dash.roll.polarity;
+  brief.palette_resolved = dash.roll.palette_resolved;
+  if (dash.roll.bespoke) {
+    brief.bespoke = true; brief.seedHue = dash.roll.seedHue;
+    brief.bespoke_params = dash.roll.bespoke_params;
+    brief.primary = dash.roll.primary; brief.accent = dash.roll.accent;
+    brief.background = dash.roll.background;
+  }
+  brief.palette_decision = dash.decision;
+  brief.typography_pairing = dash.roll.fontPairing.id;
+  brief.palette_rationale = dash.decision.rationale;
+  brief.typography_rationale = dash.decision.typography.rationale;
   brief.diversity_baton.previous.palette_family = 'azure';
   const { status, report } = run(brief, ['--strict']);
   assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
@@ -361,6 +437,129 @@ test('brief without character fails strict (character must be classified)', () =
   const { status, report } = run(brief, ['--strict']);
   assert.equal(status, 1);
   assert.ok(codes(report.warnings).includes('palette-character-missing'));
+});
+
+// --- v20.6.1 palette decision: scored candidates + authored rationale ---
+test('missing palette_decision fails strict (v20.6.1)', () => {
+  const brief = validBrief();
+  delete brief.palette_decision;
+  const { status, report } = run(brief, ['--strict']);
+  assert.equal(status, 1);
+  assert.ok(codes(report.warnings).includes('palette-decision-missing'));
+});
+
+test('generic palette rationale FAILS strict (v20.6.1)', () => {
+  const brief = validBrief();
+  brief.palette_decision.rationale =
+    'Modern and clean colours that look great and are vibrant and engaging for everyone who visits this beautiful website today and tomorrow.';
+  brief.palette_rationale = brief.palette_decision.rationale;
+  const { status, report } = run(brief, ['--strict']);
+  assert.equal(status, 1);
+  assert.ok(codes(report.errors).includes('palette-decision-rationale'),
+    JSON.stringify(report.errors));
+});
+
+test('tampered candidate score FAILS (scores recompute, v20.6.1)', () => {
+  const brief = validBrief();
+  const chosen = brief.palette_decision.candidates
+    .find((c) => c.id === brief.palette_decision.chosen);
+  chosen.score += 5;
+  const { status, report } = run(brief, ['--strict']);
+  assert.equal(status, 1);
+  assert.ok(codes(report.errors).includes('palette-decision-score'));
+});
+
+test('low-score chosen palette FAILS strict (v20.6.1)', async () => {
+  const { scoreCandidate } = await import('./lib/palette-scoring.mjs');
+  const brief = validBrief();
+  const d = brief.palette_decision;
+  const chosen = d.candidates.find((c) => c.id === d.chosen);
+  // Dull the chosen system honestly: recompute its recorded score so the
+  // only failure is the floor, not tampering.
+  for (const pol of ['light', 'dark']) {
+    chosen.roles[pol].primary = 'oklch(0.55 0.04 38)';
+    chosen.roles[pol].accent = 'oklch(0.5 0.03 55)';
+  }
+  const rescored = scoreCandidate(chosen, d.context);
+  chosen.score = rescored.score;
+  chosen.subscores = rescored.subscores;
+  assert.ok(chosen.score < 68, `dulled chosen scores ${chosen.score}`);
+  const { status, report } = run(brief, ['--strict']);
+  assert.equal(status, 1);
+  assert.ok(codes(report.errors).includes('palette-decision-low-score'),
+    JSON.stringify(report.errors));
+});
+
+test('non-top choice without justification FAILS; justified override passes (v20.6.1)', () => {
+  const brief = validBrief();
+  const d = brief.palette_decision;
+  const ranked = [...d.candidates].sort((a, b) => b.score - a.score);
+  const worst = ranked[ranked.length - 1];
+  assert.ok(ranked[0].score - worst.score > 1.5, 'fixture needs a clear non-top candidate');
+  const applyChoice = (b) => {
+    b.palette_decision.chosen = worst.id;
+    b.palette_decision.runner_ups = ranked.filter((c) => c.id !== worst.id)
+      .slice(0, 2).map((c) => c.id);
+    delete b.palette_decision.tie_break;
+    b.palette = worst.palette;
+    b.palette_family = worst.hue === null ? 'neutral'
+      : ['red','orange','amber','chartreuse','green','emerald','cyan','azure','blue','violet','magenta','rose'][Math.floor(((worst.hue % 360) + 360) % 360 / 30)];
+    b.typography_pairing = worst.typography.pairing_id;
+    const rationale = `${worst.id} ${b.palette_family} system fits warm-local character for Indiranagar salon clients booking haircuts, and it was picked over ${ranked[0].id} for the chair-side price board. ${worst.typography.display} display with ${worst.typography.body} body keeps prices direct at large sizes.`;
+    b.palette_decision.rationale = rationale;
+    b.palette_rationale = rationale;
+    const typeRationale = `${worst.typography.display} display with ${worst.typography.body} body (${worst.typography.pairing_id}) was chosen with this palette for the salon price board and booking form.`;
+    b.palette_decision.typography = { pairing_id: worst.typography.pairing_id,
+      voice: worst.typography.voice, rationale: typeRationale, rationale_status: 'authored' };
+    b.typography_rationale = typeRationale;
+    b.diversity_baton.previous.palette_family = 'azure';
+    b.diversity_baton.previous.font_pairing = 'space-grotesk-inter';
+    if (b.palette_family === 'azure') b.diversity_baton.previous.palette_family = 'rose';
+    if (b.typography_pairing === 'space-grotesk-inter') b.diversity_baton.previous.font_pairing = 'archivo-inter';
+    return b;
+  };
+  const unjustified = run(applyChoice(validBrief()), ['--strict']);
+  assert.equal(unjustified.status, 1);
+  assert.ok(codes(unjustified.report.errors).includes('palette-decision-not-top'),
+    JSON.stringify(unjustified.report.errors));
+
+  const justifiedBrief = applyChoice(validBrief());
+  justifiedBrief.palette_decision.override = { kind: 'ai-justified',
+    reason: 'Owner supplied chair upholstery swatches matching this system; recorded at the salon visit.' };
+  const justified = run(justifiedBrief, ['--strict']);
+  assert.ok(!codes(justified.report.errors).some((c) => c.startsWith('palette-decision')),
+    JSON.stringify(justified.report.errors));
+});
+
+test('user roll-3 pick of a runner-up is a justified choice (v20.6.1)', () => {
+  const brief = validBrief();
+  const d = brief.palette_decision;
+  const ranked = [...d.candidates].sort((a, b) => b.score - a.score);
+  const pick = ranked[2];
+  brief.colour_choice = {
+    mode: 'roll-3-options',
+    options: ranked.slice(0, 3).map((c) => ({ candidate_id: c.id, palette: c.palette, score: c.score })),
+    chosen: pick.id, chosen_by: 'user',
+  };
+  d.chosen = pick.id;
+  d.runner_ups = ranked.filter((c) => c.id !== pick.id).slice(0, 2).map((c) => c.id);
+  delete d.tie_break;
+  brief.palette = pick.palette;
+  brief.palette_family = pick.hue === null ? 'neutral'
+    : ['red','orange','amber','chartreuse','green','emerald','cyan','azure','blue','violet','magenta','rose'][Math.floor(((pick.hue % 360) + 360) % 360 / 30)];
+  brief.typography_pairing = pick.typography.pairing_id;
+  const rationale = `${pick.id} ${brief.palette_family} system fits warm-local character for Indiranagar salon clients booking haircuts; the owner picked it over ${ranked[0].id} from the three options shown. ${pick.typography.display} display with ${pick.typography.body} body keeps prices direct.`;
+  d.rationale = rationale;
+  brief.palette_rationale = rationale;
+  const typeRationale = `${pick.typography.display} display with ${pick.typography.body} body (${pick.typography.pairing_id}) travels with the owner-picked palette for the price board.`;
+  d.typography = { pairing_id: pick.typography.pairing_id, voice: pick.typography.voice,
+    rationale: typeRationale, rationale_status: 'authored' };
+  brief.typography_rationale = typeRationale;
+  if (brief.palette_family === 'azure') brief.diversity_baton.previous.palette_family = 'rose';
+  if (brief.typography_pairing === 'space-grotesk-inter') brief.diversity_baton.previous.font_pairing = 'archivo-inter';
+  const { report } = run(brief, ['--strict']);
+  assert.ok(!codes(report.errors).some((c) => c.startsWith('palette-decision') || c.startsWith('colour-choice')),
+    JSON.stringify(report.errors));
 });
 
 test('theme-null with character classified passes strict (v20.6)', () => {
@@ -730,4 +929,40 @@ test('v20.5 contracts: 33/36 intent missing warns/strict-fails; editor_hygiene t
   bad.contracts = { editor_hygiene: false, ai_rules_digest: 'later' };
   const bc = codes(runWithHistory(bad, []).report.errors);
   assert.ok(bc.includes('contracts-editor-hygiene') && bc.includes('contracts-ai-rules-digest'));
+});
+
+test('v20.6.1 theme: absent warns/strict-fails; single-explicit needs concrete rationale', () => {
+  const absent = validBrief(); delete absent.theme;
+  const r1 = run(absent); assert.equal(r1.status, 0);
+  assert.ok(codes(r1.report.warnings).includes('theme-missing'));
+  assert.equal(r1.report.brief_audit.theme_toggle.mode, 'toggle');
+  assert.equal(run(absent, ['--strict']).status, 1);
+  const silent = validBrief(); silent.theme = { mode: 'single-explicit' };
+  assert.ok(codes(run(silent).report.errors).includes('theme-rationale'));
+  const generic = validBrief();
+  generic.theme = { mode: 'single-explicit', rationale: 'modern and clean polished digital experience for everyone' };
+  assert.ok(codes(run(generic).report.errors).includes('theme-rationale-generic'));
+  const ok = validBrief();
+  ok.theme = { mode: 'single-explicit', default_theme: 'dark',
+    rationale: 'User explicitly instructed a single dark art piece for the salon launch poster page.' };
+  assert.equal(run(ok).status, 0, JSON.stringify(run(ok).report.errors));
+  const bad = validBrief(); bad.theme = { mode: 'auto', default_theme: 'sepia' };
+  const codesBad = codes(run(bad).report.errors);
+  assert.ok(codesBad.includes('theme-mode') && codesBad.includes('theme-default'));
+});
+
+test('v20.6.1 responsive: absent strict-fails; malformed block errors with named fields', () => {
+  const absent = validBrief(); delete absent.responsive;
+  assert.ok(codes(run(absent).report.warnings).includes('responsive-missing'));
+  assert.equal(run(absent, ['--strict']).status, 1);
+  const bad = validBrief();
+  bad.responsive = { breakpoints_checked: [390, 1440], nav_pattern: 'magic',
+    touch_targets: 32, motion_small_screen: 'full', data_rule: 'shrink', rationale: 'ok' };
+  const c = codes(run(bad).report.errors);
+  for (const code of ['responsive-breakpoints', 'responsive-nav-pattern',
+    'responsive-touch-targets', 'responsive-motion', 'responsive-data-rule',
+    'responsive-rationale']) assert.ok(c.includes(code), code);
+  const px = validBrief();
+  px.responsive.breakpoints_checked = ['320px', '390px', '768px', '1024px', '1440px', '2560px'];
+  assert.equal(run(px).status, 0);
 });

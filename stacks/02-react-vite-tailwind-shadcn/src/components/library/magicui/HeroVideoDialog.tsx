@@ -16,7 +16,7 @@ export function HeroVideoDialog({ children, thumbnail, src, title = "Watch the v
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
           <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="absolute inset-0 bg-foreground/40 backdrop-blur-[var(--surface-blur)]" />
           <div className="relative w-full max-w-3xl overflow-hidden rounded-[var(--radius-card)] bg-card shadow-lg" style={{ animation: "video-in 260ms var(--ease-out) both" }}>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close dialog" className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-card text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X size={16} aria-hidden="true" /></button>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close dialog" className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X size={16} aria-hidden="true" /></button>
             <div className="aspect-video w-full">{src ? <iframe src={src} title={title} className="h-full w-full" allow="autoplay; fullscreen" allowFullScreen /> : children}</div>
           </div>
         </div>

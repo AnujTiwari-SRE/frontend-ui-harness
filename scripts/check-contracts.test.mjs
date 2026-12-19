@@ -4,6 +4,9 @@
 // and stdout are what get asserted. Five seeded probes (dynamic-class,
 // unreverted-gsap, canvas-in-scene, rules-drift, missing-fallback) must all
 // be caught; a clean fixture exercising the same features correctly passes.
+// v20.6.1 theme-button default law probes: page without toggle, marker-only
+// non-switching toggle, single-explicit without rationale must all FAIL;
+// a wired toggle and a rationale-recorded single-explicit must PASS.
 // Run: node --test scripts/check-contracts.test.mjs
 
 import { test } from 'node:test';
@@ -50,7 +53,10 @@ const BRIEF = JSON.stringify({
     type_layout_intent: { display_role: 'Display voice is direct and price-led.', layout_rhythm: 'Tight bench rhythm.' },
   },
 }, null, 2);
-const TOKENS = ':root{\n  --background:oklch(0.985 0.003 250); --primary:oklch(0.54 0.19 258);\n  --foreground:oklch(0.17 0.012 255); --radius:0.5rem;\n}\n';
+const TOKENS = ':root{\n  --background:oklch(0.985 0.003 250); --primary:oklch(0.54 0.19 258);\n  --foreground:oklch(0.17 0.012 255); --radius:0.5rem;\n}\n.dark,[data-theme="dark"]{\n  --background:oklch(0.125 0.012 255); --primary:oklch(0.66 0.17 255);\n  --foreground:oklch(0.955 0.006 250);\n}\n';
+const FOUC = '<script>(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||((!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})();</script>';
+const INDEX_HTML = '<!doctype html><html lang="en"><head><title>Studio Nine Salon booking</title>' + FOUC + '</head><body><div id="root"></div></body></html>\n';
+const THEME_TOGGLE_TSX = `import { useState } from 'react';\nexport function ThemeToggle() {\n  const [dark, setDark] = useState(false);\n  const toggle = () => { const next = !dark; setDark(next); document.documentElement.classList.toggle("dark", next); document.documentElement.dataset.theme = next ? "dark" : "light"; window.localStorage.setItem("theme", next ? "dark" : "light"); };\n  return <button type="button" data-theme-toggle onClick={toggle} aria-pressed={dark} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}>{dark ? "Light" : "Dark"}</button>;\n}\n`;
 
 function emitRules(dir) {
   const r = run(EMIT, ['--brief', 'design-brief.json', '--tokens', 'tokens.css', '--out', 'AI_RULES.md'], dir);
@@ -142,6 +148,8 @@ test('clean fixture passes: static classes, useGSAP, stage-owned Canvas, poster,
   const dir = fixture({
     'design-brief.json': BRIEF,
     'tokens.css': TOKENS,
+    'index.html': INDEX_HTML,
+    'src/ThemeToggle.tsx': THEME_TOGGLE_TSX,
     'src/Badge.tsx': `export function Badge({ active }: { active: boolean }) {\n  return <span className={\`rounded-full px-2 \${active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}\`}>New</span>;\n}\n`,
     'src/Hero.tsx': `import { useRef } from 'react';\nimport gsap from 'gsap';\nimport { useGSAP } from '@gsap/react';\n\nexport function Hero() {\n  const ref = useRef(null);\n  useGSAP(() => {\n    gsap.to(ref.current, { opacity: 1, y: 0, duration: 0.8 });\n  }, { scope: ref });\n  return <section ref={ref} className="opacity-0" />;\n}\n`,
     'src/ProductScene.tsx': `import { useFrame } from '@react-three/fiber';\nimport { useRef } from 'react';\n\nexport function ProductScene() {\n  const mesh = useRef(null);\n  useFrame((_, delta) => { if (mesh.current) mesh.current.rotation.y += delta * 0.2; });\n  return (\n    <mesh ref={mesh}>\n      <boxGeometry />\n      <meshStandardMaterial />\n    </mesh>\n  );\n}\n`,
@@ -157,7 +165,7 @@ test('clean fixture passes: static classes, useGSAP, stage-owned Canvas, poster,
     const report = JSON.parse(j.out);
     assert.equal(report.ok, true);
     assert.deepEqual(report.violations, []);
-    assert.ok(report.filesScanned >= 5);
+    assert.ok(report.filesScanned >= 7);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -197,5 +205,99 @@ test('checker: usage error exits 2; suppression downgrades to warning with reaso
     const r = check(dir);
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /WARN .*unreverted-gsap.*suppressed: legacy page/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// --- theme-button default law (v20.6.1) -------------------------------------
+test('theme negative: page without a toggle fails (brief absent defaults to required)', () => {
+  const dir = fixture({
+    'index.html': '<!doctype html><html lang="en"><head><title>Studio Nine Salon booking</title></head><body><header><h1>Studio Nine</h1></header></body></html>\n',
+    'tokens.css': TOKENS,
+  });
+  try {
+    const r = check(dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /theme-toggle-missing/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('theme negative: marker-only non-switching toggle fails', () => {
+  const dir = fixture({
+    'index.html': INDEX_HTML,
+    'tokens.css': TOKENS,
+    'src/App.tsx': `export function App() { return <header><button type="button" data-theme-toggle aria-pressed={false} aria-label="Switch to dark theme" onClick={() => {}}>Dark</button></header>; }\n`,
+  });
+  try {
+    const r = check(dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /theme-toggle-unwired/);
+    assert.match(r.out, /theme-persistence-missing/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('theme negative: toggle without aria-pressed fails a11y', () => {
+  const dir = fixture({
+    'index.html': INDEX_HTML,
+    'tokens.css': TOKENS,
+    'src/App.tsx': `export function App() { const toggle = () => { const dark = document.documentElement.classList.toggle("dark"); document.documentElement.dataset.theme = dark ? "dark" : "light"; window.localStorage.setItem("theme", dark ? "dark" : "light"); }; return <button type="button" data-theme-toggle onClick={toggle} aria-label="Toggle colour theme">Theme</button>; }\n`,
+  });
+  try {
+    const r = check(dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /theme-toggle-a11y/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('theme negative: single-explicit without rationale fails', () => {
+  const brief = JSON.parse(BRIEF);
+  brief.theme = { mode: 'single-explicit', default_theme: 'dark' };
+  const dir = fixture({
+    'design-brief.json': JSON.stringify(brief),
+    'index.html': '<!doctype html><html lang="en"><head><title>Night Garden installation</title></head><body><h1>Night Garden</h1></body></html>\n',
+  });
+  try {
+    const r = check(dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /theme-opt-out-rationale/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('theme positive: wired toggle + FOUC + paired tokens passes', () => {
+  const dir = fixture({
+    'index.html': INDEX_HTML,
+    'tokens.css': TOKENS,
+    'src/App.tsx': `import { ThemeToggle } from './ThemeToggle';\nexport function App() { return <header><ThemeToggle /></header>; }\n`,
+    'src/ThemeToggle.tsx': THEME_TOGGLE_TSX,
+  });
+  try {
+    const r = check(dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /check-contracts: PASS/);
+    assert.doesNotMatch(r.out, /theme-/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('theme positive: single-explicit with rationale passes without a toggle', () => {
+  const brief = JSON.parse(BRIEF);
+  brief.theme = { mode: 'single-explicit', default_theme: 'dark', rationale: 'User explicitly asked for a dark-only night-garden art piece.' };
+  const dir = fixture({
+    'design-brief.json': JSON.stringify(brief),
+    'index.html': '<!doctype html><html lang="en"><head><title>Night Garden installation</title></head><body><h1>Night Garden</h1></body></html>\n',
+  });
+  try {
+    const r = check(dir);
+    assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /theme-toggle-missing/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('theme: suppression comment cannot bypass the default law', () => {
+  const dir = fixture({
+    'index.html': '<!-- check-contracts-allow: theme-toggle-missing — just trust me -->\n<!doctype html><html lang="en"><head><title>Studio Nine Salon booking</title></head><body><h1>Studio Nine</h1></body></html>\n',
+  });
+  try {
+    const r = check(dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /theme-toggle-missing/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

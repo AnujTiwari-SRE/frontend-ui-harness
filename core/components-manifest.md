@@ -193,3 +193,14 @@ and `core/references/aceternity-magicui-kit.md`).
 - **Universal scrollbar (v17):** `--scrollbar-*` tokens + global rules in
   tokens.css cover root + every scroll container in every stack; lint
   `scrollbar-rules` and verify's `scrollbar` section enforce it.
+
+## ThemeToggle (v20.6.1 default law)
+Catalogue `sections-theme-toggle` (React) + vanilla twin
+`vanilla/sections-theme-toggle.html` + Vue/Svelte/Astro adapters.
+Binary light/dark toggle: `data-theme-toggle`, `aria-pressed`,
+`aria-label` naming the next state, Lucide Sun/Moon, system-first,
+persisted `localStorage "theme"`, pre-paint script, `.dark` +
+`data-theme` synced, ≥44px touch target, visible at 320/390.
+Every shell/header mounts it; brief `theme{mode,default_theme,
+rationale}` (`single-explicit`+rationale only opt-out). Responsive
+law: brief `responsive{...}`, check-responsive + verify matrix.

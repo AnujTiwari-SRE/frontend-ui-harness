@@ -100,7 +100,21 @@ const goodBrief = async () => {
     business_type: 'salon', business_name: 'Glow Studio', surface: 'local-business',
     headline: 'Haircuts and colour in Indiranagar, booked in two taps',
     copy: 'Twelve chairs, walk-ins welcome. Stylists with 12 years behind the chair.',
-    theme: 'salon', font_pairing: 'fraunces-jakarta',
+    business_theme: 'salon', font_pairing: 'fraunces-jakarta',
+    theme: { mode: 'toggle', default_theme: 'system',
+      rationale: 'Salon clients book from phones in daylight and at night; system-first with a visible header toggle.' },
+    responsive: { breakpoints_checked: [320, 390, 768, 1024, 1440, 2560],
+      nav_pattern: 'hamburger-sheet', touch_targets: 44,
+      motion_small_screen: 'reduced', data_rule: 'scroll-or-stack',
+      rationale: 'Single-column stack under 768, sheet nav, price table scrolls in its wrapper, hero motion reduced on touch.' },
+    palette_decision: { version: 1, mode: 'scored-candidates', chosen: 'terracotta-linen',
+      runner_ups: ['ivory-brass', 'bespoke-55'], margin: 1.2,
+      candidates: [
+        { id: 'terracotta-linen', score: 88.4 }, { id: 'ivory-brass', score: 87.2 },
+        { id: 'bespoke-55', score: 86.9 }, { id: 'sand-clay', score: 85.1 },
+        { id: 'warm-stone', score: 84.0 }, { id: 'amber-cream', score: 83.3 },
+        { id: 'clay-rose', score: 82.0 }, { id: 'oat-copper', score: 81.4 }],
+      rationale: 'terracotta-linen warm system fits the warm-local character for Indiranagar salon clients booking haircuts: warm neutrals carry the price board without shouting, and it beat ivory-brass because that accent read jewellery-counter rather than chair-side. Fraunces display with Jakarta body keeps prices direct at large sizes.' },
     catalogue_ids: [list.json.components[0].id],
     facts_ledger: [{ fact: 'Lead stylist has 12 years of experience', source: 'owner', status: 'user-provided' }],
     diversity_baton: { previous: { layout_archetype: 'L3', hue_family: 'rose', typography_voice: 'Warm Craft Serif' } },
@@ -264,4 +278,32 @@ test('brief validate v20.5 fields mirror CLI: trigger-missing strict-fails, vali
   const c3 = new Set(r3.json.errors.map(e => e.code));
   for (const c of ['scene-3d-route', 'contracts-editor-hygiene', 'contracts-ai-rules-digest'])
     assert.ok(c3.has(c), c);
+});
+
+test('v20.6.1 brief mirror: palette_decision/theme/responsive negatives fail with CLI codes', async () => {
+  const low = await goodBrief();
+  low.palette_decision.candidates[0].score = 61;
+  low.palette_decision.candidates = low.palette_decision.candidates.map((c, i) => i ? { ...c, score: 60 - i } : c);
+  let r = await call('/v1/brief/validate', { method: 'POST', body: { brief: low, strict: true } });
+  assert.ok(r.json.errors.some((e) => e.code === 'palette-decision-low-score'), JSON.stringify(r.json.errors));
+  const generic = await goodBrief();
+  generic.palette_decision.rationale = 'modern and clean polished digital experience '.repeat(5);
+  r = await call('/v1/brief/validate', { method: 'POST', body: { brief: generic, strict: true } });
+  assert.ok(r.json.errors.some((e) => e.code === 'palette-decision-rationale'));
+  const silent = await goodBrief(); silent.theme = { mode: 'single-explicit' };
+  r = await call('/v1/brief/validate', { method: 'POST', body: { brief: silent, strict: true } });
+  assert.ok(r.json.errors.some((e) => e.code === 'theme-rationale'));
+  const absent = await goodBrief(); delete absent.responsive; delete absent.theme;
+  r = await call('/v1/brief/validate', { method: 'POST', body: { brief: absent, strict: true } });
+  assert.ok(r.json.errors.some((e) => e.code === 'responsive-missing'));
+  assert.ok(r.json.errors.some((e) => e.code === 'theme-missing'));
+  const badResp = await goodBrief(); badResp.responsive.touch_targets = 32;
+  badResp.responsive.breakpoints_checked = [390];
+  r = await call('/v1/brief/validate', { method: 'POST', body: { brief: badResp, strict: true } });
+  assert.ok(r.json.errors.some((e) => e.code === 'responsive-touch-targets'));
+  assert.ok(r.json.errors.some((e) => e.code === 'responsive-breakpoints'));
+  const ok = await call('/v1/brief/validate', { method: 'POST', body: { brief: await goodBrief(), strict: true } });
+  assert.equal(ok.json.brief_audit.palette_decision.pass, true);
+  assert.equal(ok.json.brief_audit.theme_toggle.mode, 'toggle');
+  assert.equal(ok.json.brief_audit.responsive.pass, true);
 });

@@ -76,6 +76,38 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
+## v20.6.1 — AI palette scoring, theme button default, responsiveness default
+
+- **AI palette choice, scored:** the roll generates 8 palette+typography
+  candidates inside the v20.6 character constraint and scores every one
+  (character fit, audience/mood, content/locality, brand, harmony,
+  contrast AA, accent discipline, anti-repetition, light/dark pair
+  quality, typography fit). Top score wins (seeded tie-break within
+  2.0); `palette_decision` records candidates, scores, runner-ups and
+  the AI rationale. The validator recomputes scores — tampered scores,
+  low-score choices (<68) and generic rationale fail. 432-roll
+  before/after: mean chosen score 86.66 → 88.65, below-80 choices
+  20 → 0, character fit 100%, unique palettes 70 → 160
+  (docs/palette-scoring.md).
+- **Theme button by default:** every build ships a visible light/dark
+  toggle in the shell/header — system preference first load, explicit
+  choice persisted, pre-paint script (no flash), accessible
+  (aria-pressed, keyboard, Lucide Sun/Moon), AA tokens both themes.
+  Brief `theme{mode,default_theme,rationale}`; the only opt-out is
+  recorded `single-explicit` with rationale. Catalogue
+  `sections-theme-toggle` + vanilla twin + Vue/Svelte/Astro adapters;
+  all starters wired; check-contracts + lint + verify probe enforce
+  (missing/dead toggle fails).
+- **Responsiveness by default:** reflow matrix 320/390/768/1024/1440 +
+  2560 wide geometry, zero horizontal overflow, fluid clamp
+  type/spacing, mobile nav pattern, touch targets ≥44px, no
+  hover-only content, parallax reduced/off on small/touch +
+  reduced-motion, tables scroll-or-stack, toggle reachable on mobile.
+  Brief `responsive{...}` (absent fails --strict);
+  `scripts/check-responsive.mjs` (17 rules, wired into lint) +
+  verify `report.responsive` matrix enforce (docs/RESPONSIVE-LAW.md).
+- Catalogue: **1,314 components / 26 families** (stamp 20.6.1).
+
 ## v20.6 — design + colour fix (character constraint, composition axis)
 Palette character (11 classes incl. luxury/kids-education/finance-trust) constrains the v18 roll: uniform inside eligible, ~50/50 preset/bespoke, loudness diagnostic only, measured validator fit (400-roll fit 400/400, was 201/400; magenta/rose serious 0; kids dark 6/50). Briefs commit composition{mode,product_object,section_map}: marketing ≥50% frameless/hairline, boxed ≤1/3, card-grid+bento ≤1, hero ≥56px@1440, H2 ≥32px. Catalogue carries box_load/framing; verify measures rendered box budget. Component-less frameless sections lawful; content packs are menus.
 
@@ -98,13 +130,13 @@ errors, in both the CLI validator and the API mirror. API routing adds
 contracts in a separate `contracts` field. Static gate:
 `scripts/check-contracts.mjs` (+ PowerShell wrappers), wired into
 installers, scaffolder copy lists and CI. Catalogue unchanged:
-**1,309 components / 26 families** (version stamp only). GSAP/Spline
+**1,314 components / 26 families** (version stamp only). GSAP/Spline
 runtimes are proprietary and never vendored — npm/hosted dependencies
 only (see THIRD-PARTY-NOTICES.md).
 
 ## v20.4 — everything licence-clean, ThreeUI refined
 
-Catalogue: **1,309 components / 26 families**. Full snapshot-dated
+Catalogue: **1,314 components / 26 families**. Full snapshot-dated
 (2026-12-15) Watermelon + SmoothUI inventories taken everything
 licence-clean: Watermelon 849 inventoried (173 built incl. v20.3 five,
 553 variant-of, 123 duplicate-of, 0 omitted — docs/WATERMELON-CHECKLIST.md),
@@ -172,6 +204,7 @@ threeui/smoothui + >=1 shadcn primitive). Validate --strict before building.
 Build with real catalogue imports + data-component markers, tokens only.
 Run lint, check-component-plan and verify; no skipped gates.
 Report components_used grouped by source with gate results.
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch targets >=44px, mobile nav pattern (brief responsive{...}). Palette from scored candidates: palette_decision with candidate scores, runner-ups and subject-bound rationale.
 ```
 
 ### Dashboard / workspace
@@ -184,6 +217,7 @@ families. Validate --strict. Real imports only, markers on planned roots,
 five states (default/hover-focus/loading/empty/error), tabular numbers.
 Gates: lint + check-component-plan + verify, none skipped.
 Report components_used grouped by source.
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch targets >=44px, mobile nav pattern (brief responsive{...}). Palette from scored candidates: palette_decision with candidate scores, runner-ups and subject-bound rationale.
 ```
 
 ### Local-business site
@@ -195,6 +229,7 @@ Facts ledger: only facts I gave are real; everything else assumed + badged data-
 component_plan under the source-mix quota (vanilla twins with lineage for HTML).
 Validate enhance-brief --strict, build, run lint + check-component-plan + verify.
 Report components_used grouped by source and every assumption.
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch targets >=44px, mobile nav pattern (brief responsive{...}). Palette from scored candidates: palette_decision with candidate scores, runner-ups and subject-bound rationale.
 ```
 
 ### Redesign / make again (fresh concept)
@@ -206,6 +241,7 @@ art_direction must name the previous default cluster avoided this time.
 enhance-brief --strict before building; real imports/twins, markers, source-mix quota.
 Gates: lint + check-component-plan + verify. Report components_used by source
 and what changed vs the previous build.
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch targets >=44px, mobile nav pattern (brief responsive{...}). Palette from scored candidates: palette_decision with candidate scores, runner-ups and subject-bound rationale.
 ```
 
 ### Plain HTML
@@ -216,6 +252,7 @@ component_plan under the source-mix quota, art_direction committed,
 enhance-brief validated --strict. Tokens only, 390px safe, reduced-motion safe.
 Twin files included in the output, markers present.
 Gates: lint + check-component-plan. Report components_used grouped by source.
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch targets >=44px, mobile nav pattern (brief responsive{...}). Palette from scored candidates: palette_decision with candidate scores, runner-ups and subject-bound rationale.
 ```
 
 ### React (component-rich)
@@ -227,6 +264,7 @@ plan exact catalogue ids under the source-mix quota (>=40% new-library sources
 Real imports (marker-only fails), data-component markers, tokens only.
 Build must pass tsc + vite. Gates: lint + check-component-plan + verify.
 Report components_used grouped by source.
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch targets >=44px, mobile nav pattern (brief responsive{...}). Palette from scored candidates: palette_decision with candidate scores, runner-ups and subject-bound rationale.
 ```
 
 ### Premium / animation-heavy
@@ -238,6 +276,7 @@ transform/opacity only, DPR/particle caps on canvas, pause offscreen,
 reduced-motion settled states everywhere. Fresh concept, source-mix quota component plan,
 enhance-brief --strict. Gates: lint + check-component-plan + verify, none skipped.
 Report components_used grouped by source and the performance budget kept.
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch targets >=44px, mobile nav pattern (brief responsive{...}). Palette from scored candidates: palette_decision with candidate scores, runner-ups and subject-bound rationale.
 ```
 
 ### Bad / vague prompt repair
@@ -250,6 +289,7 @@ Then enhance-brief (Stack: pick upfront, fresh concept, art_direction,
 source-mix quota component plan), validate --strict, build with real imports/twins.
 Gates: lint + check-component-plan + verify. Report components_used
 grouped by source and every assumption you made.
+Theme toggle by default: visible light/dark button, system-first, persisted (brief theme{mode:toggle,default_theme:system}). Responsive by default: matrix 320/390/768/1024/1440/2560, zero overflow, touch targets >=44px, mobile nav pattern (brief responsive{...}). Palette from scored candidates: palette_decision with candidate scores, runner-ups and subject-bound rationale.
 ```
 
 

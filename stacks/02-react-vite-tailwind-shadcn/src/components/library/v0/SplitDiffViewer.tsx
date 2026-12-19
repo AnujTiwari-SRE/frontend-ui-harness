@@ -101,7 +101,7 @@ export function SplitDiffViewer({
         </div>
       </div>
 
-      <div className="overflow-auto">
+      <div className="overflow-x-auto" data-table-scroll>
         {mode === "split" ? (
           <table className="w-full border-collapse font-mono text-[13px] leading-6">
             <tbody>

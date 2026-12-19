@@ -38,8 +38,8 @@ export function ProgressCarousel({ slides, intervalMs = 4500, className }: Progr
           {slides.map((s, i) => (
             <button key={s.title} type="button" role="tab" aria-selected={i === index} aria-label={`Slide ${i + 1}: ${s.title}`}
               onClick={() => setState([i, i > index ? 1 : -1])}
-              className="h-4 flex-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-muted">
+              className="flex min-h-11 flex-1 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span aria-hidden className="block h-1 w-full overflow-hidden rounded-full bg-muted">
                 {i === index && !reduce && !paused
                   ? <motion.span key={`bar-${index}`} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: intervalMs / 1000, ease: "linear" }} className="block h-full origin-left bg-primary" />
                   : <span className={cn("block h-full", i <= index ? "bg-primary" : "bg-transparent")} />}

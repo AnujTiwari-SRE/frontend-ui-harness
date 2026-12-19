@@ -69,3 +69,26 @@ The blueprint above is emitted as a **DesignBrief** committing to five decoupled
 ## v9 Lovable + v0 combined system (DESIGN.md: v0 Precision & Anti-Slop Rules)
 - Two design languages, one token system: Lovable patterns (theme presets from `core/themes/` — vercel-mono, linear-indigo, geist-void, geist-porcelain (v14); SiteHeader/SiteFooter, ProseLayout, HoldingState, FileDropzone, HeroIllustration) for public/product surfaces, v0 patterns (BentoGrid with interactive previews, CommandPalette, ResponsiveDialog, FilterBar, CopyButton, CodePreviewCard, PromptComposer) for workspace density and marketing proof. Pick per surface; never mix palettes — presets swap tokens, not components.
 - Blueprint must name: the ⌘K trigger location, which overlays are ResponsiveDialog, the bento proof for marketing sections, and the anti-slop copy check (domain names/metrics only — no Doe/Acme/Lorem, no purple-cyan gradients).
+
+## v20.6.1 laws — palette decision, theme button, responsiveness
+- **Palette:** never hand-pick. Roll generates 8 scored candidates inside
+  the character constraint; brief commits `palette_decision{candidates,
+  scores, chosen, runner_ups, rationale}` (subject-bound rationale,
+  trade-off vs a runner-up, typography covered). Validator recomputes
+  scores; floor 68; generic rationale fails (docs/palette-scoring.md).
+- **Theme button DEFAULT:** visible light/dark toggle in shell/header on
+  every build, system-first, persisted (`localStorage "theme"`),
+  pre-paint script, `.dark`+`data-theme` synced, aria-pressed +
+  aria-label naming next state, keyboard-native, AA both themes.
+  Brief `theme{mode:"toggle",default_theme:"system",rationale}`; only
+  opt-out is `single-explicit` with recorded rationale. Missing/dead
+  toggle = bug (check-contracts theme-*, lint, verify probe).
+- **Responsiveness DEFAULT:** matrix 320/390/768/1024/1440/2560, zero
+  horizontal overflow, fluid clamp type/spacing, mobile nav pattern,
+  touch ≥44px, no hover-only content, parallax/pinning reduced-or-off
+  on small/touch + reduced-motion, fluid media + aspect-ratio, tables
+  scroll-or-stack, toggle reachable at 320/390. Brief
+  `responsive{breakpoints_checked,nav_pattern,touch_targets>=44,
+  motion_small_screen,data_rule,rationale}` — absent fails --strict.
+  Gates: `node scripts/check-responsive.mjs <dir>` (lint delegates) +
+  verify `report.responsive` matrix (docs/RESPONSIVE-LAW.md).
