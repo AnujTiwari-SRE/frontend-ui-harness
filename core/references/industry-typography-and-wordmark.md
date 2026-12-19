@@ -7,7 +7,7 @@ its large palette dataset is **not** imported — palettes come from the
 kit roll (`layout-and-diversity-matrix.md`, contrast-solved), and every
 row below maps to a kit archetype (L1–L8), voice (7), and semantic
 tokens. The machine-readable form of this reasoning is the catalogue:
-`core/business-themes.json` (12 business themes — hue direction, voice
+`core/business-themes.json` (15 business themes — hue direction, voice
 hints, density, component families) and `core/font-pairings.json` (21
 open-licensed pairings mapped to the 7 voices), wired into
 `scripts/roll-brief.mjs --business <id>`. Where this file and the roll

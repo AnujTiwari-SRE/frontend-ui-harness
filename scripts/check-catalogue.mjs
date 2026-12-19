@@ -96,6 +96,12 @@ for (const c of components) {
     if (!FRAMEWORKS.some((f) => c.frameworks[f] === true)) fail(`${at}: no framework is true`)
   }
   for (const k of ['variants', 'states']) if (!Array.isArray(c[k]) || c[k].some((v) => typeof v !== 'string')) fail(`${at}: ${k} must be an array of strings`)
+  // v20.6 composition metadata is mandatory.
+  if (!['masthead','monumental-type','full-bleed-stage','split-bleed','hairline-index','ledger-rows','prose-column','product-object','frameless-reel','data-table','card-grid','bento','panel'].includes(c.composition_family))
+    fail(`${at}: composition_family "${c.composition_family}" missing/invalid (v20.6)`)
+  if (!['none','hairline','tint-band','boxed','stage'].includes(c.framing)) fail(`${at}: framing "${c.framing}" missing/invalid (v20.6)`)
+  if (!Number.isInteger(c.box_load) || c.box_load < 0 || c.box_load > 3) fail(`${at}: box_load must be integer 0-3 (v20.6)`)
+  if (!['owns-section','bare'].includes(c.shell)) fail(`${at}: shell must be owns-section|bare (v20.6)`)
   if (!c.path || typeof c.path !== 'string' || !c.path.startsWith('core/components-library/')) fail(`${at}: path must live under core/components-library/ (got "${c.path}")`)
   else {
     if (seenPaths.has(c.path)) fail(`${at}: duplicate path ${c.path} (also ${seenPaths.get(c.path)})`); else seenPaths.set(c.path, c.id)

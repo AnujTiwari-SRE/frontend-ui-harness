@@ -1,4 +1,5 @@
 # Content Pack — Portfolio
+> **v20.6:** this pack is a MENU, not a fixed recipe — delete/reorder sections per brief.composition; bento/pricing/FAQ are optional; frameless/hairline sections and component-less typographic sections are lawful; theme-null is fine when character is classified.
 
 Surface class: `portfolio` (editorial long-form sections also live here) ·
 Roll: `--surface portfolio`. Blueprint 12 is the layout contract.

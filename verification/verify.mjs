@@ -66,15 +66,19 @@ const routes = get('--routes', '/').split(',').map(s => s.trim()).filter(Boolean
 // v20.5 frame budget: --frame-budget-ms wins, then brief
 // perf_budget.frame_ms_median, then the 34ms default (see header).
 let briefFrameBudgetMs = null
+let briefComposition = null, briefSurface = null, briefCharacter = null
 try {
   const b = JSON.parse(readFileSync('design-brief.json', 'utf8'))
+  briefComposition = b.composition || null
+  briefSurface = b.request?.surface || b.surface || null
+  briefCharacter = (typeof b.character === 'object' ? b.character?.class : b.character) || null
   const v = Number(b && b.perf_budget && (b.perf_budget.frame_ms_median ?? b.perf_budget.median_frame_ms))
   if (v > 0) briefFrameBudgetMs = v
 } catch {}
 const frameBudgetMs = Number(get('--frame-budget-ms', '')) || briefFrameBudgetMs || 34
 const skipFramePerf = args.includes('--skip-frame-perf')
 mkdirSync('.verify-artifacts', { recursive: true })
-const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [], componentPlan: [], framePerf: [] }
+const report = { url: base, startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], tapTargets: [], mobileInputFontSize: [], cls: [], antiSlopCopy: [], commandPalette: [], craftHierarchy: [], seo: [], geometric: [], diversity: [], slop: [], sameness: [], scrollbar: [], quality: [], designLint: [], a11y: [], orphans: [], paletteCharacter: [], accentArea: [], chartDistinction: [], componentPlan: [], framePerf: [], boxBudget: [] }
 let failures = 0
 const builtMarkersByRoute = {}
 // v13 diversity gate: the DesignBrief tuple must not repeat any of the
@@ -674,6 +678,8 @@ for (const route of routes) {
             ;[parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0].forEach((v) => { if (v > 0) paddings.push(Math.round(v)) })
           })
           out.metrics.sectionPaddings = [...new Set(paddings)].sort((a, b) => a - b)
+          out.metrics.sectionPaddingSequence = paddings
+          out.metrics.paddingTiers = out.metrics.sectionPaddings.length
           const offScale = out.metrics.sectionPaddings.filter((v) => !scaleOk(v) || v < 16)
           if (offScale.length) out.designWarnings.push('design-lint rhythm: section padding ' + offScale.join('/') + 'px off the spacing scale (tiers: 32/48/64/96/128 via --space-section-*) — use a section tier token')
           const gaps = new Set()
@@ -689,7 +695,7 @@ for (const route of routes) {
           const sizeOf = (sel) => { let mx = 0; document.querySelectorAll(sel).forEach((el) => { if (vis(el)) mx = Math.max(mx, parseFloat(getComputedStyle(el).fontSize) || 0) }); return mx }
           const h1 = sizeOf('h1'), h2 = sizeOf('h2')
           out.metrics.type = { body: bodySize, h1, h2, h1Ratio: h1 ? Math.round(h1 / bodySize * 100) / 100 : null, h2Ratio: h2 ? Math.round(h2 / bodySize * 100) / 100 : null }
-          if (h1 && (h1 / bodySize < 1.5 || h1 / bodySize > 5)) out.designWarnings.push('design-lint type: h1/body ratio ' + out.metrics.type.h1Ratio + ' outside 1.5-5 — use --text-display/--text-h1 tokens')
+          if (h1 && (h1 / bodySize < 1.5 || h1 / bodySize > 8)) out.designWarnings.push('design-lint type: h1/body ratio ' + out.metrics.type.h1Ratio + ' outside 1.5-8 — use --text-display tokens')
           if (h2 && h2 / bodySize > 1 && h2 / bodySize < 1.15) out.designWarnings.push('design-lint type: h2/body ratio ' + out.metrics.type.h2Ratio + ' too flat — section heads need --text-h2 (ratio >= 1.15)')
           const families = new Set()
           document.querySelectorAll('h1, h2, h3, p, button, a').forEach((el) => { if (vis(el)) families.add(getComputedStyle(el).fontFamily.split(',')[0].trim()) })
@@ -730,6 +736,66 @@ for (const route of routes) {
         q.proofStats.forEach((v) => console.log('WARN ' + route + ' [' + vname + '] quality unmarked proof stat: "' + v + '" — ground it in the brief facts ledger or mark data-assumed'))
         q.designWarnings.forEach((w) => console.log('WARN ' + route + ' [' + vname + '] ' + w))
       }
+
+      // v20.6 rendered box budget: computed styles, not class names.
+      // Boxed = area >=0.5% viewport AND (border >=3 sides OR (bg != section
+      // bg AND (radius>0 OR shadow))). Excludes buttons/badges/inputs/media/
+      // code/tables/dialogs/nav/header/footer. Marketing hard-fails over
+      // budget; workspace reports only.
+      try {
+        const box = await page.evaluate(() => {
+          const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+            return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' }
+          const sections = [...document.querySelectorAll('main section, body > section')].filter(vis)
+          const vw = window.innerWidth, vh = window.innerHeight
+          const perSection = []
+          let boxedArea = 0, sectionArea = 0, maxNesting = 0
+          for (const sec of sections) {
+            const sr = sec.getBoundingClientRect(); sectionArea += sr.width * sr.height
+            const secBg = getComputedStyle(sec).backgroundColor
+            const boxed = []
+            sec.querySelectorAll('*').forEach((el) => {
+              if (!vis(el)) return
+              if (el.closest('button, input, select, textarea, table, code, pre, dialog, nav, header, footer, [role="dialog"]')) return
+              if (['IMG','VIDEO','CANVAS','SVG','BUTTON','INPUT','A'].includes(el.tagName)) return
+              const r = el.getBoundingClientRect()
+              if (r.width * r.height < vw * vh * 0.005) return
+              const cs = getComputedStyle(el)
+              const sides = [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth]
+                .filter((v) => parseFloat(v) > 0).length
+              const bgDiff = cs.backgroundColor !== secBg && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent'
+              const isBoxed = sides >= 3 || (bgDiff && (parseFloat(cs.borderRadius) > 0 || cs.boxShadow !== 'none'))
+              if (isBoxed) boxed.push(el)
+            })
+            const top = boxed.filter((el) => !boxed.some((o) => o !== el && o.contains(el)))
+            top.forEach((el) => { const r = el.getBoundingClientRect(); boxedArea += r.width * r.height })
+            boxed.forEach((el) => { let d = 0, a = el.parentElement
+              while (a && a !== sec) { if (boxed.includes(a)) d++; a = a.parentElement }
+              maxNesting = Math.max(maxNesting, d) })
+            perSection.push(boxed.length)
+          }
+          const sorted = [...perSection].sort((a, b) => a - b)
+          const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0
+          const h1 = Math.max(0, ...[...document.querySelectorAll('h1')].filter(vis).map((el) => parseFloat(getComputedStyle(el).fontSize) || 0))
+          const h2sizes = [...new Set([...document.querySelectorAll('h2')].filter(vis).map((el) => Math.round(parseFloat(getComputedStyle(el).fontSize) || 0)))]
+          return { sections: sections.length, boxesPerSection: perSection, medianBoxes: median,
+            maxBoxes: Math.max(0, ...perSection), maxNesting,
+            boxedAreaShare: sectionArea ? Math.round(boxedArea / sectionArea * 1000) / 1000 : 0,
+            framelessSections: perSection.filter((n) => n === 0).length,
+            framelessShare: sections.length ? Math.round(perSection.filter((n) => n === 0).length / sections.length * 1000) / 1000 : 0,
+            h1Px: Math.round(h1), h2Sizes: h2sizes }
+        })
+        const marketing = ['landing','commerce','local-business','portfolio','editorial','devtools'].includes(briefSurface || '')
+          || (briefComposition && briefComposition.mode !== 'workspace-panel' && briefComposition.mode !== 'inventory-demo')
+        report.boxBudget.push({ route, viewport: vname, theme, marketing, compositionMode: briefComposition?.mode || null, ...box })
+        if (marketing && vname === 'desktop' && theme === 'light') {
+          if (box.boxedAreaShare > 0.35) checks.push('box budget: boxed_area_share ' + box.boxedAreaShare + ' > 0.35 marketing ceiling (v20.6)')
+          if (box.medianBoxes > 2) checks.push('box budget: median boxes/section ' + box.medianBoxes + ' > 2 (v20.6)')
+          if (box.maxNesting > 1) checks.push('box budget: box nesting depth ' + box.maxNesting + ' > 1 — no card-in-panel (v20.6)')
+          if (briefComposition && box.h1Px && box.h1Px < 56) checks.push('type floor: marketing hero h1 ' + box.h1Px + 'px < 56px at desktop (v20.6 --text-display-xl/lg)')
+          if (briefComposition && box.h2Sizes.length && Math.max(...box.h2Sizes) < 32) checks.push('type floor: marketing h2 max ' + Math.max(...box.h2Sizes) + 'px < 32px (v20.6)')
+        }
+      } catch (e) { report.boxBudget.push({ route, viewport: vname, theme, status: 'error', error: String(e).slice(0, 140) }) }
       // v20 palette character + accent-area + chart distinction gates
       // (light theme, both viewports). Approximation, documented: accent
       // area sums the bounding boxes of visible elements whose computed
@@ -782,7 +848,8 @@ for (const route of routes) {
             })
             return { primary, accentBrand, chart, accentAreaPct: Math.round((accentPx / (vw * vh)) * 1000) / 10 }
           })
-          const budget = ACCENT_AREA_BUDGET_PCT
+          const CHARACTER_BUDGETS = { 'calm-professional': 4, 'clean-clinical': 3, 'warm-local': 8, 'expressive-portfolio': 14, 'bold-game': 20, 'editorial': 5, 'commerce-trust': 6, 'playful-consumer': 12, 'luxury': 5, 'kids-education': 14, 'finance-trust': 5 }
+          const budget = CHARACTER_BUDGETS[briefCharacter] ?? ACCENT_AREA_BUDGET_PCT
           report.accentArea.push({ route, viewport: vname, theme, accentAreaPct: measured.accentAreaPct, budgetPct: budget })
           if (measured.accentAreaPct > budget * 2) checks.push('accent-area ' + measured.accentAreaPct + '% of viewport > 2x the ' + budget + '% budget — primary/accent is flooding the screen (90/8/2 budget); shrink accent fields to CTA/active/focus')
           else if (measured.accentAreaPct > budget) console.log('WARN ' + route + ' [' + vname + '] accent-area ' + measured.accentAreaPct + '% of viewport over the ' + budget + '% budget (accent budget, advisory)')
@@ -802,7 +869,7 @@ for (const route of routes) {
           if (measured.primary) {
             const p = rgbToOklch(...measured.primary)
             // Recorded for the report only — v20.1 has no loud/dull gate.
-            report.paletteCharacter.push({ route, viewport: vname, theme, selection: 'v18-roll',
+            report.paletteCharacter.push({ route, viewport: vname, theme, selection: 'character-constraint', character: briefCharacter,
               primary: { hue: Math.round(p.h), chroma: Math.round(p.c * 1000) / 1000, lightness: Math.round(p.l * 1000) / 1000 } })
           }
           const chartCols = measured.chart.filter(Boolean)

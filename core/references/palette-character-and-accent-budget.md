@@ -1,15 +1,27 @@
-# Palette accent budget (v20.1: character selection rolled back)
+# Palette character constraint + accent budget (v20.6, shipped mechanism)
 
-> **v20.1 ruling (2026-12-14):** palette SELECTION is the v18 roll
-> again — 20 curated presets + bespoke seed-hue ~50/50, surface
-> pools, purple-band shift, anti-repetition. The v20 character-class
-> system below (bands, chroma caps, richness floors, loud/dull
-> gates) is **historical seed guidance only**: it no longer filters,
-> caps, or gates any roll, brief, or verify run. What remains law:
-> contrast AA on role pairs (check-palettes, 90 blocks), the fixed
-> 90/8/2 accent-area budget in verify (warn >8%, fail >16%), chart
-> distinction, and explicit user colours overriding the roll.
-> Rendered 3-variant palette choice is on-request only, never default.
+> **v20.6 (2026-12-19):** character is a CONSTRAINT/FILTER around the v18
+> roll, not a ranking. 11 classes (calm-professional, clean-clinical,
+> warm-local, expressive-portfolio, bold-game, editorial, commerce-trust,
+> playful-consumer, luxury, kids-education, finance-trust) in
+> `core/palette-characters.json` v2.0. Roll: classify character
+> (explicit > business theme > surface+intent) → polarity draw
+> (character darkChance; kids dark ≤10% draw) → uniform preset inside the
+> eligible curated pool (26 presets, pool floor ≥6 per character) or
+> bespoke hue REJECTION-SAMPLED inside preferred−avoid bands (no +60
+> shift), chroma sampled in [floor, cap], harmony + neutral templates
+> drawn per character, ~50/50 preset/bespoke (adaptive share only below
+> pool floor, recorded). Loudness is diagnostic only — it never selects
+> or ranks (cobalt-gallery stays reachable for expressive/playful/kids,
+> never calm/clinical/finance/luxury; nocturne-amber reachable for
+> calm/editorial/commerce/warm/luxury/finance — gate assertions in
+> check-palettes). Validator fit is MEASURED from resolved colours;
+> unknown character/palette/palette_family errors. Explicit user
+> colours/preservation/--allow-loud override with a recorded reason.
+> Colour as a real unspecified choice: roll-3-options recorded in
+> brief.colour_choice. Acceptance (400-roll protocol, diagnosis seeds):
+> fit 400/400, magenta/rose on devtool/dashboard/finance 0, kids dark
+> 6/50. Roll and apply-brief share one derivation (bespoke_params).
 
 ---
 
@@ -21,7 +33,7 @@ supersedes the rolled-back v19.1 taste guard (a chartreuse ban) with
 character-based selection.
 
 **Palette and typography are AI-decided in a rich colour space.** The
-registries (`core/palette-characters.json`, the 20 curated palettes,
+registries (`core/palette-characters.json`, the 26 curated palettes,
 `core/font-pairings.json`) are **seeds and examples, not a ceiling**.
 Bespoke seed-hue generation is first-class, and the agent may author its
 own combination or pairing. The guardrails are the only hard law: AA

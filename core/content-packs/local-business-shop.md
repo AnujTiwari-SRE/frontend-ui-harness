@@ -1,4 +1,5 @@
 # Content Pack — Local Business / Shop
+> **v20.6:** this pack is a MENU, not a fixed recipe — delete/reorder sections per brief.composition; bento/pricing/FAQ are optional; frameless/hairline sections and component-less typographic sections are lawful; theme-null is fine when character is classified.
 
 Surface class: `local-business` · Roll: `roll-brief.mjs --surface local-business`
 Honesty contract: `core/references/prompt-repair-and-content-packs.md` §4.

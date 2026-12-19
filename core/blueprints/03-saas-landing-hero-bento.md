@@ -2,16 +2,17 @@
 
 ## 1. Scope & Auto-Trigger Conditions
 - Triggers on: "landing page", "marketing site", "homepage", "product site", "waitlist page", "launch page".
-- Pairs with Baseline 00 (always), plus 24 (bento cards), 26 (theme engine), 27 (motion).
+- Pairs with Baseline 00 (always), plus 26 (theme engine), 27 (motion); 24 (bento cards) only in bento-boxed composition mode or with a functional reason.
+- **Composition routes (v20.6, first-class):** frameless-editorial (monumental type, hairline chapters, product object full-bleed), product-stage, ledger-hairline, split-bleed — chosen in brief.composition; bento-boxed is one option, not the landing default. ≥50% frameless/hairline sections, boxed ≤1/3, card-grid+bento ≤1, hero ≥56px@1440, H2 ≥32px ≥2 sizes.
 - Product must be named and real in the copy when the user supplies one. When the user gives none, Stage 0.5 prompt repair (`core/references/prompt-repair-and-content-packs.md`) expands the brief from `core/content-packs/saas-landing.md`: a plausible sample product is allowed ONLY as recorded, badged sample content — every invented fact in `design-brief.json` `assumed[]`, rendered inside `data-assumed` regions with the `data-assumed-badge`, disclosed in the build report. Invented proof presented as real is banned.
 
 ## 2. Default Theme, Surface Ladder & Color Allocation
 - Light Mode default with `editorial-sand`, `fintech-emerald`, or `vercel-mono`; Dark Mode default for devtool/infrastructure products.
-- Ladder per Baseline 00; bento cards on `--card`, section bands alternate `--background` and `--surface`, CTA band on `--surface` with a `--border` frame.
+- Ladder per Baseline 00; separation per composition section_map (none/hairline default on marketing; tint-band/boxed/stage where committed).
 - 90/8/2 strictly: primary appears on the header CTA, hero primary CTA, active states, and small accents — never as section backgrounds or gradient washes.
 
 ## 3. Typography, Hierarchy & Concentric Geometry
-- H1: `clamp(2.25rem, 4.5vw, 3.75rem)` display font, `font-semibold tracking-[-0.03em] leading-[1.06]`, `text-wrap: balance`.
+- H1: `--text-display-xl`/`--text-display-lg` (≥56px@1440) display font, `font-semibold tracking-[-0.03em] leading-[1.06]`, `text-wrap: balance`.
 - Subhead: `text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl`. Section H2 per Baseline fluid token; eyebrow pills 11px uppercase `tracking-[0.06em]`.
 - Proof numbers are `tabular-nums` semibold; bento card titles 15px–16px semibold.
 - Concentric: mockup frame `rounded-2xl border bg-card shadow-lg` with inner UI wells `rounded-xl`; CTA band `rounded-2xl` with inner cards `rounded-xl`.
@@ -19,8 +20,8 @@
 ## 4. Exact Layout Architecture & Spatial Rhythm
 - SiteHeader: `h-16 sticky top-0 border-b bg-background/85 backdrop-blur` — BrandMark left, 4 nav links center (Product, Pricing, Docs, Changelog), ThemeToggle + Sign in (ghost) + Start free (primary) right; mobile Sheet drawer below 768px.
 - Hero: `py-16 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6`, centered or 60/40 asymmetric; order: eyebrow pill → H1 → subhead → CTA cluster (`h-11 px-6` buttons) → proof strip → framed product mockup or HeroIllustration.
-- Bento: `grid-cols-1 md:grid-cols-6 gap-4` mixing `md:col-span-4 + 2` and `md:col-span-3 + 3` rows.
-- Then: 3-step workflow strip, metric callouts, CTA band (`rounded-2xl border bg-surface p-8 sm:p-12`), SiteFooter with StatusWidget.
+- Feature proof per composition family: hairline index / ledger rows / product-object chapters / frameless reel — or, in bento-boxed mode only, `grid-cols-1 md:grid-cols-6 gap-4` bento rows.
+- Then: mechanism chapters at varied rhythm (≥3 padding tiers, ≥2 widths, no consecutive identical rhythm), proof in ledger rows, closing statement + CTA on the canvas (framed CTA band only if composition commits it), SiteFooter.
 
 ## 5. Sub-Component Anatomy (Element-by-Element Spec)
 - Eyebrow: `rounded-full border border-border bg-surface px-3 py-1 text-[11px] uppercase tracking-[0.06em] text-muted-foreground` with a small primary dot.
@@ -46,7 +47,7 @@
 ## 8. Explicit Anti-Patterns & Verification Gate
 - NEVER purple-cyan (or any un-tokenized) gradients → ALWAYS flat token surfaces (lint anti-slop-gradient rule).
 - NEVER Lorem ipsum / Acme copy → ALWAYS domain-authentic product copy (lint anti-slop-copy rule; verify.mjs rendered-copy scan).
-- NEVER 3 identical icon cards without interactive proof → ALWAYS bento + live preview widgets.
+- NEVER 3 identical icon cards without interactive proof → ALWAYS hairline index / ledger rows / bento (per composition mode) + live preview widgets.
 - NEVER scroll-hidden hero content → ALWAYS opacity 1 above the fold.
 - NEVER stock-photo heroes → ALWAYS product mockup or token SVG illustration.
 - NEVER a landing page without canonical, JSON-LD, or sitemap entries → ALWAYS the full head contract; lint seo-* rules and the verify.mjs seo gates fail the build without them.

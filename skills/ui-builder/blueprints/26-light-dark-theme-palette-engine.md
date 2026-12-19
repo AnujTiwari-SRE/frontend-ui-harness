@@ -1,6 +1,7 @@
 # Blueprint 26: Dual-Theme OKLCH Calibration & Zero-FOUC Engine
 
-## 1. Scope & Auto-Trigger Conditions
+## 1. Scope
+- **v20.6 character constraint:** palette character (11 classes incl. luxury/kids-education/finance-trust) filters the v18 roll; uniform inside eligible, loudness diagnostic only, measured validator fit, explicit colour/preservation override recorded. See `core/references/palette-character-and-accent-budget.md`. & Auto-Trigger Conditions
 - Triggers on: "theme", "dark mode", "colors", "palette", "branding", "rebrand" — and automatically whenever a new project is scaffolded or a preset is applied.
 - Owns the preset system in `core/themes/` and the runtime theme engine (`lib/theme.tsx` in React stacks; the vanilla equivalent in stack 01).
 - Pairs with Baseline 00 (always), plus 03 (landing theme choice), 12 (portfolio mode choice), 32 (theme rescue pass).

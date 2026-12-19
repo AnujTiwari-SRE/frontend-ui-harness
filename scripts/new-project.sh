@@ -33,7 +33,7 @@ bash "$KIT/scripts/install-kit.sh" --dir "$DIR" --agent "$AGENT"
 cp -r "$KIT/configs/agents/." "$DIR/.claude/agents/"
 cp "$KIT/scripts/lint-ui.sh" "$KIT/scripts/lint-ui.ps1" "$KIT/scripts/lint-ui.bat" "$KIT/scripts/stop-gate.sh" "$KIT/scripts/stop-gate.ps1" "$KIT/scripts/install-kit.sh" "$KIT/scripts/install-kit.ps1" "$KIT/scripts/apply-theme.sh" "$KIT/scripts/apply-theme.ps1" "$KIT/scripts/roll-brief.mjs" "$KIT/scripts/learn-from-feedback.mjs" "$KIT/scripts/apply-brief.mjs" "$KIT/scripts/check-palettes.mjs" "$KIT/scripts/coherence.mjs" "$KIT/scripts/compare-variants.mjs" "$KIT/scripts/extract-brand.mjs" "$KIT/scripts/reroll.mjs" "$KIT/scripts/generate-visuals.mjs" "$KIT/scripts/enhance-brief.mjs" "$KIT/scripts/build-catalogue.mjs" "$KIT/scripts/check-catalogue.mjs" "$KIT/scripts/check-component-plan.mjs" "$KIT/scripts/check-contracts.mjs" "$KIT/scripts/emit-ai-rules.mjs" "$KIT/scripts/check-contracts.ps1" "$KIT/scripts/emit-ai-rules.ps1" "$DIR/scripts/"
 mkdir -p "$DIR/scripts/lib" "$DIR/verification/vendor" "$DIR/content-packs"
-cp "$KIT/scripts/lib/color.mjs" "$KIT/scripts/lib/component-plan.mjs" "$DIR/scripts/lib/"
+cp "$KIT/scripts/lib/color.mjs" "$KIT/scripts/lib/component-plan.mjs" "$KIT/scripts/lib/palette-character.mjs" "$KIT/scripts/lib/composition.mjs" "$DIR/scripts/lib/"
 cp "$KIT/core/content-packs/"*.md "$DIR/content-packs/"
 # v20 registries at the paths the validator/roll resolve by default
 # (scripts/../core/...): business themes, font pairings, catalogue index.

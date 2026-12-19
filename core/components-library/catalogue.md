@@ -1,4 +1,4 @@
-# Component catalogue — Frontend UI Harness v20.5.0
+# Component catalogue — Frontend UI Harness v20.6.0
 
 Machine index: `catalogue.json` (same folder). Regenerate both with
 `node scripts/build-catalogue.mjs`; verify without writing with
@@ -21,6 +21,10 @@ jq '.components[] | select(.route=="clean-room") | {path, attribution}' core/com
 # family totals
 jq '.totals.by_family' core/components-library/catalogue.json
 ```
+
+Composition metadata (v20.6): every entry carries composition_family,
+framing (none|hairline|tint-band|boxed|stage), box_load (0-3, static scan)
+and shell (owns-section|bare) so briefs can budget boxes before code exists.
 
 Framework flags are per-component and honest: `next` is true for every
 React entry (Next.js uses the React originals directly — add

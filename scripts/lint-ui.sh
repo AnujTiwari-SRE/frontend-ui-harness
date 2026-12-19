@@ -127,6 +127,39 @@ scan_file(){
     while IFS= read -r l; do case "$l" in *min-w-0*) : ;; *) note "$f:${l%%:*}: truncate-min-w-0: truncate must be paired with min-w-0 in the same class list, or long text pushes siblings off-screen";; esac; done < <(grep -nP '(^|[\s"])truncate([\s"]|$)' "$f" 2>/dev/null || true);;
   esac
 }
+
+# v20.6 page-level aggregates (not per file): card-cell / py-16 shell /
+# identical text-3xl h2 / eyebrow / bg-surface band counts across PAGE
+# files. Thresholds harden when design-brief.json commits a frameless
+# composition mode; otherwise advisory warnings.
+page_aggregate(){
+  local files="$1" brief_mode="" f
+  for cand in "$TARGET/design-brief.json" "./design-brief.json"; do
+    if [ -f "$cand" ]; then brief_mode=$(grep -oE '"mode"[[:space:]]*:[[:space:]]*"[a-z-]+"' "$cand" | head -1 | sed 's/.*: *"//;s/"//'); break; fi
+  done
+  local card=0 shell=0 h2=0 eyebrow=0 band=0 n
+  for f in $files; do
+    case "$f" in *App.tsx|*App.jsx|*page.tsx|*page.jsx|*index.html|*main.tsx) : ;; *) continue;; esac
+    n=$(grep -oE 'rounded-(xl|lg|2xl)[^"]*border[^"]*bg-card' "$f" 2>/dev/null | wc -l); card=$((card+n))
+    n=$(grep -oE 'py-16' "$f" 2>/dev/null | wc -l); shell=$((shell+n))
+    n=$(grep -oE '<h2[^>]*text-3xl' "$f" 2>/dev/null | wc -l); h2=$((h2+n))
+    n=$(grep -oE 'uppercase[^"]*tracking-(wide|widest)' "$f" 2>/dev/null | wc -l); eyebrow=$((eyebrow+n))
+    n=$(grep -oE 'bg-surface' "$f" 2>/dev/null | wc -l); band=$((band+n))
+  done
+  local hard=0
+  case "$brief_mode" in frameless-editorial|ledger-hairline|monumental-type|product-stage|split-bleed) hard=1;; esac
+  agg_check(){ # name count threshold
+    if [ "$2" -gt "$3" ]; then
+      if [ "$hard" -eq 1 ]; then note "page-aggregate: $1 count $2 above $3 for composition mode $brief_mode - reframe sections frameless/hairline (v20.6 box budget)";
+      else warn "page-aggregate: $1 count $2 above $3 - boxes/rhythm monotony risk (v20.6; commit composition in design-brief.json)"; fi
+    fi
+  }
+  agg_check "card-cell" "$card" 6
+  agg_check "py-16-shell" "$shell" 3
+  agg_check "identical-text-3xl-h2" "$h2" 3
+  agg_check "eyebrow" "$eyebrow" 4
+  agg_check "bg-surface-band" "$band" 4
+}
 typecheck(){
   local root="$1"
   [ -f "$root/tsconfig.json" ] && [ -d "$root/node_modules" ] || return 0
@@ -165,6 +198,7 @@ else
     if [ -z "$FILES" ]; then FILES=$(find "$TARGET" -maxdepth 1 -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' \) 2>/dev/null); fi
     if [ -f "$TARGET/index.html" ]; then case " $FILES " in *" $TARGET/index.html "*) : ;; *) FILES="$FILES $TARGET/index.html";; esac; fi
     for f in $FILES; do scan_file "$f"; done
+    page_aggregate "$FILES"
     # v20 catalogue gate: when a components-library catalogue is present in
     # the target (kit root, core/, or an installed project), run the
     # deterministic check-catalogue gate. Absent catalogue = unchanged

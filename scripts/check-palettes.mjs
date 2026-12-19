@@ -33,6 +33,8 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOklch, contrastRatio, hexToOklch, deltaEOK, oklchToLinearSrgb, linearSrgbToOklab, gamutMapOklch, formatOklch } from './lib/color.mjs'
 import { parseMatrix, expandPalette, deriveBespoke } from './apply-brief.mjs'
+import { loadPaletteRegistry, judgePalette, eligibleCurated, bespokeHueAllowed,
+  sampleBespokeParams, loudnessOf, POOL_FLOOR } from './lib/palette-character.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -148,7 +150,7 @@ function checkChart(label, polarity, t) {
 // 1. Curated palettes, both polarities as apply-brief would write them.
 if (!existsSync(matrixPath)) { console.error(`check-palettes: matrix not found at ${matrixPath}`); process.exit(2) }
 const palettes = parseMatrix(readFileSync(matrixPath, 'utf8'))
-if (palettes.size < 20) failures.push(`matrix: only ${palettes.size} palettes parsed (expected 20) — parser or matrix drift`)
+if (palettes.size < 26) failures.push(`matrix: only ${palettes.size} palettes parsed (expected 26) — parser or matrix drift`)
 for (const palette of palettes.values()) {
   const themes = expandPalette(palette)
   checkTheme(palette.name, 'light', themes.light)
@@ -160,6 +162,70 @@ for (let hue = 0; hue < 360; hue += 15) {
   const themes = deriveBespoke(hue)
   checkTheme(`bespoke-${hue}`, 'light', themes.light)
   checkTheme(`bespoke-${hue}`, 'dark', themes.dark)
+}
+
+// 2b. v20.6 character gates: registry drift, pool floors, watch/story
+// reachability, per-character bespoke sweep, hue-distribution sanity.
+{
+  const reg = loadPaletteRegistry()
+  if (!reg) failures.push('palette-characters registry missing')
+  else {
+    const inBands = (h, bands) => bands.some(([a, b]) => h >= a && h <= b)
+    for (const [name, pal] of Object.entries(reg.curatedPalettes)) {
+      const matrixPal = palettes.get(name)
+      if (!matrixPal) { failures.push(`registry palette ${name} has no matrix block`); continue }
+      const mp = parseOklch(matrixPal.tokens.primary), ma = parseOklch(matrixPal.tokens.accent)
+      if (Math.abs(mp.c - pal.primary.c) > 0.001 || Math.abs(mp.h - pal.primary.h) > 0.6)
+        failures.push(`registry drift ${name}: primary registry ${pal.primary.c}/${pal.primary.h} vs matrix ${mp.c}/${mp.h}`)
+      if (loudnessOf(pal.primary, pal.accent) !== pal.loudness)
+        failures.push(`registry drift ${name}: loudness ${pal.loudness} != recomputed ${loudnessOf(pal.primary, pal.accent)}`)
+      const fits = reg.characters.filter((c) => {
+        const neutral = pal.primary.c < 0.03
+        return pal.primary.c <= c.chromaCap.primary + 1e-9 && pal.accent.c <= c.chromaCap.accent + 1e-9 &&
+          (neutral || Math.max(pal.primary.c, pal.accent.c) >= c.richness.chromaFloor - 1e-9) &&
+          (neutral || (inBands(pal.primary.h, c.hueBands.preferred) && !inBands(pal.primary.h, c.hueBands.avoid)))
+      }).map((c) => c.id)
+      if (JSON.stringify(fits) !== JSON.stringify(pal.characterFits))
+        failures.push(`registry drift ${name}: characterFits ${pal.characterFits} != recomputed ${fits}`)
+    }
+    for (const c of reg.characters) {
+      const pool = eligibleCurated(c, { registry: reg })
+      if (pool.length < POOL_FLOOR) failures.push(`pool floor: ${c.id} eligible curated ${pool.length} < ${POOL_FLOOR}`)
+      // bespoke sweep inside bands: sampled params at band hues must fit
+      let seed = 12345
+      const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 }
+      let swept = 0
+      for (let hue = 0; hue < 360; hue += 10) {
+        if (!bespokeHueAllowed(c, hue, {})) continue
+        const params = sampleBespokeParams(c, rng, { registry: reg })
+        const themes = deriveBespoke(hue, { character: c, bespokeParams: params })
+        for (const pol of ['light', 'dark']) {
+          const t = themes[pol]
+          const j = judgePalette(c, { primary: parseOklch(t.primary), accent: parseOklch(t['accent-brand']),
+            background: parseOklch(t.background), polarity: pol, bespoke: true })
+          // gamut may cut chroma below floor at some hues; roll resamples
+          // those, so sweep allows dull-only misses but never loud/avoid.
+          if (j.loud) failures.push(`bespoke sweep ${c.id} hue ${hue} ${pol}: ${j.reasons.join('; ')}`)
+          swept++
+        }
+      }
+      if (!swept) failures.push(`bespoke sweep ${c.id}: no eligible hues`)
+    }
+    // Watch/story reachability (acceptance, not hope)
+    const fitsOf = (n) => reg.curatedPalettes[n].characterFits
+    for (const c of ['expressive-portfolio', 'playful-consumer', 'kids-education'])
+      if (!fitsOf('cobalt-gallery').includes(c)) failures.push(`reachability: cobalt-gallery must be eligible for ${c}`)
+    for (const c of ['calm-professional', 'clean-clinical', 'finance-trust', 'luxury'])
+      if (fitsOf('cobalt-gallery').includes(c)) failures.push(`reachability: cobalt-gallery must NOT be eligible for serious ${c}`)
+    for (const c of ['calm-professional', 'editorial', 'commerce-trust', 'warm-local', 'playful-consumer', 'luxury', 'finance-trust'])
+      if (!fitsOf('nocturne-amber').includes(c)) failures.push(`reachability: nocturne-amber must be eligible for ${c}`)
+    // Hue-distribution sanity: eligible bespoke hues per serious character
+    // must contain zero magenta/rose (300-360) — the +60 shift regression.
+    for (const c of reg.characters.filter((x) => x.serious)) {
+      for (let h = 300; h < 360; h++) if (bespokeHueAllowed(c, h, {}))
+        failures.push(`hue sanity: serious ${c.id} allows magenta/rose hue ${h}`)
+    }
+  }
 }
 
 // 3. The kit's own core tokens, as shipped.

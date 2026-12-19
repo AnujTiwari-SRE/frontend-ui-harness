@@ -3,6 +3,7 @@
 ## 1. Scope & Auto-Trigger Conditions
 - Activates on EVERY UI request: any page, dashboard, component, refactor, or polish task, in every stack (HTML/CSS/JS, React, Next.js, TanStack Start, Vue, Svelte, Angular, Astro).
 - This is the physics layer. Page blueprints (01–12) and component blueprints (13–32) inherit everything here and may only add detail, never relax it.
+- **v20.6 composition scope:** the app/workspace defaults below (card anatomy, 16–18px H2, display ≤52px, `space-y-6`) govern app surfaces. Marketing/editorial/commerce/portfolio/devtools-landing surfaces follow the brief's committed `composition` (mode + section_map framing/family/align/width/type/padding): ≥50% frameless/hairline sections, boxed ≤1/3, card-grid+bento ≤1, no consecutive identical rhythm, hero ≥56px at 1440 (`--text-display-xl/lg`), section H2 ≥32px with ≥2 sizes (`--text-h2-marketing*`). Frameless editorial is lawful composition, not a blueprint violation; separation is chosen per section_map from none (type+whitespace) / hairline / tint-band / boxed / stage.
 - Pairs with: exactly one page blueprint (01–12) plus 1–3 component blueprints (13–32), selected via `ROUTER.md`.
 - Override path: only an explicit user instruction naming the exact detail (a color, a font, a spacing value) replaces the matching rule here; everything else still applies.
 
@@ -27,9 +28,9 @@
 
 ## 3. Typography, Hierarchy & Concentric Geometry
 - Font roles: `Plus Jakarta Sans` (or `Geist` under vercel-mono / linear-indigo) for display and headings; `Inter` for UI body with `font-feature-settings: "cv02", "cv03", "cv04", "cv11"` and `-webkit-font-smoothing: antialiased`; `JetBrains Mono` for IDs, timestamps, latencies, code, and chips. Generic system Arial / system-ui as the visible UI font is banned.
-- Hero Display: `clamp(2rem, 3.5vw + 1rem, 3.25rem)`, `font-semibold`, `tracking-[-0.03em]`, `leading-[1.08]`, `text-wrap: balance`.
+- Hero Display (app): `clamp(2rem, 3.5vw + 1rem, 3.25rem)`. Hero Display (marketing/editorial, v20.6): `--text-display-xl: clamp(3.5rem, 8vw, 7.5rem)` or `--text-display-lg`, ≥56px at 1440 and ≥40px at 390, `tracking-[-0.03em]`, `leading-[1.02]`, `text-wrap: balance`. L2 monumental type is lawful on marketing.
 - Page H1: `clamp(1.375rem, 1.5vw + 0.875rem, 1.875rem)`, `font-semibold`, `tracking-[-0.02em]`, `leading-[1.15]`.
-- Section H2: `1rem`–`1.125rem` (16px–18px), `font-semibold`, `tracking-[-0.015em]`, `leading-[1.25]` — NEVER 14px; an h2 must always read larger than body text.
+- Section H2 (app): `1rem`–`1.125rem` (16px–18px). Section H2 (marketing, v20.6): `--text-h2-marketing` ≥32px, ≥2 distinct H2 sizes per page. NEVER 14px; an h2 must always read larger than body text.
 - Card Title H3: `0.9375rem` (15px), `font-semibold`, `tracking-[-0.01em]`, `leading-snug`.
 - Body: `0.875rem` (14px) `leading-relaxed` (1.55); editorial body `1rem` `leading-[1.65]` `max-w-prose`.
 - Micro-labels / eyebrows / table headers: `11px`, `font-medium`, `uppercase`, `tracking-[0.06em]`, `text-muted-foreground`.
@@ -47,7 +48,7 @@
 - Content max-widths: app shells full-bleed with padded canvas; prose `max-w-prose` (65ch); marketing `max-w-6xl`; docs `max-w-[90rem]` with a `max-w-3xl` reading column.
 
 ## 5. Sub-Component Anatomy (Element-by-Element Spec)
-- Cards: `rounded-xl border border-border bg-card` + the mode-correct shadow from Section 2; headers separate title (H3 spec) from muted 13px description; footers sit on `border-t bg-surface/60` when present.
+- Cards (one separation option, chosen per composition section_map — not the marketing default): `rounded-xl border border-border bg-card` + the mode-correct shadow from Section 2; headers separate title (H3 spec) from muted 13px description; footers sit on `border-t bg-surface/60` when present.
 - Buttons: primary `bg-primary text-primary-foreground h-10 md:h-9 px-4 rounded-lg text-sm font-medium`; secondary `btn-outline` on `border-border bg-card`; ghost for tertiary. One primary per view.
 - Badges/pills: `rounded-full px-2.5 py-0.5 text-xs font-medium border` with tint pairs for status, neutral `bg-surface border-border text-muted-foreground` for metadata. Counts inside pills are `tabular-nums`.
 - Inputs: `h-10 md:h-9 rounded-lg border border-input bg-background px-3 text-base md:text-sm`; labels `text-sm font-medium`; helpers `text-xs text-muted-foreground`.
@@ -72,7 +73,7 @@
 - NEVER loud dark borders (L ≥ 0.35) → ALWAYS `--border` at L 0.265, `--border-strong` at L 0.34.
 - NEVER solid status floods → ALWAYS subtle tint + border + 3px accent bar.
 - NEVER raw `<select>` in a visual UI → ALWAYS the Blueprint 13 ARIA listbox.
-- NEVER 14px section headings → ALWAYS H2 at 16px–18px semibold.
+- NEVER 14px section headings → ALWAYS H2 at 16px–18px semibold (app) / ≥32px marketing.
 - NEVER proportional figures in data → ALWAYS `tabular-nums`.
 - NEVER `transition-all`, layout-property keyframes, or `100vh` → ALWAYS the Section 6 motion contract and `dvh` units.
 - Verified by: lint-ui raw-select / solid-status / raw-palette rules; verify.mjs dark-canvas lightness gate (fail if body L > 0.165 in dark mode), heading-hierarchy gate (fail if the largest h2 ≤ body font size), contrast, overflow, and CLS audits.

@@ -68,7 +68,6 @@
           "violet"
         ],
         "hueFamilies": [
-          "rose",
           "amber",
           "orange"
         ],
@@ -82,7 +81,8 @@
         "Editorial Magazine",
         "Warm Craft Serif",
         "Expressive Modern"
-      ]
+      ],
+      "character": "warm-local"
     },
     {
       "aliases": [
@@ -137,7 +137,8 @@
         "Warm Craft Serif",
         "Editorial Magazine",
         "Approachable Consumer"
-      ]
+      ],
+      "character": "warm-local"
     },
     {
       "aliases": [
@@ -176,10 +177,9 @@
           "violet"
         ],
         "hueFamilies": [
-          "rose",
           "green",
           "chartreuse",
-          "magenta"
+          "amber"
         ],
         "lightLean": "light"
       },
@@ -190,7 +190,8 @@
       "voiceHints": [
         "Editorial Magazine",
         "Warm Craft Serif"
-      ]
+      ],
+      "character": "warm-local"
     },
     {
       "aliases": [
@@ -248,7 +249,8 @@
         "Industrial Technical",
         "Swiss Precision",
         "Approachable Consumer"
-      ]
+      ],
+      "character": "calm-professional"
     },
     {
       "aliases": [
@@ -301,7 +303,8 @@
       "voiceHints": [
         "Warm Craft Serif",
         "Editorial Magazine"
-      ]
+      ],
+      "character": "warm-local"
     },
     {
       "aliases": [
@@ -342,7 +345,6 @@
         ],
         "hueFamilies": [
           "neutral",
-          "rose",
           "amber",
           "red"
         ],
@@ -356,7 +358,8 @@
         "Editorial Magazine",
         "Expressive Modern",
         "Swiss Precision"
-      ]
+      ],
+      "character": "commerce-trust"
     },
     {
       "aliases": [
@@ -411,7 +414,8 @@
       "voiceHints": [
         "Approachable Consumer",
         "Swiss Precision"
-      ]
+      ],
+      "character": "clean-clinical"
     },
     {
       "aliases": [
@@ -466,7 +470,8 @@
       "voiceHints": [
         "Expressive Modern",
         "Industrial Technical"
-      ]
+      ],
+      "character": "bold-game"
     },
     {
       "aliases": [
@@ -506,8 +511,7 @@
         ],
         "hueFamilies": [
           "amber",
-          "orange",
-          "rose"
+          "orange"
         ],
         "lightLean": "light"
       },
@@ -518,7 +522,8 @@
       "voiceHints": [
         "Warm Craft Serif",
         "Approachable Consumer"
-      ]
+      ],
+      "character": "warm-local"
     },
     {
       "aliases": [
@@ -572,7 +577,8 @@
       "voiceHints": [
         "Editorial Magazine",
         "Swiss Precision"
-      ]
+      ],
+      "character": "editorial"
     },
     {
       "aliases": [
@@ -628,7 +634,8 @@
         "Swiss Precision",
         "Editorial Magazine",
         "Approachable Consumer"
-      ]
+      ],
+      "character": "commerce-trust"
     },
     {
       "aliases": [
@@ -684,7 +691,173 @@
         "Geist Precision",
         "Swiss Precision",
         "Industrial Technical"
-      ]
+      ],
+      "character": "calm-professional"
+    },
+    {
+      "id": "luxury-retail",
+      "label": "Luxury Retail & Prestige Goods",
+      "aliases": [
+        "luxury",
+        "watch",
+        "watches",
+        "jewellery",
+        "jewelry",
+        "hotel",
+        "prestige"
+      ],
+      "surfaces": [
+        "landing",
+        "commerce"
+      ],
+      "character": "luxury",
+      "paletteDirection": {
+        "hueFamilies": [
+          "amber",
+          "emerald",
+          "azure",
+          "neutral"
+        ],
+        "avoid": [
+          "chartreuse",
+          "magenta",
+          "rose"
+        ],
+        "lightLean": "either"
+      },
+      "voiceHints": [
+        "Editorial Magazine",
+        "Warm Craft Serif"
+      ],
+      "archetypeHints": [
+        "L1",
+        "L2",
+        "L4"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "gallery",
+        "product",
+        "testimonials",
+        "booking",
+        "CTA",
+        "footer"
+      ],
+      "density": "airy",
+      "imageryDirection": "The object itself, large and unhurried: material, mechanism and provenance shown plainly. No lifestyle stock, no discount theatre.",
+      "copyRegister": "Quiet and exact: material, making, provenance and price stated once, without superlatives."
+    },
+    {
+      "id": "kids-education",
+      "label": "Kids & Education",
+      "aliases": [
+        "kids",
+        "children",
+        "education",
+        "school",
+        "learning",
+        "tutoring",
+        "tuition"
+      ],
+      "surfaces": [
+        "landing",
+        "local-business"
+      ],
+      "character": "kids-education",
+      "paletteDirection": {
+        "hueFamilies": [
+          "red",
+          "orange",
+          "amber",
+          "green",
+          "emerald",
+          "cyan",
+          "azure",
+          "blue"
+        ],
+        "avoid": [
+          "violet",
+          "magenta"
+        ],
+        "lightLean": "light"
+      },
+      "voiceHints": [
+        "Approachable Consumer",
+        "Expressive Modern"
+      ],
+      "archetypeHints": [
+        "L1",
+        "L3",
+        "L5"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "features",
+        "gallery",
+        "pricing",
+        "faq",
+        "CTA",
+        "footer"
+      ],
+      "density": "balanced",
+      "imageryDirection": "Real children learning with a named teacher and visible work; bright but never chaotic, faces and hands over mascots.",
+      "copyRegister": "Warm and concrete for parents: what the child does, who teaches, when, and what it costs."
+    },
+    {
+      "id": "finance",
+      "label": "Finance & Payments",
+      "aliases": [
+        "finance",
+        "banking",
+        "payments",
+        "fintech",
+        "insurance",
+        "investing"
+      ],
+      "surfaces": [
+        "landing",
+        "commerce"
+      ],
+      "character": "finance-trust",
+      "paletteDirection": {
+        "hueFamilies": [
+          "emerald",
+          "azure",
+          "amber",
+          "neutral"
+        ],
+        "avoid": [
+          "magenta",
+          "rose",
+          "chartreuse"
+        ],
+        "lightLean": "light"
+      },
+      "voiceHints": [
+        "Swiss Precision",
+        "Approachable Consumer"
+      ],
+      "archetypeHints": [
+        "L1",
+        "L6",
+        "L8"
+      ],
+      "componentFamilies": [
+        "hero",
+        "nav",
+        "features",
+        "stats",
+        "pricing",
+        "faq",
+        "comparison",
+        "CTA",
+        "footer"
+      ],
+      "density": "balanced",
+      "imageryDirection": "The product surface and the numbers it moves, shown plainly; no skyline stock, no handshake photography.",
+      "copyRegister": "Exact and calm: fees, limits and timelines in plain words; red only for genuine risk."
     }
   ],
   "version": 1

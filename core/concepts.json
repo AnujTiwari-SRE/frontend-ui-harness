@@ -5,86 +5,185 @@
       "id": "descent-into-place",
       "label": "Descent into place",
       "metaphor": "The page descends through layers of a place, each section one level deeper and more specific than the last.",
-      "scene": "A vertical journey from a wide establishing view at the top to ground-level detail, proof and the final action at the bottom."
+      "scene": "A vertical journey from a wide establishing view at the top to ground-level detail, proof and the final action at the bottom.",
+      "composition_modes": [
+        "frameless-editorial",
+        "product-stage"
+      ]
     },
     {
       "avoid_when": "The audience is non-technical consumers who would read console chrome as complexity rather than competence.",
       "id": "console",
       "label": "Console",
       "metaphor": "The surface is an operator console: status readouts, controls and a command line for the primary action.",
-      "scene": "A control deck with live-feeling status panels, toggles and one prominent command control."
+      "scene": "A control deck with live-feeling status panels, toggles and one prominent command control.",
+      "composition_modes": [
+        "workspace-panel"
+      ]
     },
     {
       "avoid_when": "There is no system being monitored, or the content is a single narrative rather than many watched parts.",
       "id": "control-room",
       "label": "Control room",
       "metaphor": "A room of screens watching a system: overview wall first, then drill-down panels for each subsystem.",
-      "scene": "A wall of monitored panels with alert states, opening into focused detail views per subsystem."
+      "scene": "A wall of monitored panels with alert states, opening into focused detail views per subsystem.",
+      "composition_modes": [
+        "workspace-panel"
+      ]
     },
     {
       "avoid_when": "The offer is emotional or lifestyle-led and schematic precision would cool the tone the buyer needs.",
       "id": "blueprint-schematic",
       "label": "Blueprint schematic",
       "metaphor": "The product is drawn as an engineering schematic: labelled parts, dimension lines and assembly order.",
-      "scene": "A technical drawing where sections annotate components of the offer the way a blueprint annotates a machine."
+      "scene": "A technical drawing where sections annotate components of the offer the way a blueprint annotates a machine.",
+      "composition_modes": [
+        "ledger-hairline",
+        "split-bleed"
+      ]
     },
     {
       "avoid_when": "The content has no meaningful order, or users must compare options side by side instead of following a sequence.",
       "id": "timeline-journey",
       "label": "Timeline journey",
       "metaphor": "The story is a route through time: milestones in order, with the reader travelling from start to outcome.",
-      "scene": "A chronological path of dated or sequenced stops, each stop a section, ending at the present-day action."
+      "scene": "A chronological path of dated or sequenced stops, each stop a section, ending at the present-day action.",
+      "composition_modes": [
+        "frameless-editorial",
+        "ledger-hairline"
+      ]
     },
     {
       "avoid_when": "Nothing in the product is spatial or networked, so the map would be decoration rather than structure.",
       "id": "map-topology",
       "label": "Map topology",
       "metaphor": "The surface is a map: regions, routes between them, and a legend that explains how to read the territory.",
-      "scene": "A territory view where sections are regions connected by visible routes, with location detail on selection."
+      "scene": "A territory view where sections are regions connected by visible routes, with location detail on selection.",
+      "composition_modes": [
+        "split-bleed",
+        "product-stage"
+      ]
     },
     {
       "avoid_when": "There is no verification, provenance or accountability story to tell; invented seals would be false proof.",
       "id": "chain-of-custody",
       "label": "Chain of custody",
       "metaphor": "Every claim is handed over with evidence: each section shows who verified what, and when.",
-      "scene": "A sequence of sealed handoffs — claim, evidence, verifier, timestamp — building trust step by step."
+      "scene": "A sequence of sealed handoffs \u2014 claim, evidence, verifier, timestamp \u2014 building trust step by step.",
+      "composition_modes": [
+        "ledger-hairline"
+      ]
     },
     {
       "avoid_when": "There is no genuine pair to reconcile, or the difference between the sides is the selling point and must stay open.",
       "id": "reconciliation-loop",
       "label": "Reconciliation loop",
       "metaphor": "Two sides are brought into agreement: before and after, expected and actual, plan and result, matched line by line.",
-      "scene": "Paired columns or states that visibly converge, with differences highlighted until they resolve."
+      "scene": "Paired columns or states that visibly converge, with differences highlighted until they resolve.",
+      "composition_modes": [
+        "split-bleed",
+        "ledger-hairline"
+      ]
     },
     {
       "avoid_when": "The flow is exploratory or creative and checkpoint language would make it feel like compliance.",
       "id": "gate-checkpoints",
       "label": "Gate checkpoints",
       "metaphor": "Progress passes through named gates: each section is a checkpoint with explicit pass criteria.",
-      "scene": "A sequence of gates the work must clear, each gate showing its checks and current state before the next opens."
+      "scene": "A sequence of gates the work must clear, each gate showing its checks and current state before the next opens.",
+      "composition_modes": [
+        "workspace-panel",
+        "ledger-hairline"
+      ]
     },
     {
       "avoid_when": "Numbers are scarce or sensitive, so a ledger frame would promise accounting the page cannot show.",
       "id": "ledger",
       "label": "Ledger",
       "metaphor": "The page is an account book: entries, balances and totals that add up in public.",
-      "scene": "Ruled entries with running totals, where pricing, proof and results are posted like ledger lines."
+      "scene": "Ruled entries with running totals, where pricing, proof and results are posted like ledger lines.",
+      "composition_modes": [
+        "ledger-hairline"
+      ]
     },
     {
       "avoid_when": "The product is hands-off or automated and a bench would imply manual effort the buyer is paying to avoid.",
       "id": "workshop-bench",
       "label": "Workshop bench",
       "metaphor": "The surface is a workbench: tools laid out in reach order, work in progress in the middle, finished pieces to the side.",
-      "scene": "A bench layout with the primary task centred, supporting tools around it, and completed work presented as output."
+      "scene": "A bench layout with the primary task centred, supporting tools around it, and completed work presented as output.",
+      "composition_modes": [
+        "mixed",
+        "ledger-hairline"
+      ]
     },
     {
       "avoid_when": "The data is immediate and operational rather than observed over distance or time; use control-room instead.",
       "id": "observatory",
       "label": "Observatory",
       "metaphor": "A place for watching distant signals: instruments pointed outward, readings brought into focus.",
-      "scene": "An instrument view with a wide field of signals, focus controls, and detailed readings on selection."
+      "scene": "An instrument view with a wide field of signals, focus controls, and detailed readings on selection.",
+      "composition_modes": [
+        "product-stage",
+        "workspace-panel"
+      ]
+    },
+    {
+      "id": "manifesto",
+      "label": "Manifesto",
+      "metaphor": "The page is a declaration: one large claim, then the evidence arranged as chapters under it.",
+      "scene": "Monumental opening statement followed by hairline chapters of proof, product and price.",
+      "avoid_when": "The buyer needs to compare many options quickly rather than be persuaded by one claim.",
+      "composition_modes": [
+        "monumental-type",
+        "frameless-editorial"
+      ]
+    },
+    {
+      "id": "field-guide",
+      "label": "Field guide",
+      "metaphor": "The page is a field guide to the subject: entries, plates and notes a reader can browse in any order.",
+      "scene": "Indexed entries with marginal notes and specimen imagery, each entry a section.",
+      "avoid_when": "There is a single urgent action and browsing would delay it.",
+      "composition_modes": [
+        "frameless-editorial",
+        "ledger-hairline"
+      ]
+    },
+    {
+      "id": "product-object",
+      "label": "Product object",
+      "metaphor": "The product object itself is the page: sections orbit, open and annotate the thing being sold.",
+      "scene": "One staged object at full bleed, with detail chapters that zoom into its parts and making.",
+      "avoid_when": "There is no tangible or visualisable product object to stage.",
+      "composition_modes": [
+        "product-stage",
+        "split-bleed"
+      ]
+    },
+    {
+      "id": "workshop-window",
+      "label": "Workshop window",
+      "metaphor": "The page is the shop window and the bench behind it: finished work in front, making visible behind.",
+      "scene": "Full-bleed finished work opening onto process, prices and booking in ledger rows.",
+      "avoid_when": "The business has no premises, making process or finished work to show.",
+      "composition_modes": [
+        "split-bleed",
+        "frameless-editorial"
+      ]
+    },
+    {
+      "id": "broadsheet",
+      "label": "Broadsheet",
+      "metaphor": "The page is a broadsheet front page: masthead, columns, rules and one dominant story.",
+      "scene": "Masthead and column grid with hairline rules; the lead story carries the offer, side columns carry proof.",
+      "avoid_when": "The surface is an app workspace where users operate controls rather than read.",
+      "composition_modes": [
+        "frameless-editorial",
+        "ledger-hairline"
+      ]
     }
   ],
-  "note": "Concept motif registry for brief.concept {id, metaphor, scene}. These are seeds, not a ceiling: a brief may author a new concept id when none of the seeds fits the surface, provided the metaphor and scene are concrete. The concept must be derived from the user task and surface, never from the project name (name-priming is warned in the brief audit), and must not repeat for the same project inside the diversity window.",
+  "note": "Concept motif registry for brief.concept {id, metaphor, scene}. These are seeds, not a ceiling: a brief may author a new concept id when none of the seeds fits the surface, provided the metaphor and scene are concrete. The concept must be derived from the user task and surface, never from the project name (name-priming is warned in the brief audit), and must not repeat for the same project inside the diversity window. v20.6: each seed carries composition_modes; panel-leaning seeds (console/control-room) are refused for editorial/frameless modes by the brief validator.",
   "version": "1.0"
 }

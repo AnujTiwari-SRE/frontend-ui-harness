@@ -4,6 +4,38 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.6.0] — 2026-12-19
+### Fixed — design + colour (diagnosis-led)
+- **Colour character constraint:** 11 character classes (added luxury,
+  kids-education, finance-trust) filter the v18 roll — uniform inside the
+  eligible set, ~50/50 preset/bespoke, loudness diagnostic only. Hue
+  rejection-sampling replaces the +60 purple shift; chroma sampled in
+  character [floor, cap]; harmony/neutral templates; pool floor ≥6
+  (26 curated presets, +6 new); 15 business themes. Validator/API fit is
+  MEASURED (banana-ultraviolet probe fails); roll/apply share one
+  derivation; explicit colour/preservation override recorded;
+  roll-3-options recorded in brief.colour_choice. 400-roll protocol:
+  fit 400/400 (was 201/400), magenta/rose serious 0, kids dark 6/50.
+  Watch cobalt + story nocturne reachability are gate assertions.
+- **Composition axis:** brief.composition {mode, product_object,
+  section_map framing/family/align/width/type/padding}; marketing ≥50%
+  frameless/hairline, boxed ≤1/3, card-grid+bento ≤1, no consecutive
+  identical rhythm, workspace exempt. Catalogue gains generated
+  box_load/framing/shell metadata; validator predicted box budget;
+  verify rendered box budget from computed styles; lint page aggregates
+  (sh+ps). Type floors: hero ≥56px@1440 (--text-display-xl/lg), H2
+  ≥32px ≥2 sizes. Blueprint 00 scoped to app physics + marketing
+  composition section, DESIGN type scale reconciled, Blueprint 03
+  frameless/product-stage routes first-class (numbering kept, mirror synced).
+- **Enhance-brief lock-in removed:** component-less frameless sections
+  lawful; shadcn only for genuinely interactive families (no kbd-as-FAQ);
+  content packs are menus (bento optional); theme-null strict-passes when
+  character classified; subject-token binding + cross-build art_direction
+  hash diversity; generic/low-entropy seeded briefs fail strict.
+  Family/source caps: watermelon+smoothui ≤40%, family ≤2 (hero/cta ≤1),
+  bespoke frameless excluded from quota denominator.
+- Catalogue version stamp 20.6.0 (1,309 components, 26 families).
+
 ## [20.5.0] — 2026-12-16
 ### Added
 - **Blueprints 33–37 (39-file library, 38 numbered 00–37):** opt-in

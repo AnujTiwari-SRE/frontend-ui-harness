@@ -89,7 +89,7 @@ This is the ONLY archetype for authenticated workspaces.
 ```
 Cadence: header → toolbar → table/list + inspector → status bar.
 
-## 2. The 20 curated OKLCH palettes
+## 2. The 26 curated OKLCH palettes
 
 Discipline: 1 primary + 2–3 undertone-matched neutrals + 1–2 accents
 (3–5 colours total). **Purple/violet is banned unless the user explicitly
@@ -101,7 +101,7 @@ a same-hue lightness ramp, never a rainbow. Every block also carries
 `--ring` (the primary, solved darker where it would fall under 3:1 on the
 background) — `scripts/check-palettes.mjs` gates all of it (v18).
 
-**v16 — the 20 palettes are named presets, not the ceiling.** The
+**v16 — the 26 palettes are named presets, not the ceiling.** The
 seed-hue derivation below is a palette *generator*: any hue 0–360 becomes
 a complete light + dark system, so the effective design space is
 **8 archetypes × unlimited hues × 7 voices**. The presets exist for
@@ -271,6 +271,57 @@ Note: citron primary takes **dark text** — see its `--primary-foreground` line
 --glow:oklch(0.55 0.14 38 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
 ```
 
+### Character-pool additions (v20.6 — clinic/luxury/kids/finance pool floor)
+
+**glacier-teal** (light)
+```css
+--background:oklch(0.97 0.006 200); --surface:oklch(0.95 0.007 198); --card:oklch(0.99 0.004 202); --elevated:oklch(1 0 0);
+--foreground:oklch(0.23 0.016 210); --muted-foreground:oklch(0.51 0.018 208); --border:oklch(0.828 0.01 200);
+--primary:oklch(0.52 0.1 195); --primary-subtle:oklch(0.925 0.03 195); --accent:oklch(0.55 0.09 160);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.52 0.1 195);
+--glow:oklch(0.52 0.1 195 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**porcelain-sage** (light)
+```css
+--background:oklch(0.965 0.008 120); --surface:oklch(0.945 0.009 118); --card:oklch(0.985 0.005 122); --elevated:oklch(1 0 0);
+--foreground:oklch(0.24 0.018 130); --muted-foreground:oklch(0.51 0.02 128); --border:oklch(0.82 0.012 120);
+--primary:oklch(0.54 0.09 155); --primary-subtle:oklch(0.925 0.028 155); --accent:oklch(0.58 0.08 85);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.54 0.09 155);
+--glow:oklch(0.54 0.09 155 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**ivory-brass** (light)
+```css
+--background:oklch(0.97 0.01 80); --surface:oklch(0.95 0.011 78); --card:oklch(0.99 0.006 82); --elevated:oklch(1 0 0);
+--foreground:oklch(0.24 0.018 65); --muted-foreground:oklch(0.51 0.02 68); --border:oklch(0.828 0.014 80);
+--primary:oklch(0.52 0.11 72); --primary-subtle:oklch(0.93 0.032 72); --accent:oklch(0.48 0.08 40);
+--primary-foreground:oklch(0.99 0 0); --ring:oklch(0.52 0.11 72);
+--glow:oklch(0.52 0.11 72 / 0.28); --gradient-surface:linear-gradient(180deg, var(--card), var(--surface));
+```
+**midnight-teal** (dark)
+```css
+--background:oklch(0.15 0.012 210); --surface:oklch(0.175 0.013 208); --card:oklch(0.205 0.014 206); --elevated:oklch(0.245 0.015 204);
+--foreground:oklch(0.93 0.01 200); --muted-foreground:oklch(0.67 0.014 202); --border:oklch(0.323 0.015 208);
+--primary:oklch(0.7 0.11 190); --primary-subtle:oklch(0.26 0.038 190); --accent:oklch(0.76 0.09 155);
+--primary-foreground:oklch(0.16 0.02 190); --ring:oklch(0.7 0.11 190);
+--glow:oklch(0.7 0.11 190 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+**coral-playroom** (dark)
+```css
+--background:oklch(0.155 0.01 40); --surface:oklch(0.18 0.011 42); --card:oklch(0.21 0.012 44); --elevated:oklch(0.25 0.013 46);
+--foreground:oklch(0.94 0.008 50); --muted-foreground:oklch(0.68 0.012 48); --border:oklch(0.324 0.013 42);
+--primary:oklch(0.7 0.16 28); --primary-subtle:oklch(0.27 0.045 30); --accent:oklch(0.78 0.13 190);
+--primary-foreground:oklch(0.16 0.02 28); --ring:oklch(0.7 0.16 28);
+--glow:oklch(0.7 0.16 28 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+**cobalt-night** (dark)
+```css
+--background:oklch(0.15 0.012 255); --surface:oklch(0.175 0.013 253); --card:oklch(0.205 0.014 251); --elevated:oklch(0.245 0.015 249);
+--foreground:oklch(0.94 0.008 250); --muted-foreground:oklch(0.68 0.012 252); --border:oklch(0.323 0.015 255);
+--primary:oklch(0.68 0.15 262); --primary-subtle:oklch(0.26 0.042 262); --accent:oklch(0.76 0.12 200);
+--primary-foreground:oklch(0.16 0.02 262); --ring:oklch(0.68 0.15 262);
+--glow:oklch(0.68 0.15 262 / 0.3); --gradient-surface:linear-gradient(180deg, var(--elevated), var(--card));
+```
+
 ### Geist / Developer Precision (v14, additive)
 
 **geist-void** (dark) — full token file: `core/themes/geist-void.css`
@@ -354,7 +405,7 @@ fixed design. Industry reasoning: `industry-typography-and-wordmark.md`
 (distilled from the ui-ux-pro-max basic skill, MIT; datasets not
 vendored — palettes still come from §2's roll, contrast-solved).
 
-### `core/business-themes.json` — 12 business themes
+### `core/business-themes.json` — 15 business themes
 
 `salon`, `tea-cafe`, `florist`, `repair-service`, `restaurant`,
 `clothing-retail`, `clinic`, `gym`, `bakery`, `law-firm`,
@@ -412,14 +463,14 @@ still governs every entry.
 ## 5. Palette character tags (v20, historical since v20.1)
 
 > v20.1: palette selection is the v18 roll (curated presets +
-> bespoke seed-hue, surface pools, purple-band shift,
+> bespoke seed-hue, surface pools, hue resampling inside character bands (no shift),
 > anti-repetition). The character tags below are seed guidance
 > only — no filter, cap, or gate reads them.
 
 
 Colour character is classified before the roll
 (`core/palette-characters.json`; full detail:
-`palette-character-and-accent-budget.md`). The 20 curated palettes above
+`palette-character-and-accent-budget.md`). The 26 curated palettes above
 are seeds/examples in a rich, AI-decided colour space — bespoke seed-hue
 generation with a rich combination (ink-brass, deep-green-brass,
 ivory-ink-cobalt, charcoal-lime, plum-cream, black-neon-red,

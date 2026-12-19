@@ -109,6 +109,10 @@ const goodBrief = async () => {
     stack: 'react-tailwind',
     concept: { id: 'workshop-bench', metaphor: 'A working bench of chairs and tools', scene: 'Services laid out like tools on a bench' },
     section_order: ['hero'],
+    character: { class: 'warm-local' }, palette: 'terracotta-linen', palette_family: 'orange',
+    colour_choice: { mode: 'roll', recorded: true },
+    composition: { mode: 'frameless-editorial', product_object: 'the chair',
+      section_map: [{ section: 'hero', family: 'monumental-type', framing: 'none', align: 'left', width: 'wide', type_tier: 'display-xl', padding_tier: 'xl' }] },
     art_direction: {
       rationale: 'A neighbourhood salon sells trust and craft: bench-order layout and price-first typography carry the booking decision.',
       anti_default: { cluster: 'cream-serif-terracotta', declaration: 'Warmth from photography and price clarity on token surfaces.' },
@@ -186,12 +190,12 @@ test('new endpoints require Bearer auth (401 without)', async () => {
   }
 });
 
-test('themes carries palette-character summary (8 classes, caps/budgets) + full registry', async () => {
+test('themes carries palette-character summary (11 classes, caps/budgets) + full registry', async () => {
   const r = await call('/v1/themes');
   assert.equal(r.status, 200);
   assert.equal(r.json.palette_characters_available, true);
-  assert.equal(r.json.counts.palette_characters, 8);
-  assert.equal(r.json.palette_characters.length, 8);
+  assert.equal(r.json.counts.palette_characters, 11);
+  assert.equal(r.json.palette_characters.length, 11);
   const calm = r.json.palette_characters.find(c => c.id === 'calm-professional');
   assert.ok(calm, 'calm-professional present');
   assert.equal(calm.serious, true);
@@ -199,39 +203,36 @@ test('themes carries palette-character summary (8 classes, caps/budgets) + full 
   assert.ok(calm.chroma_cap.primary > 0 && calm.richness_floor > 0);
   assert.ok(Array.isArray(calm.hue_bands.avoid));
   const full = await call('/v1/themes?full=1');
-  assert.equal(full.json.registries.palette_characters.characters.length, 8);
+  assert.equal(full.json.registries.palette_characters.characters.length, 11);
   const v = await call('/v1/version');
-  assert.equal(v.json.palette_characters, 8);
+  assert.equal(v.json.palette_characters, 11);
 });
 
-test('brief validate palette: character never gates (v20.1 v18 selection)', async () => {
+test('brief validate palette: measured character fit gates (v20.6)', async () => {
   const base = await goodBrief();
-  const loud = { ...base, character: { class: 'calm-professional' }, hue: 330, primary_chroma: 0.2,
+  const loud = { ...base, character: { class: 'calm-professional' }, palette: 'bespoke-330',
+    palette_family: 'magenta',
+    palette_resolved: { primary: { l: 0.55, c: 0.2, h: 330 }, accent: { l: 0.6, c: 0.15, h: 10 }, polarity: 'dark' },
     palette_rationale: 'Magenta lead for the ops console.', typography_rationale: 'Archivo display, Inter body; long names wrap.' };
   const rLoud = await call('/v1/brief/validate', { method: 'POST', body: { brief: loud, strict: true } });
-  assert.equal(rLoud.status, 200, JSON.stringify(rLoud.json.errors));
-  assert.ok(!rLoud.json.errors.some(e => e.code === 'palette_character_fit'));
-  assert.equal(rLoud.json.brief_audit.palette_character.fit, 'pass');
-  assert.equal(rLoud.json.brief_audit.palette_character.selection, 'v18-roll');
+  assert.equal(rLoud.status, 422, JSON.stringify(rLoud.json.errors));
+  assert.equal(rLoud.json.brief_audit.palette_character.fit, 'fail');
+  assert.equal(rLoud.json.brief_audit.palette_character.selection, 'character-constraint');
 
-  const calm = { ...base, character: { class: 'calm-professional' }, hue: 82, primary_chroma: 0.11,
-    palette_rationale: 'Deep ink neutrals, brass primary, cobalt counter-accent.',
+  const banana = { ...base, palette_family: 'banana-ultraviolet', character: 'luxury-kids-finance' };
+  const rBanana = await call('/v1/brief/validate', { method: 'POST', body: { brief: banana, strict: true } });
+  assert.equal(rBanana.status, 422, 'banana-ultraviolet probe must fail');
+
+  const calm = { ...base, character: { class: 'calm-professional' }, palette: 'midnight-copper',
+    palette_family: 'orange', polarity: 'dark',
+    palette_rationale: 'Deep ink neutrals, copper primary, quiet counter-accent.',
     typography_rationale: 'Archivo display, Inter body; long pipeline names wrap at 390px.' };
+  delete calm.palette_resolved;
   const rCalm = await call('/v1/brief/validate', { method: 'POST', body: { brief: calm, strict: true } });
-  assert.equal(rCalm.status, 200, JSON.stringify(rCalm.json.errors));
+  assert.equal(rCalm.status, 200, JSON.stringify(rCalm.json.errors) + JSON.stringify(rCalm.json.warnings));
   assert.equal(rCalm.json.brief_audit.palette_character.class, 'calm-professional');
-  assert.equal(rCalm.json.brief_audit.palette_character.accent_budget_pct, 8);
-  assert.match(rCalm.json.brief_audit.palette_rationale, /brass/);
-
-  const noRationale = { ...calm };
-  delete noRationale.palette_rationale; delete noRationale.typography_rationale;
-  const rStrict = await call('/v1/brief/validate', { method: 'POST', body: { brief: noRationale, strict: true } });
-  assert.equal(rStrict.status, 200, JSON.stringify(rStrict.json.errors));
-
-  const unknown = { ...calm, character: 'no-such-character' };
-  const rUnknown = await call('/v1/brief/validate', { method: 'POST', body: { brief: unknown } });
-  assert.equal(rUnknown.status, 200, JSON.stringify(rUnknown.json.errors));
-  assert.equal(rUnknown.json.brief_audit.palette_character.class, 'no-such-character');
+  assert.equal(rCalm.json.brief_audit.palette_character.accent_budget_pct, 4);
+  assert.equal(rCalm.json.brief_audit.palette_character.fit, 'pass');
 });
 
 test('brief validate v20.5 fields mirror CLI: trigger-missing strict-fails, valid passes, invalid 422', async () => {

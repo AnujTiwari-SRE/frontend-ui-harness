@@ -76,6 +76,9 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
+## v20.6 — design + colour fix (character constraint, composition axis)
+Palette character (11 classes incl. luxury/kids-education/finance-trust) constrains the v18 roll: uniform inside eligible, ~50/50 preset/bespoke, loudness diagnostic only, measured validator fit (400-roll fit 400/400, was 201/400; magenta/rose serious 0; kids dark 6/50). Briefs commit composition{mode,product_object,section_map}: marketing ≥50% frameless/hairline, boxed ≤1/3, card-grid+bento ≤1, hero ≥56px@1440, H2 ≥32px. Catalogue carries box_load/framing; verify measures rendered box budget. Component-less frameless sections lawful; content packs are menus.
+
 ## v20.5 — choreography, real 3D, contracts beside the cap
 
 Blueprint library: **39 files** (38 numbered blueprints 00–37 + ROUTER).
@@ -313,7 +316,7 @@ palette and API gates.
   expressive-portfolio, bold-game, editorial, commerce-trust,
   playful-consumer) with hue bands, chroma caps, richness floors and
   accent-area budgets (3–20%). Palette and typography are AI-decided
-  in a rich colour space: registries and the 20 curated palettes are
+  in a rich colour space: registries and the 26 curated palettes are
   seeds, bespoke seed-hue generation (incl. rich combinations —
   ink+brass, deep-green+brass, plum+cream, charcoal+lime, …) is
   first-class; guardrails only (AA role pairs, caps + budget,
@@ -375,7 +378,7 @@ Three workstreams, one honest summary: the kit now repairs the brief (not just t
 
 ## v16 additions — diversity enforcement: roll, don't reach
 - **The problem:** v13–v15 *advised* diversity, but the model wrote its own DesignBrief and reached for its favourite tuple every build — same colour, similar layout, and the per-project history meant the anti-repetition law compared against an empty ledger on every fresh scaffold.
-- **The roll law** (`scripts/roll-brief.mjs`, Stage 1): the `(archetype, palette, voice)` tuple is **drawn, not chosen** — ~50% from the 20 curated palettes, ~50% bespoke seed-hue (any hue 0–360 through the matrix derivation; the 20 are presets, not a ceiling — effective space 8 archetypes × unlimited hues × 7 voices). The roll mechanically excludes the last `diversityWindow` tuples (default 3); `--seed` makes a roll reproducible; `--variants 3` returns three distinct rolled directions for the user to pick (the Replit-canvas move); an override is legal only with a written reason recorded in `design-brief.json`; Homepage-Preservation Mode bypasses the roll.
+- **The roll law** (`scripts/roll-brief.mjs`, Stage 1): the `(archetype, palette, voice)` tuple is **drawn, not chosen** — ~50% from the 26 curated palettes, ~50% bespoke seed-hue (any hue 0–360 through the matrix derivation; the 20 are presets, not a ceiling — effective space 8 archetypes × unlimited hues × 7 voices). The roll mechanically excludes the last `diversityWindow` tuples (default 3); `--seed` makes a roll reproducible; `--variants 3` returns three distinct rolled directions for the user to pick (the Replit-canvas move); an override is legal only with a written reason recorded in `design-brief.json`; Homepage-Preservation Mode bypasses the roll.
 - **Global history:** one ledger for every project at `~/.ui-harness/memory/` (history, taste, lessons, `diversity-state.json`), seeded by the installers only when absent; project `memory/` remains the plain-chat fallback, and `--record-build` writes globally + mirrors locally.
 - **The sameness gate** (verify.mjs, report section `sameness`, advisory like the slop gate): verify measures the *rendered* page — dominant hues from computed styles (CTA first) bucketed into 12 families, plus the per-section layout signature — and warns `(diversity gate)` when either repeats inside the window. The fix is axis-local: re-roll the struck axis only (Wix's two-level regenerate). **Verify also records the build to the global history itself** — Stage 6 no longer depends on the agent remembering.
 - **Auto-improvement:** strikes accumulate per axis in `diversity-state.json`; `learn-from-feedback.mjs --analyze-sameness` turns ≥2 strikes on one axis into a `PROMOTION CANDIDATE` **and auto-grows the window 3 → 5 → 7**, with a distilled lesson — the loop is fed by the gate, not only by user feedback. Spec: `core/references/diversity-enforcement-and-sameness-gate.md` (10th reference).
@@ -481,7 +484,7 @@ cd frontend-ui-harness
 .\scripts\new-project.ps1 -Stack react -Dir .\my-app -Agent auto
 ```
 
-Repos: GitHub [`AnujTiwari-SRE/frontend-ui-harness`](https://github.com/AnujTiwari-SRE/frontend-ui-harness), GitLab [`ciago-technologies-group/frontend-ui-harness`](https://gitlab.com/ciago-technologies-group/frontend-ui-harness) (public) — same kit, same version, on both. (A private Bitbucket mirror is kept as backup.)
+Repos: GitHub [`AnujTiwari-SRE/frontend-ui-harness`](https://github.com/AnujTiwari-SRE/frontend-ui-harness), GitLab [`ciago-technologies-group/frontend-ui-harness`](https://gitlab.com/ciago-technologies-group/frontend-ui-harness) (public), Bitbucket [`anujtiwari-sre/frontend-ui-harness`](https://bitbucket.org/anujtiwari-sre/frontend-ui-harness) (Ciago Technologies project) — same kit, same version, on all three.
 
 ### Windows notes
 

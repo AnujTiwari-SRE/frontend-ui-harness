@@ -71,7 +71,16 @@ export const STACK_FRAMEWORK = {
 // licence page banning kit redistribution: distilled generic patterns only,
 // never quota evidence).
 export const NEW_LIBRARY_SOURCES = ['vengeance', 'skiper', 'twentyfirst', 'watermelon', 'motion', 'scrolltide', 'threeui', 'smoothui'];
-export const INTERACTIVE_FAMILIES = ['nav', 'faq', 'pricing', 'booking', 'cta', 'menu', 'comparison'];
+// v20.6: cta alone no longer forces a shadcn primitive (a CTA button is not
+// an interactive family needing one); shadcn is required only when a
+// genuinely interactive family is planned, and the primitive must match
+// that family's job (no kbd-as-FAQ plan pollution).
+export const INTERACTIVE_FAMILIES = ['nav', 'faq', 'pricing', 'booking', 'menu', 'comparison'];
+export const SHADCN_PRIMITIVE_JOBS = {
+  'shadcn-kbd': ['nav', 'menu'], 'shadcn-toaster': ['booking', 'pricing'],
+  'shadcn-combobox': ['nav', 'menu', 'comparison'], 'shadcn-data-table': ['comparison', 'pricing'],
+  'shadcn-date-picker': ['booking'], 'shadcn-command': ['nav', 'menu'],
+};
 export const SOURCE_MIX_MIN_SHARE = 0.4;
 export const SOURCE_MIX_MIN_PLAN = 3;
 
@@ -323,7 +332,7 @@ function exceptionRuleKind(rule) {
 // FAIL) instead of failing on unverifiable data.
 export function evaluateSourceMix({
   plan = [], catalogue = null, resolvedStack = DEFAULT_STACK,
-  exceptions = [], catalogueReadable = true,
+  exceptions = [], catalogueReadable = true, surface = null, composition = null,
 } = {}) {
   const failures = [];
   const warnings = [];
@@ -360,6 +369,34 @@ export function evaluateSourceMix({
   }
   const total = entries.length;
   const applies = total >= SOURCE_MIX_MIN_PLAN;
+  // v20.6 family/source caps + bespoke-frameless quota exclusion.
+  const marketing = ['landing', 'commerce', 'local-business', 'portfolio', 'editorial', 'devtools'].includes(lower(surface));
+  const familyCounts = new Map(); const sourceCounts = new Map();
+  let watermelonSmoothui = 0; const bespokeFrameless = [];
+  for (const entry of entries) {
+    const comp = map.get(entry.catalogue_id) || null;
+    const fam = lower(comp?.family || entry.family || '');
+    if (fam) familyCounts.set(fam, (familyCounts.get(fam) || 0) + 1);
+    const src = lower(comp?.source || entry.source || '');
+    if (src) sourceCounts.set(src, (sourceCounts.get(src) || 0) + 1);
+    if (entrySources(entry, comp).some((x) => x === 'watermelon' || x === 'smoothui')) watermelonSmoothui++;
+    if (entry.bespoke_frameless === true || entry.kind === 'bespoke-frameless') bespokeFrameless.push(entry.catalogue_id);
+  }
+  const familyCaps = { hero: 1, cta: 1, 'animation-transition': 2 };
+  if (marketing || composition) {
+    for (const [fam, n] of familyCounts) {
+      const cap = familyCaps[fam] ?? 2;
+      // hero +1 scene/template allowance: a second hero-family entry that is
+      // a scene/template (threeui/templates source) is allowed.
+      const sceneAllowance = fam === 'hero' && entries.some((e) => {
+        const c = map.get(e.catalogue_id); return lower(c?.family) === 'hero' && ['threeui'].includes(lower(c?.source));
+      }) ? 1 : 0;
+      if (n > cap + sceneAllowance) failures.push(`family cap: family "${fam}" planned ${n} times (cap ${cap}${sceneAllowance ? '+1 scene' : ''}) — diversify section families (v20.6)`);
+    }
+    if (total >= 5 && watermelonSmoothui / total > 0.4 + 1e-9) {
+      failures.push(`source cap: watermelon+smoothui ${watermelonSmoothui}/${total} (${Math.round(watermelonSmoothui / total * 100)}%) above 40% marketing ceiling — they are 89-90% card-cell sources; mix frameless sources (v20.6)`);
+    }
+  }
 
   const allComponents = [...map.values()];
   const familyCoverable = (family) => Boolean(family) && allComponents.some((c) =>
@@ -383,6 +420,7 @@ export function evaluateSourceMix({
     if (isShadcn(entry, comp)) shadcn += 1;
     if (isNewLibrary(entry, comp)) newLibraryTotal += 1;
     if (!catalogueReadable) continue;
+    if (entry.bespoke_frameless === true || entry.kind === 'bespoke-frameless') continue; // excluded from denominator, recorded below
     if (familyCoverable(family)) {
       coverable += 1;
       if (isNewLibrary(entry, comp)) newLibrary += 1;
@@ -391,6 +429,11 @@ export function evaluateSourceMix({
       uncoveredByFamily.get(family || '(unknown)').push(entry.catalogue_id);
     }
   }
+  if (bespokeFrameless.length) autoExceptions.push({
+    rule: 'source-mix-quota', kind: 'quota', auto: true, family: 'bespoke-frameless', stack: resolvedStack,
+    catalogue_ids: bespokeFrameless,
+    reason: 'bespoke frameless sections are excluded from the quota denominator (v20.6) — framelessness is not penalised',
+  });
   for (const [family, ids] of uncoveredByFamily) {
     autoExceptions.push({
       rule: 'source-mix-quota', kind: 'quota', auto: true, family, stack: resolvedStack,
@@ -417,6 +460,16 @@ export function evaluateSourceMix({
         Math.round(share * 100) + '%) are from new-library sources (vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/smoothui) (or vanilla ports with that ' +
         'lineage); at least 40% required — swap planned ids to the new libraries or record ' +
         'source_mix_exceptions=[{rule:"source-mix-quota", reason:"..."}]');
+    }
+    // shadcn primitive must match an interactive job actually planned.
+    for (const entry of entries) {
+      const comp = map.get(entry.catalogue_id) || null;
+      if (!isShadcn(entry, comp)) continue;
+      const jobs = SHADCN_PRIMITIVE_JOBS[entry.catalogue_id];
+      const fam = lower(comp?.family || entry.family || '');
+      if (jobs && !jobs.includes(fam) && !interactiveFamilies.some((f) => jobs.includes(f))) {
+        failures.push(`source-mix shadcn rule: "${entry.catalogue_id}" planned as family "${fam}" is plan pollution — this primitive serves ${jobs.join('|')}; use it as a primitive in a genuinely interactive section or drop it (v20.6)`);
+      }
     }
     if (interactiveFamilies.length) {
       shadcnPass = shadcn >= 1;
@@ -453,6 +506,11 @@ export function evaluateSourceMix({
     shadcn_pass: shadcnPass,
     stack: resolvedStack,
     exceptions: [...manual, ...autoExceptions],
+    family_counts: Object.fromEntries(familyCounts),
+    source_counts: Object.fromEntries(sourceCounts),
+    watermelon_smoothui: watermelonSmoothui,
+    watermelon_smoothui_share: total ? Math.round(watermelonSmoothui / total * 1000) / 1000 : null,
+    bespoke_frameless_excluded: bespokeFrameless,
     failures,
     warnings,
   };

@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "note": "Palette character classes (v20). Palette and typography are AI-DECIDED in a rich colour space: this registry and the 20 curated palettes are SEEDS/EXAMPLES, bespoke seed-hue generation is first-class. Character is classified before colour is rolled: surface/business infer it, --character states it, --allow-loud or an explicit user colour override lifts it. Within character, richness is REQUIRED: a dull all-grey safe default is a defect (richness floor per character), balanced against loud caps for serious tools. Guardrails only: AA contrast on all role pairs, accent caps + area budget, semantic status distinction, dark/light, anti-repetition, user override. Curated loudness/fits are COMPUTED from the matrix primary/accent OKLCH values (loudness = min(100, round((0.7*Cprimary+0.3*Caccent)/0.22*100))); scripts/check-palettes.mjs recomputes and fails on drift. Fit rule: primary chroma <= cap.primary AND accent chroma <= cap.accent AND richness floor met (max(primary,accent) chroma >= richness.chromaFloor, neutral monochrome primaries exempt \u2014 a calibrated domain accent replaces --primary there) AND (neutral primary OR hue in preferred and not in avoid).",
+  "version": "2.0",
+  "note": "Palette character classes (v20.6). Character is a CONSTRAINT/FILTER around the v18 roll, not a loudness ranking: classify first (explicit --character > business theme > surface+intent), filter/generate only inside the character, then choose UNIFORMLY inside the eligible set, keeping ~50/50 preset/bespoke (bespoke share rises only when the eligible preset pool for the drawn polarity is below the floor of 6, recorded in the roll). Loudness is a reported diagnostic only and never ranks, weights or selects. Explicit user colour / preservation / --allow-loud with a recorded reason overrides. Fit rule: primary chroma <= cap.primary AND accent chroma <= cap.accent AND richness floor met (max(primary,accent) >= richness.chromaFloor, neutral primaries exempt) AND (neutral primary OR hue in preferred and not in avoid). Bespoke hues are resampled (rejection) inside preferred-avoid, never shifted. scripts/check-palettes.mjs recomputes fits/loudness, pool floors and watch/story reachability and fails on drift.",
   "loudDefinition": "A palette/roll is LOUD for a character when primary chroma exceeds chromaCap.primary, or accent chroma exceeds chromaCap.accent, or a chromatic primary hue sits in hueBands.avoid (or outside preferred for bespoke draws).",
   "characters": [
     {
@@ -48,12 +48,28 @@
       "accentAreaBudgetPct": 4,
       "saturationCharacter": "muted",
       "chartPalette": {
-        "strategy": "categorical offsets [0,95,240,275,145] from primary hue, chroma <= 0.13, lightness steps carry category identity under colourblind simulation",
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.12,
         "notes": "Never a rainbow: five distinguishable-but-quiet series, grid/labels neutral."
       },
       "richness": {
         "chromaFloor": 0.09,
         "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      },
+      "darkChance": 0.5,
+      "harmony": [
+        "analogous",
+        "neutral-accent"
+      ],
+      "neutralTemplates": [
+        "cool-slate",
+        "same-hue",
+        "warm-ivory"
+      ],
+      "chartChromaCap": 0.12,
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
       }
     },
     {
@@ -99,12 +115,27 @@
       "accentAreaBudgetPct": 3,
       "saturationCharacter": "muted",
       "chartPalette": {
-        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.12, lightness steps for simulation safety",
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.11,
         "notes": "Status colours stay semantic (success/warning/danger), never chart series 1 by accident."
       },
       "richness": {
         "chromaFloor": 0.09,
         "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      },
+      "darkChance": 0.12,
+      "harmony": [
+        "analogous",
+        "neutral-accent"
+      ],
+      "neutralTemplates": [
+        "cool-slate",
+        "same-hue"
+      ],
+      "chartChromaCap": 0.11,
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
       }
     },
     {
@@ -154,12 +185,27 @@
       "accentAreaBudgetPct": 8,
       "saturationCharacter": "balanced",
       "chartPalette": {
-        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.14",
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.13,
         "notes": "Warm series first; cool series only as contrast, never the lead."
       },
       "richness": {
         "chromaFloor": 0.11,
         "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      },
+      "darkChance": 0.2,
+      "harmony": [
+        "analogous",
+        "split-complementary"
+      ],
+      "neutralTemplates": [
+        "warm-ivory",
+        "same-hue"
+      ],
+      "chartChromaCap": 0.13,
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
       }
     },
     {
@@ -193,12 +239,30 @@
       "accentAreaBudgetPct": 14,
       "saturationCharacter": "vivid",
       "chartPalette": {
-        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.17, lightness steps retained",
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.16,
         "notes": "Expressive does not mean indistinguishable: simulation check still gates."
       },
       "richness": {
         "chromaFloor": 0.14,
         "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      },
+      "darkChance": 0.5,
+      "harmony": [
+        "analogous",
+        "split-complementary",
+        "complementary"
+      ],
+      "neutralTemplates": [
+        "same-hue",
+        "counter-tint",
+        "warm-ivory",
+        "cool-slate"
+      ],
+      "chartChromaCap": 0.16,
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
       }
     },
     {
@@ -235,12 +299,28 @@
       "accentAreaBudgetPct": 20,
       "saturationCharacter": "vivid",
       "chartPalette": {
-        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.20, wide lightness steps",
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.18,
         "notes": "HUD legibility first: series must survive deuteranopia/protanopia simulation."
       },
       "richness": {
         "chromaFloor": 0.15,
         "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      },
+      "darkChance": 0.7,
+      "harmony": [
+        "split-complementary",
+        "complementary",
+        "analogous"
+      ],
+      "neutralTemplates": [
+        "cool-slate",
+        "same-hue"
+      ],
+      "chartChromaCap": 0.18,
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
       }
     },
     {
@@ -285,12 +365,27 @@
       "accentAreaBudgetPct": 5,
       "saturationCharacter": "muted",
       "chartPalette": {
-        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.13",
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.12,
         "notes": "Charts read as figures in print: direct labels preferred over legend colour alone."
       },
       "richness": {
         "chromaFloor": 0.09,
         "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      },
+      "darkChance": 0.3,
+      "harmony": [
+        "analogous",
+        "neutral-accent"
+      ],
+      "neutralTemplates": [
+        "warm-ivory",
+        "cool-slate"
+      ],
+      "chartChromaCap": 0.12,
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
       }
     },
     {
@@ -336,12 +431,28 @@
       "accentAreaBudgetPct": 6,
       "saturationCharacter": "balanced",
       "chartPalette": {
-        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.14",
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.13,
         "notes": "Sale/danger red stays semantic; do not spend it as a chart category."
       },
       "richness": {
         "chromaFloor": 0.1,
         "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      },
+      "darkChance": 0.25,
+      "harmony": [
+        "analogous",
+        "neutral-accent"
+      ],
+      "neutralTemplates": [
+        "warm-ivory",
+        "cool-slate",
+        "same-hue"
+      ],
+      "chartChromaCap": 0.13,
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
       }
     },
     {
@@ -376,12 +487,234 @@
       "accentAreaBudgetPct": 12,
       "saturationCharacter": "vivid",
       "chartPalette": {
-        "strategy": "categorical offsets [0,95,240,275,145], chroma <= 0.16",
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.15,
         "notes": "Playful series, serious labels: never colour-only meaning."
       },
       "richness": {
         "chromaFloor": 0.13,
         "rule": "max(primary, accent) chroma >= chromaFloor; accent hue at least 30 degrees from background tint hue in bespoke combinations; not-all-grey"
+      },
+      "darkChance": 0.4,
+      "harmony": [
+        "analogous",
+        "split-complementary",
+        "complementary"
+      ],
+      "neutralTemplates": [
+        "same-hue",
+        "warm-ivory",
+        "counter-tint"
+      ],
+      "chartChromaCap": 0.15,
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
+      }
+    },
+    {
+      "id": "luxury",
+      "label": "Luxury",
+      "serious": true,
+      "description": "Luxury retail, watches, hotels, editorial prestige. Warm metallic or deep jewel/ink; acid green and neon pink excluded; ivory-light or ink-dark neutrals.",
+      "surfaces": [
+        "landing",
+        "commerce",
+        "portfolio"
+      ],
+      "businessThemes": [
+        "luxury-retail"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            35,
+            95
+          ],
+          [
+            150,
+            265
+          ]
+        ],
+        "avoid": [
+          [
+            95,
+            150
+          ],
+          [
+            295,
+            355
+          ]
+        ]
+      },
+      "chromaCap": {
+        "primary": 0.13,
+        "accent": 0.1
+      },
+      "lightnessRange": {
+        "primary": [
+          0.38,
+          0.78
+        ]
+      },
+      "accentAreaBudgetPct": 5,
+      "saturationCharacter": "muted",
+      "darkChance": 0.65,
+      "harmony": [
+        "analogous",
+        "neutral-accent"
+      ],
+      "neutralTemplates": [
+        "warm-ivory",
+        "cool-slate"
+      ],
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
+      },
+      "chartChromaCap": 0.11,
+      "chartPalette": {
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.11,
+        "notes": "Red reserved semantic where stated; direct labels, never colour-only meaning."
+      },
+      "richness": {
+        "chromaFloor": 0.08,
+        "rule": "max(primary, accent) chroma >= chromaFloor; not-all-grey"
+      }
+    },
+    {
+      "id": "kids-education",
+      "label": "Kids & education",
+      "serious": false,
+      "description": "Children and learning products. Playful, rich, light-leaning (dark only by explicit override); muddy chartreuse primaries excluded.",
+      "surfaces": [
+        "landing",
+        "local-business"
+      ],
+      "businessThemes": [
+        "kids-education"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            0,
+            95
+          ],
+          [
+            125,
+            360
+          ]
+        ],
+        "avoid": [
+          [
+            95,
+            125
+          ]
+        ]
+      },
+      "chromaCap": {
+        "primary": 0.18,
+        "accent": 0.15
+      },
+      "lightnessRange": {
+        "primary": [
+          0.38,
+          0.78
+        ]
+      },
+      "accentAreaBudgetPct": 14,
+      "saturationCharacter": "vivid",
+      "darkChance": 0.1,
+      "harmony": [
+        "analogous",
+        "split-complementary",
+        "complementary"
+      ],
+      "neutralTemplates": [
+        "warm-ivory",
+        "same-hue"
+      ],
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
+      },
+      "chartChromaCap": 0.15,
+      "chartPalette": {
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.15,
+        "notes": "Red reserved semantic where stated; direct labels, never colour-only meaning."
+      },
+      "richness": {
+        "chromaFloor": 0.12,
+        "rule": "max(primary, accent) chroma >= chromaFloor; not-all-grey"
+      }
+    },
+    {
+      "id": "finance-trust",
+      "label": "Finance trust",
+      "serious": true,
+      "description": "Banking, payments, personal finance. Deep emerald/azure or brass; magenta/rose and citron excluded; red reserved semantic.",
+      "surfaces": [
+        "landing",
+        "commerce",
+        "dashboard"
+      ],
+      "businessThemes": [
+        "finance"
+      ],
+      "hueBands": {
+        "preferred": [
+          [
+            35,
+            80
+          ],
+          [
+            150,
+            265
+          ]
+        ],
+        "avoid": [
+          [
+            295,
+            360
+          ]
+        ]
+      },
+      "chromaCap": {
+        "primary": 0.13,
+        "accent": 0.11
+      },
+      "lightnessRange": {
+        "primary": [
+          0.38,
+          0.78
+        ]
+      },
+      "accentAreaBudgetPct": 5,
+      "saturationCharacter": "muted",
+      "darkChance": 0.35,
+      "harmony": [
+        "analogous",
+        "neutral-accent"
+      ],
+      "neutralTemplates": [
+        "cool-slate",
+        "warm-ivory"
+      ],
+      "bgChromaCap": {
+        "light": 0.012,
+        "dark": 0.016
+      },
+      "chartChromaCap": 0.12,
+      "chartPalette": {
+        "strategy": "character-capped categorical offsets, avoid-band series hues excluded for serious characters, lightness steps carry identity under CVD simulation",
+        "chromaCap": 0.12,
+        "notes": "Red reserved semantic where stated; direct labels, never colour-only meaning."
+      },
+      "richness": {
+        "chromaFloor": 0.09,
+        "rule": "max(primary, accent) chroma >= chromaFloor; not-all-grey"
       }
     }
   ],
@@ -405,7 +738,8 @@
         "expressive-portfolio",
         "editorial",
         "commerce-trust",
-        "playful-consumer"
+        "playful-consumer",
+        "kids-education"
       ],
       "richnessChroma": 0.14
     },
@@ -428,7 +762,8 @@
         "bold-game",
         "editorial",
         "commerce-trust",
-        "playful-consumer"
+        "playful-consumer",
+        "kids-education"
       ],
       "richnessChroma": 0.15
     },
@@ -449,7 +784,8 @@
         "calm-professional",
         "warm-local",
         "editorial",
-        "commerce-trust"
+        "commerce-trust",
+        "finance-trust"
       ],
       "richnessChroma": 0.11
     },
@@ -508,7 +844,8 @@
       "characterFits": [
         "expressive-portfolio",
         "bold-game",
-        "playful-consumer"
+        "playful-consumer",
+        "kids-education"
       ],
       "richnessChroma": 0.16
     },
@@ -529,7 +866,9 @@
         "calm-professional",
         "clean-clinical",
         "editorial",
-        "commerce-trust"
+        "commerce-trust",
+        "luxury",
+        "finance-trust"
       ],
       "richnessChroma": 0.1
     },
@@ -569,7 +908,8 @@
       "loudness": 38,
       "characterFits": [
         "calm-professional",
-        "editorial"
+        "editorial",
+        "luxury"
       ],
       "richnessChroma": 0.09
     },
@@ -590,7 +930,10 @@
         "calm-professional",
         "warm-local",
         "editorial",
-        "commerce-trust"
+        "commerce-trust",
+        "luxury",
+        "kids-education",
+        "finance-trust"
       ],
       "richnessChroma": 0.12
     },
@@ -612,7 +955,9 @@
         "clean-clinical",
         "warm-local",
         "editorial",
-        "commerce-trust"
+        "commerce-trust",
+        "luxury",
+        "finance-trust"
       ],
       "richnessChroma": 0.11
     },
@@ -634,7 +979,10 @@
         "warm-local",
         "editorial",
         "commerce-trust",
-        "playful-consumer"
+        "playful-consumer",
+        "luxury",
+        "kids-education",
+        "finance-trust"
       ],
       "richnessChroma": 0.13
     },
@@ -654,7 +1002,8 @@
       "characterFits": [
         "expressive-portfolio",
         "bold-game",
-        "playful-consumer"
+        "playful-consumer",
+        "kids-education"
       ],
       "richnessChroma": 0.17
     },
@@ -674,7 +1023,8 @@
       "characterFits": [
         "clean-clinical",
         "commerce-trust",
-        "playful-consumer"
+        "playful-consumer",
+        "kids-education"
       ],
       "richnessChroma": 0.13
     },
@@ -697,7 +1047,9 @@
         "warm-local",
         "editorial",
         "commerce-trust",
-        "playful-consumer"
+        "playful-consumer",
+        "kids-education",
+        "finance-trust"
       ],
       "richnessChroma": 0.13
     },
@@ -720,7 +1072,8 @@
         "bold-game",
         "editorial",
         "commerce-trust",
-        "playful-consumer"
+        "playful-consumer",
+        "kids-education"
       ],
       "richnessChroma": 0.15
     },
@@ -739,7 +1092,9 @@
       "loudness": 27,
       "characterFits": [
         "calm-professional",
-        "editorial"
+        "editorial",
+        "luxury",
+        "finance-trust"
       ],
       "richnessChroma": 0.09
     },
@@ -759,7 +1114,8 @@
       "characterFits": [
         "expressive-portfolio",
         "bold-game",
-        "playful-consumer"
+        "playful-consumer",
+        "kids-education"
       ],
       "richnessChroma": 0.15
     },
@@ -784,7 +1140,10 @@
         "bold-game",
         "editorial",
         "commerce-trust",
-        "playful-consumer"
+        "playful-consumer",
+        "luxury",
+        "kids-education",
+        "finance-trust"
       ],
       "richnessChroma": 0.007
     },
@@ -809,9 +1168,148 @@
         "bold-game",
         "editorial",
         "commerce-trust",
-        "playful-consumer"
+        "playful-consumer",
+        "luxury",
+        "kids-education",
+        "finance-trust"
       ],
       "richnessChroma": 0.006
+    },
+    "glacier-teal": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.52,
+        "c": 0.1,
+        "h": 195
+      },
+      "accent": {
+        "l": 0.55,
+        "c": 0.09,
+        "h": 160
+      },
+      "loudness": 44,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical",
+        "editorial",
+        "commerce-trust",
+        "luxury",
+        "finance-trust"
+      ],
+      "richnessChroma": 0.1
+    },
+    "porcelain-sage": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.54,
+        "c": 0.09,
+        "h": 155
+      },
+      "accent": {
+        "l": 0.58,
+        "c": 0.08,
+        "h": 85
+      },
+      "loudness": 40,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical",
+        "editorial",
+        "luxury",
+        "finance-trust"
+      ],
+      "richnessChroma": 0.09
+    },
+    "ivory-brass": {
+      "polarity": "light",
+      "primary": {
+        "l": 0.52,
+        "c": 0.11,
+        "h": 72
+      },
+      "accent": {
+        "l": 0.48,
+        "c": 0.08,
+        "h": 40
+      },
+      "loudness": 46,
+      "characterFits": [
+        "calm-professional",
+        "warm-local",
+        "editorial",
+        "commerce-trust",
+        "luxury",
+        "finance-trust"
+      ],
+      "richnessChroma": 0.11
+    },
+    "midnight-teal": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.7,
+        "c": 0.11,
+        "h": 190
+      },
+      "accent": {
+        "l": 0.76,
+        "c": 0.09,
+        "h": 155
+      },
+      "loudness": 47,
+      "characterFits": [
+        "calm-professional",
+        "clean-clinical",
+        "editorial",
+        "commerce-trust",
+        "luxury",
+        "finance-trust"
+      ],
+      "richnessChroma": 0.11
+    },
+    "coral-playroom": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.7,
+        "c": 0.16,
+        "h": 28
+      },
+      "accent": {
+        "l": 0.78,
+        "c": 0.13,
+        "h": 190
+      },
+      "loudness": 69,
+      "characterFits": [
+        "warm-local",
+        "expressive-portfolio",
+        "bold-game",
+        "playful-consumer",
+        "kids-education"
+      ],
+      "richnessChroma": 0.16
+    },
+    "cobalt-night": {
+      "polarity": "dark",
+      "primary": {
+        "l": 0.68,
+        "c": 0.15,
+        "h": 262
+      },
+      "accent": {
+        "l": 0.76,
+        "c": 0.12,
+        "h": 200
+      },
+      "loudness": 64,
+      "characterFits": [
+        "expressive-portfolio",
+        "bold-game",
+        "editorial",
+        "commerce-trust",
+        "playful-consumer",
+        "kids-education"
+      ],
+      "richnessChroma": 0.15
     }
   },
   "richnessDefinition": "A palette is DULL for a character when max(primary chroma, accent chroma) is below richness.chromaFloor (neutral monochrome exempt). Serious characters live between floor and cap: rich, never loud, never grey.",
@@ -823,7 +1321,9 @@
         "calm-professional",
         "editorial",
         "commerce-trust",
-        "warm-local"
+        "warm-local",
+        "luxury",
+        "finance-trust"
       ],
       "bgHueOffset": -10,
       "bgChromaLight": 0.008,
@@ -840,7 +1340,9 @@
         "warm-local",
         "editorial",
         "commerce-trust",
-        "clean-clinical"
+        "clean-clinical",
+        "luxury",
+        "finance-trust"
       ],
       "bgHueOffset": 0,
       "bgChromaLight": 0.01,
@@ -856,7 +1358,9 @@
         "calm-professional",
         "editorial",
         "commerce-trust",
-        "clean-clinical"
+        "clean-clinical",
+        "luxury",
+        "finance-trust"
       ],
       "bgHueOffset": -160,
       "bgChromaLight": 0.006,
@@ -872,7 +1376,8 @@
         "bold-game",
         "playful-consumer",
         "expressive-portfolio",
-        "calm-professional"
+        "calm-professional",
+        "kids-education"
       ],
       "bgHueOffset": 120,
       "bgChromaLight": 0.006,
@@ -887,7 +1392,8 @@
       "characters": [
         "expressive-portfolio",
         "playful-consumer",
-        "warm-local"
+        "warm-local",
+        "kids-education"
       ],
       "bgHueOffset": 60,
       "bgChromaLight": 0.014,
@@ -902,7 +1408,8 @@
       "characters": [
         "bold-game",
         "playful-consumer",
-        "expressive-portfolio"
+        "expressive-portfolio",
+        "kids-education"
       ],
       "bgHueOffset": 0,
       "bgChromaLight": 0.004,
@@ -917,7 +1424,8 @@
       "characters": [
         "calm-professional",
         "clean-clinical",
-        "commerce-trust"
+        "commerce-trust",
+        "finance-trust"
       ],
       "bgHueOffset": 20,
       "bgChromaLight": 0.008,
@@ -933,7 +1441,9 @@
         "warm-local",
         "editorial",
         "commerce-trust",
-        "clean-clinical"
+        "clean-clinical",
+        "luxury",
+        "finance-trust"
       ],
       "bgHueOffset": -60,
       "bgChromaLight": 0.014,
@@ -948,7 +1458,9 @@
       "characters": [
         "warm-local",
         "commerce-trust",
-        "editorial"
+        "editorial",
+        "luxury",
+        "finance-trust"
       ],
       "bgHueOffset": 20,
       "bgChromaLight": 0.014,
@@ -964,7 +1476,8 @@
         "calm-professional",
         "editorial",
         "bold-game",
-        "expressive-portfolio"
+        "expressive-portfolio",
+        "luxury"
       ],
       "bgHueOffset": 170,
       "bgChromaLight": 0.008,

@@ -221,3 +221,6 @@ the page around whatever happens to exist.
   real imports or included twins, concept scene rendered, markers
   on every planned component; a component it cannot use goes back
   through the brief (edit + re-validate), never a silent swap.
+
+## v20.6 design+colour fix
+Brief commits `character`, resolved palette, `colour_choice` (roll-3-options when colour is a real unspecified choice) and `composition{mode,product_object,section_map}`. Marketing ≥50% frameless/hairline, boxed ≤1/3, card-grid+bento ≤1, no consecutive identical rhythm, hero ≥56px@1440, H2 ≥32px ≥2 sizes; workspace exempt. Component-less frameless sections are lawful and must not be re-boxed by the builder; shadcn only for genuinely interactive families. Validator fit is measured; generic/low-entropy/subject-unbound art_direction and identical cross-build art_direction hash fail strict.

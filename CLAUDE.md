@@ -74,6 +74,16 @@
     reduced-motion fallback; missing art_direction fails --strict.
     Lint warns on measurable default-cluster tells (eyebrow overuse,
     gradient-text repeats, decorative numbered markers).
+14c. Composition (v20.6): brief commits composition{mode,
+    product_object, section_map[{section,family,framing,align,
+    width,type_tier,padding_tier}]}. Marketing: >=50%
+    frameless/hairline, boxed <=1/3, card-grid+bento <=1, no
+    consecutive identical rhythm, hero >=56px@1440
+    (--text-display-xl/lg), H2 >=32px >=2 sizes; workspace exempt.
+    Component-less frameless sections are lawful; shadcn only for
+    genuinely interactive families; watermelon+smoothui <=40% of
+    plan, family <=2 (hero/cta <=1), bespoke frameless excluded
+    from quota denominator. Catalogue carries box_load/framing.
 15. Head contract (v11): title (10-65 chars), description (50-170),
     absolute canonical, OG set + JSON-LD, one h1, main landmark;
     robots.txt + sitemap.xml in the static root. lint seo-* +
@@ -106,13 +116,16 @@
 1. DESIGNBRIEF (<=22 lines, before any code): ROLL, DON'T REACH
    (v16) — the (archetype, palette, voice) tuple is DRAWN by
    scripts/roll-brief.mjs --surface <class> / --business <id>
-   (12 business themes in core/business-themes.json, 21
+   (15 business themes in core/business-themes.json, 21
    font pairings in core/font-pairings.json drawn inside the
-   rolled voice; palette SELECTION is the v18 roll — 20 curated
-   presets + bespoke seed-hue ~50/50 (v20.1 rollback of v20
-   character-class selection by user ruling; palette-characters
-   registry is seed guidance only, never a filter/cap/gate;
-   explicit user colour overrides the roll); v18 surface pools:
+   rolled voice; palette SELECTION is the v18 roll inside a
+   v20.6 CHARACTER CONSTRAINT — 11 character classes (incl.
+   luxury/kids-education/finance-trust) filter 26 curated presets
+   + bespoke seed-hue ~50/50, uniform inside the eligible set,
+   loudness diagnostic only, fit MEASURED by the validator;
+   explicit user colour/preservation overrides with a recorded
+   reason; colour as a real unspecified choice = roll-3-options
+   recorded in brief.colour_choice); surface pools:
    workspace/dashboard L8-only, Geist only on devtools, etc.;
    ~50% curated / ~50% bespoke seed-hue, primary contrast-solved
    >=4.55:1, use primary.light/dark verbatim), never hand-picked;

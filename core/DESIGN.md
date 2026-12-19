@@ -3,9 +3,11 @@
 ## Typography hierarchy & scale
 | Role | Size / line-height | Weight | Token usage |
 |---|---|---|---|
-| Display | 36/40 | 600 | text-foreground, tracking tight |
+| Display (app) | 36/40 | 600 | --text-display, tracking tight |
+| Display (marketing) | clamp(3.5rem,8vw,7.5rem) | 600 | --text-display-xl; hero ≥56px@1440, ≥40px@390 |
 | H1 | 30/36 | 600 | one per page |
-| H2 | 24/32 | 600 | section heads |
+| H2 (app) | 18–22 | 600 | --text-h2 section heads |
+| H2 (marketing) | ≥32, ≥2 sizes/page | 600 | --text-h2-marketing / -sm |
 | H3 | 18/28 | 600 | card titles |
 | Body | 16/24 (app UI may use 14/20) | 400 | text-foreground |
 | Small / muted | 14/20, 12/16 | 400 | text-muted-foreground |
@@ -21,7 +23,7 @@ Use only 4, 8, 12, 16, 24, 32, 48, 64, 80, 96, 128 (`--space-*`). Between a labe
 - **Card padding tiers:** `--card-pad-compact` 16 (KPI tiles, timeline, dense lists) · `--card-pad` 20 (standard) · `--card-pad-lg` 24 (feature/chart/pricing) · `--card-pad-xl` 32 (hero/bento feature, empty states). Header bottom padding = tier - 8; footer top padding = tier - 8.
 
 ## Surface layering & elevation levels 0-4 (v18)
-Page = bg-background. Regions (sidebar, table wrapper) = bg-surface or bg-muted. Raised content = bg-card with border-border and shadow-sm. Floating = bg-elevated / bg-popover with shadow-md.
+Page = bg-background. **Separation menu (v20.6, chosen per composition section_map): none (type + whitespace, marketing default) · hairline (rule only) · tint-band · boxed (bg-card + border + shadow) · stage.** Regions (sidebar, table wrapper) = bg-surface or bg-muted. Raised content = bg-card with border-border and shadow-sm. Floating = bg-elevated / bg-popover with shadow-md.
 Elevation is a named level, never an ad-hoc shadow. Light: soft layered shadows tinted by `--foreground` (never raw black slabs). Dark: specular top edge (`inset 0 1px 0 0 oklch(1 0 0 / 0.06)`) + border carries the separation; the drop shadow only grounds the layer.
 | Level | Token / class | Use |
 |---|---|---|
@@ -44,7 +46,7 @@ Pick one per surface in the Architect blueprint and stay in it for the whole sur
 Test order is mobile first: if 390 works, scale up; never the reverse.
 
 ## Anti-slop prohibitions (explicit)
-No default purple/indigo gradients. No unprompted 3-card bento grids. No heavy drop shadows (elevation 3-4 / shadow-lg-xl is for drawers and modals only; resting cards are level 1). No double borders. No emoji UI icons. No centred-everything app layouts. No fake data that reads as filler.
+No default purple/indigo gradients. No unprompted 3-card bento grids. Marketing: ≥50% frameless/hairline sections, boxed ≤1/3, card-grid+bento ≤1 (composition axis, v20.6); bento proof sections only in bento-boxed mode or with a functional reason. No heavy drop shadows (elevation 3-4 / shadow-lg-xl is for drawers and modals only; resting cards are level 1). No double borders. No emoji UI icons. No centred-everything app layouts. No fake data that reads as filler.
 
 ## Bad vs. Good — Pair 1: colour
 BAD:
@@ -138,7 +140,7 @@ GOOD:
 Type is set optically, not by raw scale steps. Fluid sizes come from tokens: `--text-display`, `--text-h1`, `--text-h2` (clamp-based, in tokens.css).
 - Hero/Display: `text-[length:var(--text-display)] font-semibold tracking-[-0.03em] leading-[1.08]`
 - Page H1: `text-[length:var(--text-h1)] font-semibold tracking-[-0.02em] leading-[1.15]`
-- Section H2: `text-[length:var(--text-h2)] font-semibold tracking-[-0.015em] leading-[1.25]` — H2 always renders 16px–18px, visibly larger than the 14px body; a flat 14px section heading is a defect (verify.mjs fails any page whose largest h2 is no bigger than body text).
+- Section H2 renders 16px–18px in app surfaces and ≥32px on marketing (v20.6 reconciled scale above).
 - Dark surfaces use the deep obsidian-slate ladder in tokens.css (background L 0.125, surface 0.155, card 0.185, elevated 0.225, border 0.265) with the specular card top edge (`inset 0 1px 0 0 oklch(1 0 0 / 0.06)` in `--shadow-sm`/`--shadow-md`); chalky L ≥ 0.18 canvases and loud L ≥ 0.35 borders are banned (verify.mjs dark-canvas gate).
 - Card Title H3: `text-sm font-semibold tracking-[-0.01em] leading-snug`
 - Body: `text-sm leading-relaxed text-foreground`; editorial/long-form: `text-base leading-[1.65] max-w-prose`
@@ -162,7 +164,7 @@ Type is set optically, not by raw scale steps. Fluid sizes come from tokens: `--
 - Section rhythm uses the fluid tier tokens: `py-[var(--space-section-md)]` default bands, `-lg` hero/CTA, `-sm` editorial chapters, `-xl` monumental heroes (see Spacing rhythm).
 
 ## v0 Precision & Anti-Slop Rules
-- **Bento & Interactive Proof:** marketing/feature sections pair a `BentoGrid` (`grid-cols-1 md:grid-cols-6` or 12, asymmetric `col-span-4` + `col-span-2` cards) with interactive mini-UI previews — a `CodePreviewCard`, live filter toggles, sparklines — instead of static walls of text or icon-feature rows. Every bento card proves something with a working miniature, not a paragraph.
+- **Bento & Interactive Proof (bento-boxed mode / functional reason only, v20.6):** marketing/feature sections pair a `BentoGrid` (`grid-cols-1 md:grid-cols-6` or 12, asymmetric `col-span-4` + `col-span-2` cards) with interactive mini-UI previews — a `CodePreviewCard`, live filter toggles, sparklines — instead of static walls of text or icon-feature rows. Every bento card proves something with a working miniature, not a paragraph.
 - **Command-First & Responsive Overlays:** every authenticated workspace shell (AppShell or PageHeader) exposes a ⌘K / Ctrl+K `CommandPalette` trigger with `<Kbd>` hints. Modal forms and detail inspectors use `ResponsiveDialog`: desktop `Dialog` at >= 768px, mobile bottom `Drawer` at < 768px with safe-area padding. One overlay component, two native shapes — never a cramped desktop modal squeezed onto a phone.
 - **Domain-Authentic Copy & Anti-Slop:** never `Lorem ipsum`, `John Doe`, `Jane Doe`, `Acme Inc`, `test@example.com`, emoji inside headings/buttons/badges, or un-tokenized rainbow/purple-cyan AI gradients (`from-purple-*`, `from-indigo-* to-cyan-*`) — lint flags the copy and gradient clichés. Write concise, realistic domain microcopy and action-oriented button labels (`Create workspace`, `Export CSV`, `Run verification`), never generic `Submit` or `Click here`.
 - **Hairline & Segmented Control Craft:** dividers are 1px `border-border` hairlines, never shadows-as-borders. Segmented controls are compact `Tabs` (`bg-surface p-1 rounded-lg`, active trigger `rounded-md`). Any ID, token, URL or code block gets a `CopyButton` with Copy -> Check micro-feedback. Numbers anywhere in chrome (latencies, counts, shortcuts) are `tabular-nums`.

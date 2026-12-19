@@ -232,6 +232,36 @@ if ($HookStdin) {
         if ($LASTEXITCODE -ne 0) { Note "contracts: check-contracts gate failed (see violations above)" }
       }
     }
+
+    # v20.6 page-level aggregates (mirror of lint-ui.sh page_aggregate):
+    # card-cell / py-16 shell / identical text-3xl h2 / eyebrow / bg-surface
+    # band counts across PAGE files; hard when brief commits frameless mode.
+    # NOTE: untested on Windows (no pwsh here) - mirrors the .sh twin.
+    $briefMode = ""
+    foreach ($cand in @((Join-Path $Target "design-brief.json"), "design-brief.json")) {
+      if (Test-Path $cand) {
+        $m = Select-String -Path $cand -Pattern '"mode"\s*:\s*"([a-z-]+)"' | Select-Object -First 1
+        if ($m) { $briefMode = $m.Matches[0].Groups[1].Value }
+        break
+      }
+    }
+    $agg = @{ "card-cell" = 0; "py-16-shell" = 0; "identical-text-3xl-h2" = 0; "eyebrow" = 0; "bg-surface-band" = 0 }
+    $aggPatterns = @{ "card-cell" = 'rounded-(xl|lg|2xl)[^"]*border[^"]*bg-card'; "py-16-shell" = 'py-16';
+      "identical-text-3xl-h2" = '<h2[^>]*text-3xl'; "eyebrow" = 'uppercase[^"]*tracking-(wide|widest)'; "bg-surface-band" = 'bg-surface' }
+    foreach ($f in $files) {
+      if ((Split-Path $f -Leaf) -notin @("App.tsx","App.jsx","page.tsx","page.jsx","index.html","main.tsx")) { continue }
+      $text = Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue
+      if (-not $text) { continue }
+      foreach ($k in $agg.Keys) { $agg[$k] += ([regex]::Matches($text, $aggPatterns[$k])).Count }
+    }
+    $aggThresholds = @{ "card-cell" = 6; "py-16-shell" = 3; "identical-text-3xl-h2" = 3; "eyebrow" = 4; "bg-surface-band" = 4 }
+    $hardAgg = $briefMode -in @("frameless-editorial","ledger-hairline","monumental-type","product-stage","split-bleed")
+    foreach ($k in $agg.Keys) {
+      if ($agg[$k] -gt $aggThresholds[$k]) {
+        if ($hardAgg) { Note "page-aggregate: $k count $($agg[$k]) above $($aggThresholds[$k]) for composition mode $briefMode - reframe sections frameless/hairline (v20.6 box budget)" }
+        else { Warn "page-aggregate: $k count $($agg[$k]) above $($aggThresholds[$k]) - boxes/rhythm monotony risk (v20.6)" }
+      }
+    }
     Invoke-Typecheck $Target
   }
 }

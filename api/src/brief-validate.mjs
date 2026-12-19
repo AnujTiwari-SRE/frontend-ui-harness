@@ -13,12 +13,11 @@
 // brief.diversity_baton.previous, fallback_reason enum, and (v20) palette
 // v20.5 additive fields (motion_choreography / scene_3d / contracts,
 // trigger-gated missing-warn, invalid always errors) mirror the CLI.
-// character: character/palette_character + palette_rationale/
-// typography_rationale accepted; a stated serious character rejects a
-// loud avoid-band hue / over-cap primary chroma exactly as the CLI does
-// (allow_loud / character.allowLoud lifts it), and a stated character
-// without the proof-manifest rationales warns (strict fails). Pure and
-// deterministic: same brief + same kit registries => same report.
+// v20.6: character is a constraint around the v18 roll and fit is MEASURED
+// from resolved colours against core/palette-characters.json (11 classes
+// incl. luxury/kids-education/finance-trust); unknown character/palette/
+// palette_family errors (banana-ultraviolet probe fails). Composition axis
+// + predicted box budget mirror the CLI. Pure and deterministic.
 
 export const SLOP_PHRASES = [
   'clean minimal', 'sophisticated trustworthy', 'elevate experience',
@@ -60,7 +59,7 @@ const NON_COPY_KEY = /(^|_)(id|ids|url|uri|href|src|path|seed|version|hash|sha|c
 // copy_voice.avoid (a ban list — naming slop there is not using it).
 // palette_rationale/typography_rationale are the proof manifest (design
 // reasoning, e.g. "390px", "4 percent budget"), not customer copy.
-const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale', 'motion_choreography', 'scene_3d', 'contracts', 'active_blueprints', 'blueprints', 'blueprint_ids', 'intent_blueprints', 'intent', 'motion_intent', 'scene_intent']);
+const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale', 'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'color_choice', 'palette_resolved', 'bespoke_params', 'active_blueprints', 'blueprints', 'blueprint_ids', 'intent_blueprints', 'intent', 'motion_intent', 'scene_intent']);
 
 function walkCopy(value, field, out) {
   if (typeof value === 'string') { out.push({ field, text: value }); return; }
@@ -239,15 +238,101 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   }
   if (!themeId && !pairingId) warn('missing_field', 'theme', 'brief picks no business theme or font pairing');
 
-  // Palette (v20.1 rollback, mirror of scripts/enhance-brief.mjs):
-  // selection is the v18 roll; a stated character is recorded as
-  // historical seed guidance only and never rejects the brief.
+  // Palette (v20.6 measured mirror of scripts/enhance-brief.mjs).
   const rawChar = brief.character ?? brief.palette_character ?? null;
   const charClass = (isObj(rawChar) ? firstString(rawChar, ['class', 'id']) : firstString(brief, ['character', 'palette_character']))
     ?.toLowerCase() || null;
   const paletteRationale = firstString(brief, ['palette_rationale', 'paletteRationale']);
   const typographyRationale = firstString(brief, ['typography_rationale', 'typographyRationale']);
-  const paletteCharacter = { class: charClass, fit: 'pass', accent_budget_pct: 8, loud: false, selection: 'v18-roll' };
+  const FAMILIES12 = ['red','orange','amber','chartreuse','green','emerald','cyan','azure','blue','violet','magenta','rose','neutral'];
+  const paletteFamily = firstString(brief, ['palette_family', 'paletteFamily'])?.toLowerCase() || null;
+  if (paletteFamily && !FAMILIES12.includes(paletteFamily)) {
+    err('palette-family-enum', 'palette_family', `palette_family "${paletteFamily}" is not one of ${FAMILIES12.join('|')}`);
+  }
+  const reg = kit?.paletteCharacters;
+  const character = charClass && reg?.byId ? reg.byId.get(charClass) : null;
+  if (charClass && reg?.available && !character) {
+    err('palette-character-unknown', 'character', `character "${charClass}" is not in core/palette-characters.json`);
+  }
+  const paletteId = firstString(brief, ['palette']);
+  if (paletteId && reg?.curatedPalettes && !reg.curatedPalettes[paletteId] && !/^bespoke-(neutral-)?\d+$/.test(paletteId)) {
+    err('palette-unknown', 'palette', `palette "${paletteId}" is not a curated preset or bespoke-<hue>`);
+  }
+  const asOklch = (v) => {
+    if (isObj(v) && Number.isFinite(v.c) && Number.isFinite(v.h)) return v;
+    if (typeof v === 'string') { const m = v.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/); if (m) return { l: +m[1], c: +m[2], h: +m[3] }; }
+    return null;
+  };
+  let resolved = null;
+  if (isObj(brief.palette_resolved) && asOklch(brief.palette_resolved.primary)) {
+    resolved = { primary: asOklch(brief.palette_resolved.primary), accent: asOklch(brief.palette_resolved.accent),
+      polarity: brief.palette_resolved.polarity || brief.polarity || 'light' };
+  } else if (paletteId && reg?.curatedPalettes?.[paletteId]) {
+    const pal = reg.curatedPalettes[paletteId];
+    resolved = { primary: pal.primary, accent: pal.accent, polarity: brief.polarity || pal.polarity };
+  } else if (isObj(brief.primary) && asOklch(brief.primary[brief.polarity === 'dark' ? 'dark' : 'light'])) {
+    resolved = { primary: asOklch(brief.primary[brief.polarity === 'dark' ? 'dark' : 'light']), accent: null, polarity: brief.polarity || 'light' };
+  }
+  const inBands = (h, bands = []) => bands.some(([a, b]) => h >= a && h <= b);
+  let paletteCharacter;
+  if (!character) {
+    paletteCharacter = { class: charClass, fit: 'unmeasured', accent_budget_pct: null, loud: null, loudness: null, selection: 'legacy-no-character', reasons: [] };
+    if (surface && !charClass) warn('palette-character-missing', 'character', 'no palette character classified for a surfaced brief (strict fails)');
+  } else if (!resolved) {
+    paletteCharacter = { class: charClass, fit: 'unmeasured', accent_budget_pct: character.accentAreaBudgetPct, loud: null, loudness: null, selection: 'character-constraint', reasons: ['palette not resolvable'] };
+    warn('palette-unresolved', 'palette', 'character classified but palette cannot be resolved — fit unmeasured (strict fails)');
+  } else {
+    const reasons = []; const pri = resolved.primary, acc = resolved.accent;
+    const neutral = pri.c < 0.03;
+    if (!neutral && !inBands(pri.h, character.hueBands.preferred)) reasons.push(`primary hue ${Math.round(pri.h)} outside ${charClass} preferred bands`);
+    if (!neutral && inBands(pri.h, character.hueBands.avoid)) reasons.push(`primary hue ${Math.round(pri.h)} in ${charClass} avoid band`);
+    if (pri.c > character.chromaCap.primary + 1e-9) reasons.push(`primary chroma ${pri.c} > cap ${character.chromaCap.primary}`);
+    if (acc && acc.c > character.chromaCap.accent + 1e-9) reasons.push(`accent chroma ${acc.c} > cap ${character.chromaCap.accent}`);
+    const richness = Math.max(pri.c, acc?.c || 0);
+    const dull = !neutral && richness < character.richness.chromaFloor - 1e-9;
+    if (dull) reasons.push(`richness ${richness} below floor ${character.richness.chromaFloor}`);
+    const loud = reasons.some((r) => /avoid|outside|> cap/.test(r));
+    const bypass = Boolean(brief.explicit_colour || brief.explicit_color || brief.preservationMode || rawChar?.allow_loud || brief.allow_loud);
+    const overrideReason = brief.colour_override_reason || rawChar?.override_reason || brief.override_reason || null;
+    paletteCharacter = { class: charClass, fit: reasons.length ? 'fail' : 'pass',
+      accent_budget_pct: character.accentAreaBudgetPct, loud, dull,
+      loudness: Math.min(100, Math.round((0.7 * pri.c + 0.3 * (acc?.c || 0)) / 0.22 * 100)),
+      selection: 'character-constraint', reasons,
+      ...(bypass ? { bypass: true, override_reason: overrideReason } : {}) };
+    if (reasons.length && !(bypass && overrideReason)) {
+      if (character.serious && loud) err('palette-character-fit', 'palette', `palette does not fit serious character ${charClass}: ${reasons.join('; ')}`);
+      else warn('palette-character-fit', 'palette', `palette does not fit character ${charClass}: ${reasons.join('; ')} (strict fails)`);
+    }
+  }
+  // Composition axis mirror (core rules; CLI is canonical).
+  const comp = isObj(brief.composition) ? brief.composition : null;
+  const marketingSurface = ['landing','commerce','local-business','portfolio','editorial','devtools'].includes(surface || '');
+  let compositionAudit = { present: Boolean(comp), mode: comp?.mode || null, pass: false };
+  if (!comp) {
+    if (marketingSurface) warn('composition-missing', 'composition', 'brief.composition {mode, product_object, section_map} required for marketing surfaces (strict fails)');
+    compositionAudit.pass = !marketingSurface;
+  } else {
+    const map = Array.isArray(comp.section_map) ? comp.section_map : [];
+    const ordered = (Array.isArray(brief.section_order) ? brief.section_order : []).map((x) => String(isObj(x) ? (x.id ?? x.name) : x).toLowerCase());
+    const mapped = map.map((e) => String(e?.section || '').toLowerCase());
+    if (ordered.length && JSON.stringify(mapped) !== JSON.stringify(ordered)) {
+      err('composition-section-map', 'composition.section_map', 'section_map must cover section_order exactly, in order');
+    }
+    const frameless = map.filter((e) => ['none','hairline'].includes(String(e?.framing || '').toLowerCase())).length;
+    const boxed = map.filter((e) => String(e?.framing || '').toLowerCase() === 'boxed').length;
+    const cardBento = map.filter((e) => ['card-grid','bento'].includes(String(e?.family || '').toLowerCase()) && !e?.functional_box_reason).length;
+    compositionAudit = { present: true, mode: comp.mode || null, sections: map.length,
+      frameless_share: map.length ? Math.round(frameless / map.length * 1000) / 1000 : null,
+      boxed_share: map.length ? Math.round(boxed / map.length * 1000) / 1000 : null,
+      card_grid_bento: cardBento, pass: true };
+    if (marketingSurface && comp.mode !== 'inventory-demo' && comp.mode !== 'workspace-panel') {
+      if (compositionAudit.frameless_share < 0.5) err('composition-frameless-share', 'composition.section_map', 'frameless/hairline sections below 50% marketing floor');
+      if (compositionAudit.boxed_share > 1 / 3 + 1e-9) err('composition-boxed-share', 'composition.section_map', 'boxed sections above 1/3 marketing ceiling');
+      if (cardBento > 1) err('composition-card-grid-bento', 'composition.section_map', 'card-grid + bento above ceiling 1 on marketing');
+      if (comp.mode === 'bento-boxed' && !comp.functional_box_reason) err('composition-boxed-mode', 'composition.mode', 'bento-boxed needs functional_box_reason or explicit user instruction');
+    }
+    compositionAudit.pass = !errors.some((e) => String(e.field || '').startsWith('composition'));
+  }
 
   // Diversity vs previous baton.
   const baton = brief.diversity_baton ?? brief.diversityBaton;
@@ -303,9 +388,19 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     if (exc.some(e => !isObj(e) || !e.reason)) err('source_mix_exception_reason','source_mix_exceptions','every source_mix exception needs a reason');
     if (planIds.length >= 3 && sourceMix.share !== null && sourceMix.share < 0.4 && !hasExc('source-mix-quota'))
       err('source-mix-quota','component_plan',`source-mix quota: ${sourceMix.new_library}/${entries.length} planned components from new-library sources (<40%)`);
-    const INTERACTIVE = new Set(['nav','faq','pricing','booking','cta','menu','comparison']);
+    const INTERACTIVE = new Set(['nav','faq','pricing','booking','menu','comparison']);
     if (entries.some(e => INTERACTIVE.has(e.family)) && sourceMix.shadcn === 0 && !hasExc('shadcn-interactive') && !hasExc('shadcn-primitive'))
       err('shadcn-primitive','component_plan','interactive families planned but no shadcn primitive in plan');
+    const ws = entries.filter(e => e.source === 'watermelon' || e.source === 'smoothui').length;
+    sourceMix.watermelon_smoothui = ws;
+    if (marketingSurface && entries.length >= 5 && ws / entries.length > 0.4)
+      err('source-cap','component_plan',`watermelon+smoothui ${ws}/${entries.length} above 40% marketing ceiling`);
+    const famCounts = {};
+    for (const e of entries) famCounts[e.family] = (famCounts[e.family] || 0) + 1;
+    for (const [fam, n] of Object.entries(famCounts)) {
+      const cap = fam === 'hero' || fam === 'cta' ? 1 : 2;
+      if (marketingSurface && n > cap) err('family-cap','component_plan',`family "${fam}" planned ${n} times (cap ${cap})`);
+    }
   }
   // art_direction mirror (v20.3): missing warns; generic/unplaced fails.
   const art = isObj(brief.art_direction) ? brief.art_direction : null;
@@ -313,7 +408,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   if (!art) warn('art_direction_missing','art_direction','brief.art_direction {rationale, anti_default, orchestrated_moment, type_layout_intent} required (strict)');
   else {
     const rationale = typeof art.rationale === 'string' ? art.rationale.trim() : '';
-    if (rationale.length < 60 || /\b(modern and clean|clean and modern|visually appealing|eye-catching|stunning design)\b/i.test(rationale))
+    if (rationale.length < 60 || /\b(modern and clean|clean and modern|visually appealing|eye-catching|stunning design|polished digital experience|features and benefits|thoughtful layout|card grids throughout|nice website)\b/i.test(rationale) || new Set(rationale.toLowerCase().replace(/\s+/g,'')).size <= 4)
       err('art-direction-generic','art_direction.rationale','rationale must be >=60 chars, subject-specific, no stock phrases');
     const om = isObj(art.orchestrated_moment) ? art.orchestrated_moment : {};
     const ordered = (Array.isArray(brief.section_order) ? brief.section_order : []).map(x => String(isObj(x) ? (x.id ?? x.name) : x).toLowerCase());
@@ -454,7 +549,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       palette_rationale: paletteRationale,
       typography_rationale: typographyRationale,
       diversity: { previous_present: previousList.length > 0, checked: diversityChecked, repeated_axes: repeatedAxes, current },
-      stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix, art_direction: artDirection,
+      stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix, art_direction: artDirection, composition: compositionAudit,
       motion_choreography: motionAudit, scene_3d: sceneAudit, contracts: contractsAudit,
       catalogue: { available: kit ? kit.catalogue.available : null, checked_ids: ids, missing_ids: missingIds },
     },

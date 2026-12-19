@@ -15,7 +15,7 @@ to complain. Researched against Lovable, v0, Wix (Shuffle), and Replit
 - The brief's `(layoutArchetype, palette/hueFamily, typographyVoice)`
   tuple comes from `node scripts/roll-brief.mjs`. The model does not
   choose it; the script draws it.
-- **Pool & weighting:** ~50% of draws pick uniformly from the 20 curated
+- **Pool & weighting:** ~50% of draws pick uniformly from the 26 curated
   matrix palettes; ~50% draw a bespoke hue (uniform 0–360) run through
   the seed-hue derivation. Archetype is uniform over L1–L8, voice uniform
   over the 7 voices. Bespoke hues in the purple/violet band (255–295)

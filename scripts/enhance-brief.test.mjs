@@ -23,7 +23,7 @@ function validBrief() {
     concept: {
       id: 'workshop-bench',
       metaphor: 'The page is a workbench: services and prices laid out in reach order, booking in the middle.',
-      scene: 'Bench layout with the service list, finished-work gallery and booking panel centred.',
+      scene: 'Bench layout: monumental-type hero, ledger-rows services, frameless-reel gallery and booking panel in reach order.',
     },
     request: {
       raw: 'website for my salon in Indiranagar, haircut 499, rated 4.9 from 212 reviews',
@@ -45,7 +45,10 @@ function validBrief() {
     },
     business_theme: 'salon',
     archetype_seed: 'L3',
-    palette_family: 'rose',
+    palette_family: 'orange',
+    palette: 'terracotta-linen',
+    character: { class: 'warm-local', source: 'business-theme' },
+    colour_choice: { mode: 'roll', recorded: true },
     palette_roles: {
       background: '--background',
       surface: '--card',
@@ -68,12 +71,25 @@ function validBrief() {
       { catalogue_id: 'sections-atmospheric-footer', family: 'footer', section: 'footer' },
     ],
     section_order: ['hero', 'services', 'gallery', 'booking', 'map-hours', 'cta', 'footer'],
+    composition: {
+      mode: 'frameless-editorial',
+      product_object: 'the chair-side price board',
+      section_map: [
+        { section: 'hero', family: 'monumental-type', framing: 'none', align: 'left', width: 'wide', type_tier: 'display-xl', padding_tier: 'xl' },
+        { section: 'services', family: 'ledger-rows', framing: 'hairline', align: 'left', width: 'narrow', type_tier: 'h2-marketing', padding_tier: 'lg' },
+        { section: 'gallery', family: 'frameless-reel', framing: 'none', align: 'left', width: 'full', type_tier: 'h2-marketing-sm', padding_tier: 'md' },
+        { section: 'booking', family: 'panel', framing: 'boxed', align: 'left', width: 'narrow', type_tier: 'h2-marketing', padding_tier: 'lg', functional_box_reason: 'booking form controls' },
+        { section: 'map-hours', family: 'ledger-rows', framing: 'hairline', align: 'left', width: 'wide', type_tier: 'h2-marketing-sm', padding_tier: 'md' },
+        { section: 'cta', family: 'prose-column', framing: 'none', align: 'left', width: 'narrow', type_tier: 'display-lg', padding_tier: 'xl' },
+        { section: 'footer', family: 'hairline-index', framing: 'hairline', align: 'left', width: 'wide', type_tier: 'body', padding_tier: 'sm' },
+      ],
+    },
     sections: [
       { id: 'hero', headline: 'Haircuts in Indiranagar, booked by the slot',
         copy: 'A haircut is ₹499. Rated 4.9 from 212 reviews.' },
     ],
     art_direction: {
-      rationale: 'A neighbourhood salon sells trust and craft: bench-order layout, price-first typography and chair-side photography carry the booking decision.',
+      rationale: 'Studio Nine salon in Indiranagar sells trust and craft: bench-order layout, price-first typography and chair-side photography carry the booking decision.',
       anti_default: { cluster: 'cream-serif-terracotta', declaration: 'Warmth comes from photography and price clarity on token surfaces, not a cream serif template.' },
       orchestrated_moment: { section: 'hero', description: 'Hero headline settles once with the price chip; everything after stays still.', reduced_motion_fallback: 'Static headline and price chip, no movement.' },
       type_layout_intent: { display_role: 'Display voice is direct and price-led at large scale.', layout_rhythm: 'Tight bench rhythm: short sections, prices always in reach.' },
@@ -115,6 +131,8 @@ function validBrief() {
       motion_choreography: { present: false, trigger: false, pass: true },
       scene_3d: { present: false, trigger: false, pass: true },
       contracts: { present: false, trigger: false, pass: true },
+      composition: { mode: 'frameless-editorial', pass: true },
+      colour_choice: { mode: 'roll', recorded: true },
       verdict: 'pass',
       fallback_reason: null,
     },
@@ -202,7 +220,7 @@ test('diversity repeat against the previous build is rejected', () => {
   const brief = validBrief();
   brief.diversity_baton.previous = {
     archetype: 'L3',
-    palette_family: 'rose',
+    palette_family: 'orange',
     font_pairing: 'instrument-manrope',
     component_ids: brief.component_plan.map((e) => e.catalogue_id),
   };
@@ -291,58 +309,95 @@ test('CLI runs when invoked through a symlinked path (main-guard realpath)', () 
   }
 });
 
-// --- v20.1 palette rollback: character never gates selection ---
-test('loud dashboard brief is NOT rejected by character (v18 palette selection)', () => {
+// --- v20.6 palette character constraint: measured fit gates ---
+test('loud magenta dashboard brief IS rejected by character (v20.6)', () => {
   const brief = validBrief();
   brief.request.surface = 'dashboard';
   brief.business_theme = 'devtools-saas';
   brief.character = { class: 'calm-professional', source: 'inferred' };
   brief.palette_family = 'magenta';
+  brief.palette = 'bespoke-330';
+  brief.palette_resolved = { primary: { l: 0.55, c: 0.18, h: 330 }, accent: { l: 0.6, c: 0.15, h: 10 }, polarity: 'dark' };
   const { report } = run(brief);
-  assert.ok(!codes(report.errors).includes('palette-character-fit'), JSON.stringify(report.errors));
+  assert.ok(codes(report.errors).includes('palette-character-fit'), JSON.stringify(report.errors));
+  assert.equal(report.brief_audit.palette_character.fit, 'fail');
+  assert.equal(report.brief_audit.palette_character.loud, true);
+  assert.equal(report.brief_audit.palette_character.selection, 'character-constraint');
+});
+
+test('banana-ultraviolet probe FAILS strict (v20.6 measured validator)', () => {
+  const brief = validBrief();
+  brief.palette_family = 'banana-ultraviolet';
+  brief.character = { class: 'luxury-kids-finance', source: 'explicit' };
+  const { status, report } = run(brief, ['--strict']);
+  assert.equal(status, 1);
+  assert.ok(codes(report.errors).includes('palette-family-enum'));
+  assert.ok(codes(report.errors).includes('palette-character-unknown'));
+});
+
+test('dashboard brief passes strict with measured palette_character audit', () => {
+  const brief = validBrief();
+  brief.request.surface = 'dashboard';
+  brief.business_theme = 'devtools-saas';
+  brief.character = { class: 'calm-professional', source: 'inferred' };
+  brief.palette_family = 'orange';
+  brief.palette = 'midnight-copper';
+  brief.polarity = 'dark';
+  brief.composition = { mode: 'workspace-panel', section_map: brief.section_order.map((section) => ({ section, family: 'panel', framing: 'boxed' })) };
+  brief.palette_rationale = 'Deep ink neutrals with a muted copper primary and quiet counter-accent.';
+  brief.typography_rationale = 'Archivo display with Inter body; headings wrap long product names at 390px without clipping.';
+  brief.diversity_baton.previous.palette_family = 'azure';
+  const { status, report } = run(brief, ['--strict']);
+  assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
   assert.equal(report.brief_audit.palette_character.class, 'calm-professional');
   assert.equal(report.brief_audit.palette_character.fit, 'pass');
-  assert.equal(report.brief_audit.palette_character.loud, false);
-  assert.equal(report.brief_audit.palette_character.selection, 'v18-roll');
+  assert.equal(report.brief_audit.palette_character.accent_budget_pct, 4);
+  assert.equal(report.brief_audit.palette_character.selection, 'character-constraint');
 });
 
-test('dashboard brief passes strict with palette_character audit recorded', () => {
+test('brief without character fails strict (character must be classified)', () => {
   const brief = validBrief();
-  brief.request.surface = 'dashboard';
-  brief.business_theme = 'devtools-saas';
-  brief.character = { class: 'calm-professional', source: 'inferred' };
-  brief.palette_family = 'azure';
-  brief.palette_rationale = 'Deep ink neutrals with a muted azure primary and brass counter-accent.';
-  brief.typography_rationale = 'Archivo display with Inter body; headings wrap long product names at 390px without clipping.';
-  brief.diversity_baton.previous.palette_family = 'amber';
+  delete brief.character;
+  const { status, report } = run(brief, ['--strict']);
+  assert.equal(status, 1);
+  assert.ok(codes(report.warnings).includes('palette-character-missing'));
+});
+
+test('theme-null with character classified passes strict (v20.6)', () => {
+  const brief = validBrief();
+  brief.business_theme = null;
+  brief.brief_audit.theme = null;
   const { status, report } = run(brief, ['--strict']);
   assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
-  assert.deepEqual(report.brief_audit.palette_character,
-    { class: 'calm-professional', fit: 'pass', accent_budget_pct: 8, loud: false, selection: 'v18-roll' });
-  assert.ok(report.brief_audit.palette_rationale.includes('brass'));
-  assert.ok(report.brief_audit.typography_rationale.includes('390px'));
-  assert.equal(report.brief_audit.diversity_distance.measured, true);
-  assert.ok(report.brief_audit.diversity_distance.score > 0.5);
 });
 
-test('brief without character audits as unclassified and still passes strict shape', () => {
-  const { status, report } = run(validBrief());
-  assert.equal(status, 0, JSON.stringify(report.errors));
-  assert.deepEqual(report.brief_audit.palette_character,
-    { class: null, fit: 'pass', accent_budget_pct: 8, loud: false, selection: 'v18-roll' });
-});
-
-test('character without rationale no longer fails strict (rationale optional)', () => {
+test('generic seeded brief FAILS strict (v20.6 art-direction hardening)', () => {
   const brief = validBrief();
-  brief.request.surface = 'dashboard';
-  brief.business_theme = 'devtools-saas';
-  brief.character = { class: 'calm-professional', source: 'inferred' };
-  brief.palette_family = 'azure';
-  brief.diversity_baton.previous.palette_family = 'amber';
+  brief.art_direction.rationale = 'A polished digital experience that will showcase features and benefits with a thoughtful layout for users everywhere.';
+  brief.art_direction.type_layout_intent.layout_rhythm = 'Consistent card grids with equal padding throughout every section of the page.';
+  const { status } = run(brief, ['--strict']);
+  assert.equal(status, 1);
+});
+
+test('boxed composition over budget FAILS (v20.6)', () => {
+  const brief = validBrief();
+  brief.composition.section_map = brief.section_order.map((section) => ({
+    section, family: 'card-grid', framing: 'boxed', align: 'center', width: 'wide', type_tier: 'h2', padding_tier: 'lg' }));
+  const { status, report } = run(brief, ['--strict']);
+  assert.equal(status, 1);
+  assert.ok(codes(report.errors).some((c) => c.startsWith('composition-')));
+});
+
+test('component-less frameless sections pass strict (v20.6)', () => {
+  const brief = validBrief();
+  brief.section_order = [...brief.section_order.slice(0, 6), 'manifesto', 'footer'];
+  brief.composition.section_map = [
+    ...brief.composition.section_map.slice(0, 6),
+    { section: 'manifesto', family: 'monumental-type', framing: 'none', align: 'left', width: 'full', type_tier: 'display-xl', padding_tier: 'xl', component_less: true },
+    brief.composition.section_map[6],
+  ];
   const { status, report } = run(brief, ['--strict']);
   assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
-  assert.ok(!codes(report.warnings).includes('palette-rationale-missing'));
-  assert.equal(report.brief_audit.palette_rationale, null);
 });
 
 // --- v20.2 stack picker, concept, source-mix quota ---
@@ -365,6 +420,13 @@ function adapterPlan(suffix) {
   ];
 }
 function withPlan(brief, plan) {
+  const sections = [...new Set(plan.map((e) => e.section))];
+  const fams = ['monumental-type','ledger-rows','frameless-reel','prose-column','hairline-index','split-bleed','product-object','data-table'];
+  brief.composition = { mode: 'frameless-editorial', product_object: 'the chair-side price board',
+    section_map: sections.map((section, i) => ({ section, family: fams[i % fams.length],
+      framing: i % 3 === 2 ? 'tint-band' : (i % 2 ? 'hairline' : 'none'),
+      align: 'left', width: ['wide','narrow','full'][i % 3], type_tier: 'h2-marketing',
+      padding_tier: ['xl','lg','md','sm'][i % 4] })) };
   brief.component_plan = plan;
   brief.section_order = [...new Set(plan.map((e) => e.section))];
   return brief;
@@ -396,7 +458,7 @@ test('source-mix quota passes on the valid brief and is audited with auto-except
   assert.equal(report.brief_audit.concept_repeat.status, 'pass');
 });
 
-test('quota: plan of only sections/aceternity fails quota and shadcn rules', () => {
+test('quota: plan of only sections/aceternity fails quota (shadcn only for interactive families, v20.6)', () => {
   const brief = withPlan(validBrief(), [
     { catalogue_id: 'sections-hero-split-proof', family: 'hero', section: 'hero' },
     { catalogue_id: 'aceternity-bento-grid', family: 'bento', section: 'services' },
@@ -406,7 +468,7 @@ test('quota: plan of only sections/aceternity fails quota and shadcn rules', () 
   const { status, report } = run(brief);
   assert.equal(status, 1);
   assert.ok(codes(report.errors).includes('source-mix-quota'), JSON.stringify(report.errors));
-  assert.ok(codes(report.errors).includes('source-mix-shadcn'));
+  assert.ok(!codes(report.errors).includes('source-mix-shadcn'), 'cta is not interactive; no shadcn injection');
   assert.equal(report.brief_audit.source_mix.share, 0);
   assert.equal(report.brief_audit.source_mix.shadcn, 0);
 });
@@ -421,12 +483,11 @@ test('quota exception with a reason passes and is audited; without a reason it f
   const excepted = withPlan(validBrief(), plan);
   excepted.source_mix_exceptions = [
     { rule: 'source-mix-quota', reason: 'Client supplied approved section designs for this rebuild.' },
-    { rule: 'shadcn-interactive', reason: 'Booking runs on the client widget, no shadcn primitive fits.' },
   ];
   const ok = run(excepted);
   assert.equal(ok.status, 0, JSON.stringify(ok.report.errors));
   const manual = ok.report.brief_audit.source_mix.exceptions.filter((e) => !e.auto);
-  assert.equal(manual.length, 2);
+  assert.equal(manual.length, 1);
   assert.ok(manual.every((e) => e.reason));
 
   const silent = withPlan(validBrief(), plan);
@@ -447,7 +508,8 @@ test('concept: strict mode requires it, plain string normalises to a slug id', (
   const plain = validBrief();
   plain.concept = 'Workshop Bench';
   const ok = run(plain, ['--strict']);
-  assert.equal(ok.status, 0, JSON.stringify(ok.report.errors) + JSON.stringify(ok.report.warnings));
+  assert.equal(ok.status, 1, 'plain-string concept fails strict in v20.6');
+  assert.ok(codes(ok.report.warnings).includes('concept-plain-string'));
   assert.equal(ok.report.brief_audit.concept.id, 'workshop-bench');
 });
 
@@ -468,15 +530,15 @@ test('concept repeat: same project in the window fails, different project warns'
 test('concept name-priming is warned in the audit', () => {
   const brief = validBrief();
   brief.concept = {
-    id: 'salon-ledger',
-    metaphor: 'A salon ledger of chairs, prices and bookings.',
-    scene: 'Ledger entries for each service with running totals.',
+    id: 'studio-nine-ledger',
+    metaphor: 'A studio-nine ledger of chairs, prices and bookings kept by hand.',
+    scene: 'Ledger-rows entries for each service with running totals and chair times.',
   };
   const { status, report } = runWithHistory(brief, []);
   assert.equal(status, 0, JSON.stringify(report.errors));
   assert.ok(codes(report.warnings).includes('concept-name-priming'));
   assert.equal(report.brief_audit.concept_name_priming.primed, true);
-  assert.ok(report.brief_audit.concept_name_priming.tokens.includes('salon'));
+  assert.ok(report.brief_audit.concept_name_priming.tokens.includes('studio'));
 });
 
 test('stack picker: every canonical value validates with its route plan', () => {

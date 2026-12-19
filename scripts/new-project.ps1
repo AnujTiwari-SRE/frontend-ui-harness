@@ -55,6 +55,8 @@ foreach ($v in @("verify.mjs", "playwright.config.ts", "visual-checklist.md")) {
 New-Item -ItemType Directory -Force -Path (Join-Path $Dir "scripts/lib"), (Join-Path $Dir "verification/vendor"), (Join-Path $Dir "content-packs") | Out-Null
 Copy-Item (Join-Path $Kit "scripts/lib/color.mjs") (Join-Path $Dir "scripts/lib/color.mjs") -Force
 Copy-Item (Join-Path $Kit "scripts/lib/component-plan.mjs") (Join-Path $Dir "scripts/lib/component-plan.mjs") -Force
+Copy-Item (Join-Path $Kit "scripts/lib/palette-character.mjs") (Join-Path $Dir "scripts/lib/palette-character.mjs") -Force
+Copy-Item (Join-Path $Kit "scripts/lib/composition.mjs") (Join-Path $Dir "scripts/lib/composition.mjs") -Force
 Copy-Item (Join-Path $Kit "verification/vendor/axe.min.js") (Join-Path $Dir "verification/vendor/axe.min.js") -Force
 Copy-Item (Join-Path $Kit "verification/vendor/README.md") (Join-Path $Dir "verification/vendor/README.md") -Force
 Copy-Item (Join-Path $Kit "core/content-packs/*.md") (Join-Path $Dir "content-packs") -Force

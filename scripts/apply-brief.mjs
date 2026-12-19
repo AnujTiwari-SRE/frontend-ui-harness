@@ -18,7 +18,7 @@
 //                                [--dry-run]
 // Brief fields read: palette | seedHue/hue (+bespoke) | tokens/extractedTokens,
 // polarity, typographyVoice/voice, fonts {display, body, mono},
-// v20.1: brief.character/combination are ignored (v18 palette selection).
+// v20.6: brief.character + bespoke_params constrain derivation (single roll/apply derivation).
 //
 // v20 role tokens: every derived theme also carries the full role set —
 // success/warning/destructive/info as subtle-tint + border pairs whose
@@ -33,6 +33,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOklch, formatOklch, contrastRatio, solveLightness, hexToOklch, gamutMapOklch } from './lib/color.mjs'
+import { loadPaletteRegistry, characterFromBrief, combinationById, NEUTRAL_TEMPLATES, inBands, normHue } from './lib/palette-character.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const round = (n, d = 3) => Math.round(n * 10 ** d) / 10 ** d
@@ -149,15 +150,30 @@ export function statusTokens(bgStr, polarity) {
 // red/green under deuteranopia/protanopia simulation, lightness does
 // not. Chroma is capped (character cap when the brief states one).
 export const CHART_OFFSETS = [0, 95, 240, 275, 145]
-export function chartTokens(primaryStr, polarity, chromaCap) {
+export function chartTokens(primaryStr, polarity, chromaCap, character = null) {
   const p = parseOklch(primaryStr)
   const dark = polarity === 'dark'
   const H = p.c < 0.03 ? 230 : p.h // neutral primary: anchor charts on azure
-  const cap = chromaCap ?? (dark ? 0.14 : 0.13)
+  const cap = chromaCap ?? character?.chartChromaCap ?? (dark ? 0.14 : 0.13)
   const lightness = dark ? [0.60, 0.88, 0.70, 0.88, 0.75] : [0.45, 0.75, 0.55, 0.75, 0.60]
+  // v20.6: serious characters exclude avoid-band series hues (no purple
+  // chart series on a clinic/finance dashboard by default). Offending
+  // offsets are reflected/shifted until outside the avoid band while
+  // keeping >=25deg separation; distinction/CVD gates unchanged.
+  const hues = []
+  for (const offset of CHART_OFFSETS) {
+    let h = normHue(H + offset)
+    if (character?.serious) {
+      let tries = 0
+      while (inBands(h, character.hueBands.avoid) && tries < 12) { h = normHue(h + (tries % 2 ? -55 : 55)); tries++ }
+      let guard = 0
+      while (hues.some((x) => Math.min(Math.abs(x - h), 360 - Math.abs(x - h)) < 25) && guard < 12) { h = normHue(h + 30); guard++ }
+    }
+    hues.push(h)
+  }
   const out = {}
-  CHART_OFFSETS.forEach((offset, i) => {
-    out['chart-' + (i + 1)] = ok(lightness[i], Math.min(cap, dark ? 0.14 : 0.13), H + offset)
+  hues.forEach((h, i) => {
+    out['chart-' + (i + 1)] = ok(lightness[i], Math.min(cap, dark ? 0.14 : 0.13), h)
   })
   return out
 }
@@ -201,7 +217,7 @@ export function expandBlock(partial, polarity, opts = {}) {
     const deepInk = ok(0.08, 0.01, parsed ? parsed.h : bg.h)
     t['accent-brand-foreground'] = contrastRatio(WHITE, brand) >= contrastRatio(deepInk, brand) ? WHITE : deepInk
   }
-  const chart = chartTokens(t.primary, polarity, opts.chartChromaCap)
+  const chart = chartTokens(t.primary, polarity, opts.chartChromaCap, opts.character || null)
   for (const [k, v] of Object.entries(chart)) t[k] ??= v
   t.glow ??= fmt({ ...parseOklch(t.primary), alpha: 0.28 })
   t['gradient-surface'] ??= dark ? 'linear-gradient(180deg, var(--elevated), var(--card))' : 'linear-gradient(180deg, var(--card), var(--surface))'
@@ -214,14 +230,24 @@ export function oppositeBlock(primaryStr, polarity, accentStr, opts = {}) {
   const p = parseOklch(primaryStr)
   const H = p.c < 0.03 ? 255 : p.h
   const dark = polarity === 'dark'
-  const seed = { l: dark ? 0.7 : 0.56, c: Math.max(p.c, 0.03), h: H }
+  const capC = opts.character?.chromaCap?.primary ?? Infinity
+  const floorC = opts.character?.richness?.chromaFloor ?? 0.03
+  const seed = { l: dark ? 0.7 : 0.56, c: Math.min(Math.max(p.c, Math.min(floorC, capC)), capC === Infinity ? Math.max(p.c, 0.03) : capC), h: H }
   const { primary, fg } = primaryWithForeground(seed, polarity)
   const base = dark
     ? { background: ok(0.145, 0.012, H), surface: ok(0.17, 0.013, H), card: ok(0.2, 0.014, H), elevated: ok(0.24, 0.015, H),
         foreground: ok(0.94, 0.008, H), 'muted-foreground': ok(0.68, 0.014, H), border: ok(0.325, 0.015, H) }
     : { background: ok(0.97, 0.006, H), surface: ok(0.95, 0.007, H), card: ok(0.995, 0.003, H), elevated: ok(1, 0, 0),
         foreground: ok(0.2, 0.014, H), 'muted-foreground': ok(0.5, 0.016, H), border: ok(0.83, 0.008, H) }
-  return expandBlock({ ...base, primary, 'primary-foreground': fg, ...(accentStr ? { accent: accentStr } : {}) }, polarity, opts)
+  // v20.6: opposite-polarity accent is re-solved (lightness for polarity,
+  // chroma capped by character), never copied verbatim.
+  let accent = accentStr
+  if (accentStr) {
+    const a = parseOklch(accentStr)
+    if (a) accent = ok(dark ? Math.max(a.l, 0.68) : Math.min(a.l, 0.58),
+      Math.min(a.c, opts.character?.chromaCap?.accent ?? a.c), a.h)
+  }
+  return expandBlock({ ...base, primary, 'primary-foreground': fg, ...(accent ? { accent } : {}) }, polarity, opts)
 }
 
 // Curated palette -> { light, dark } full token maps.
@@ -242,22 +268,48 @@ export function expandPalette(palette, opts = {}) {
 // one-hue tints. Full role tokens derive in expandBlock either way.
 export function deriveBespoke(hue, opts = {}) {
   const H = ((hue % 360) + 360) % 360
+  const character = opts.character || null
+  const params = opts.bespokeParams || opts.params || null
+  const combo = opts.combination || (params?.combination ? combinationById(params.combination) : null)
   const mk = (polarity) => {
     const dark = polarity === 'dark'
-    const seedC = opts.chroma ? (dark ? opts.chroma.dark : opts.chroma.light) : (dark ? 0.13 : 0.15)
+    const seedC = params?.chroma ? (dark ? params.chroma.dark : params.chroma.light)
+      : opts.chroma ? (dark ? opts.chroma.dark : opts.chroma.light)
+      : character ? Math.round(((character.richness.chromaFloor + character.chromaCap.primary) / 2) * 1000) / 1000
+      : (dark ? 0.13 : 0.15)
     const seed = { l: dark ? 0.7 : 0.56, c: seedC, h: H }
-    const { primary, fg } = primaryWithForeground(seed, polarity)
-    const combo = opts.combination || null
-    const accentC = Math.min(seed.c * (combo ? combo.accentChromaScale : 1.0), opts.accentChromaCap ?? Infinity)
-    const accent = ok(parseOklch(primary).l, accentC, H + (combo ? combo.accentHueOffset : 40))
-    const bgH = H + (combo ? combo.bgHueOffset : 0)
-    const bgC = combo ? (dark ? combo.bgChromaDark : combo.bgChromaLight) : (dark ? 0.012 : 0.01)
+    // Neutral bespoke (business family "neutral"): monochrome primary with a
+    // calibrated domain accent at the seed hue, instead of ignoring neutral.
+    const { primary, fg } = params?.neutralPrimary
+      ? (dark ? { primary: ok(0.96, 0.003, H), fg: ok(0.14, 0.005, H) } : { primary: ok(0.16, 0.006, H), fg: WHITE })
+      : primaryWithForeground(seed, polarity)
+    const harmony = params?.harmony || (character ? { template: 'analogous', offset: 35, accentScale: 0.7 } : { template: 'analogous', offset: 40, accentScale: 0.8 })
+    const accentOffset = combo ? combo.accentHueOffset : harmony.offset
+    const accentScale = combo ? Math.min(combo.accentChromaScale, 0.95) : harmony.accentScale
+    let accentC = params?.neutralPrimary ? Math.min(seed.c, character?.chromaCap?.accent ?? seed.c) : seed.c * accentScale
+    if (character) accentC = Math.min(accentC, character.chromaCap.accent, harmony.template === 'neutral-accent' ? 0.02 : Infinity)
+    // Serious characters: accent hue never lands in the avoid band
+    // (rich-combination offsets are reflected toward analogous if needed).
+    let accentHue = H + accentOffset
+    if (character?.serious && accentC > 0.05) {
+      let guard = 0
+      while (inBands(accentHue, character.hueBands.avoid) && guard < 12) { accentHue = normHue(accentHue - 45); guard++ }
+    }
+    const accent = params?.neutralPrimary
+      ? ok(dark ? 0.74 : 0.52, accentC, H)
+      : harmony.template === 'neutral-accent' && !combo
+      ? ok(dark ? 0.78 : 0.42, Math.min(accentC, 0.02), H)
+      : ok(parseOklch(primary).l, accentC, accentHue)
+    const neutralTemplate = params?.neutral?.template || (character ? character.neutralTemplates[0] : 'same-hue')
+    const bgH = combo ? H + combo.bgHueOffset : (NEUTRAL_TEMPLATES[neutralTemplate] || NEUTRAL_TEMPLATES['same-hue'])(H)
+    const bgCap = character?.bgChromaCap?.[polarity] ?? (dark ? 0.016 : 0.012)
+    const bgC = Math.min(combo ? (dark ? combo.bgChromaDark : combo.bgChromaLight) : (dark ? 0.012 : 0.01), character ? bgCap : Infinity)
     const base = dark
       ? { background: ok(0.15, bgC, bgH), surface: ok(0.175, bgC + 0.001, bgH), card: ok(0.205, bgC + 0.002, bgH), elevated: ok(0.245, bgC + 0.003, bgH),
           foreground: ok(0.93, 0.01, bgH), 'muted-foreground': ok(0.67, 0.014, bgH), border: ok(0.325, 0.015, bgH) }
       : { background: ok(0.96, bgC, bgH), surface: ok(0.94, bgC + 0.001, bgH), card: ok(0.985, Math.max(0.003, bgC - 0.004), bgH), elevated: ok(1, 0, 0),
           foreground: ok(0.23, 0.02, bgH), 'muted-foreground': ok(0.51, 0.02, bgH), border: ok(0.825, 0.012, bgH) }
-    return expandBlock({ ...base, primary, 'primary-foreground': fg, accent }, polarity, opts)
+    return expandBlock({ ...base, primary, 'primary-foreground': fg, accent }, polarity, { ...opts, character })
   }
   return { light: mk('light'), dark: mk('dark') }
 }
@@ -366,11 +418,16 @@ function main() {
   const brief = JSON.parse(readFileSync(briefPath, 'utf8'))
 
   let themes, sourceDesc
-  // v20.1 palette rollback: derivation uses v18 defaults only. A brief
-  // may still carry primary.chroma from the roll (0.15/0.13); character
-  // caps and rich-combination seeds no longer alter derivation.
+  // v20.6: character constraint + recorded bespoke params drive derivation,
+  // so roll-emitted primary/accent/background are byte-identical to what
+  // apply writes (single derivation). Explicit/preservation briefs without
+  // a character keep legacy defaults.
+  const { character } = characterFromBrief(brief)
   const deriveOpts = {
-    ...(brief.primary?.chroma ? { chroma: brief.primary.chroma } : {}),
+    ...(brief.primary?.chroma && !brief.bespoke_params ? { chroma: brief.primary.chroma } : {}),
+    ...(character ? { character } : {}),
+    ...(brief.bespoke_params ? { bespokeParams: brief.bespoke_params } : {}),
+    ...(brief.combination ? { combination: combinationById(brief.combination) } : {}),
   }
   const extracted = brief.tokens || brief.extractedTokens
   if (extracted) {

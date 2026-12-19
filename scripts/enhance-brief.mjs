@@ -62,13 +62,16 @@ import {
   STACKS, STACK_ALIASES, STACK_FRAMEWORK, stackFromBrief, conceptFromBrief,
   conceptNamePriming, evaluateConceptRepeat, evaluateSourceMix,
 } from './lib/component-plan.mjs';
+import { loadPaletteRegistry, characterFromBrief, resolveBriefPalette, judgePalette, PALETTE_FAMILIES, bucketOf } from './lib/palette-character.mjs';
+import { evaluateComposition, componentLessSections } from './lib/composition.mjs';
+import { createHash } from 'node:crypto';
 
 const KIT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 export { STACKS, STACK_ALIASES };
 export const SURFACES = [
   'workspace', 'dashboard', 'landing', 'commerce',
-  'local-business', 'portfolio', 'devtools', 'editorial',
+  'local-business', 'portfolio', 'devtools', 'editorial', 'game',
 ];
 // Canonical "no fallback taken" is null. "none" is accepted as an alias
 // and normalised to null in the audit (repair rewrites it in the brief).
@@ -486,7 +489,10 @@ export function validateBrief(inputBrief, opts = {}) {
       '(core/concepts.json seeds are a starting set, not a ceiling; strict mode fails on this)');
   } else if (concept.invalid || !concept.id) {
     err('schema', 'concept', 'concept must be {id, metaphor, scene} or a plain string naming the motif');
-  } else if (!concept.plain_string && (!concept.metaphor || !concept.scene)) {
+  } else if (concept.plain_string) {
+    warn('concept-plain-string', 'concept',
+      'plain-string concept no longer passes strict (v20.6): commit {id, metaphor, scene} with a concrete scene');
+  } else if (!concept.metaphor || !concept.scene) {
     warn('concept-incomplete', 'concept',
       'concept needs both a metaphor and a scene (what the surface is, and the concrete scene the sections stage)');
   }
@@ -502,6 +508,9 @@ export function validateBrief(inputBrief, opts = {}) {
   }
   if (typeof brief.palette_family !== 'string' || !brief.palette_family.trim()) {
     err('schema', 'palette_family', 'palette_family (hue family, e.g. "rose") is required for the diversity baton');
+  } else if (!PALETTE_FAMILIES.includes(lower(brief.palette_family))) {
+    err('palette-family-enum', 'palette_family',
+      `palette_family "${brief.palette_family}" is not one of ${PALETTE_FAMILIES.join('|')} (v20.6 measured validator)`);
   }
   if (!isObj(brief.palette_roles)) err('schema', 'palette_roles', 'palette_roles {background, surface, primary, accent, ...} is required');
   if (normId(brief.typography_pairing) === undefined || normId(brief.typography_pairing) === null) {
@@ -587,7 +596,12 @@ export function validateBrief(inputBrief, opts = {}) {
         `"${brief.business_theme}" is not in core/business-themes.json (${[...new Set([...registries.themeById.values()].map((t) => t.id))].join(', ')})`);
     }
   } else if (brief.business_theme === null) {
-    warn('theme-null', 'business_theme', 'business_theme is null; the roll is industry-unconstrained');
+    // v20.6: theme-null is not a strict failure when a character is
+    // classified (dashboard/luxury/kids/finance have characters, and
+    // forcing a misfit theme was a perverse incentive).
+    if (!characterFromBrief(brief).class) {
+      warn('theme-null', 'business_theme', 'business_theme is null and no palette character is classified; classify character or pick a theme');
+    }
   }
   if (theme && Array.isArray(theme.paletteDirection?.avoid) &&
       theme.paletteDirection.avoid.map(lower).includes(lower(brief.palette_family))) {
@@ -650,8 +664,9 @@ export function validateBrief(inputBrief, opts = {}) {
   if (Array.isArray(brief.section_order) && plan.length) {
     const plannedSections = new Set(plan.filter(isObj).map((e) => lower(e.section)));
     const ordered = brief.section_order.map((s) => lower(isObj(s) ? s.id ?? s.name : s));
+    const componentLess = componentLessSections(brief);
     for (const s of ordered) {
-      if (s && !plannedSections.has(s)) warn('section-unplanned', 'section_order', `section "${s}" has no component_plan entry`);
+      if (s && !plannedSections.has(s) && !componentLess.has(s)) warn('section-unplanned', 'section_order', `section "${s}" has no component_plan entry (declare it frameless/typographic in composition.section_map if deliberate)`);
     }
     for (const s of plannedSections) {
       if (s && !ordered.includes(s)) warn('section-unordered', 'component_plan', `planned section "${s}" is not in section_order`);
@@ -668,6 +683,7 @@ export function validateBrief(inputBrief, opts = {}) {
     resolvedStack: stackInfo.resolved || 'react-tailwind',
     exceptions: Array.isArray(brief.source_mix_exceptions) ? brief.source_mix_exceptions : [],
     catalogueReadable: !registries.catalogueError,
+    surface: req.surface, composition: brief.composition || null,
   });
   for (const f of sourceMix.failures) {
     const code = f.includes('has no reason') ? 'source-mix-exception'
@@ -745,18 +761,86 @@ export function validateBrief(inputBrief, opts = {}) {
       'supplied difference disagrees with the measured difference; the audit values are authoritative (--repair recomputes)');
   }
 
-  // --- palette (v20.1 rollback) ---
-  // Palette SELECTION is the v18 roll (curated presets + bespoke
-  // seed-hue, surface pools, anti-repetition). The v20 character-class
-  // gate is removed: a stated character is recorded in the audit as
-  // historical seed guidance only and never rejects a brief. Palette
-  // role tokens above remain required; contrast AA is gated by
-  // check-palettes / verify, not by character fit.
-  const paletteCharacter = (() => {
-    const rawChar = brief.character ?? brief.palette_character ?? null;
-    const classId = lower(isObj(rawChar) ? (rawChar.class ?? rawChar.id) : rawChar) || null;
-    return { class: classId, fit: 'pass', accent_budget_pct: 8, loud: false, selection: 'v18-roll' };
-  })();
+  // --- palette (v20.6 measured character fit) ---
+  // Character is a constraint around the v18 roll; the validator recomputes
+  // fit from resolved colours. Serious avoid-band/over-cap = error; dull or
+  // non-serious misfit = warning (strict fails). Explicit user colour /
+  // preservation / allow-loud with a recorded reason bypasses, recorded.
+  const paletteReg = loadPaletteRegistry();
+  const charInfo = characterFromBrief(brief, { registry: paletteReg });
+  if (charInfo.unknown) {
+    err('palette-character-unknown', 'character',
+      `character "${charInfo.unknown}" is not in core/palette-characters.json (${[...paletteReg.byId.keys()].join(', ')})`);
+  }
+  const paletteId = typeof brief.palette === 'string' ? brief.palette : brief.palette?.id;
+  if (paletteId && !paletteReg.curatedPalettes[paletteId] && !/^bespoke-(neutral-)?\d+$/.test(paletteId)) {
+    err('palette-unknown', 'palette', `palette "${paletteId}" is not a curated preset or bespoke-<hue> (v20.6)`);
+  }
+  const resolvedPalette = resolveBriefPalette(brief, { registry: paletteReg });
+  const overrideReason = brief.colour_override_reason || brief.color_override_reason ||
+    brief.character?.override_reason || brief.override_reason || null;
+  const colourBypass = Boolean(brief.explicit_colour || brief.explicit_color || brief.preservationMode ||
+    brief.character?.allow_loud || brief.allow_loud);
+  let paletteCharacter;
+  if (!charInfo.character) {
+    paletteCharacter = { class: null, fit: 'unmeasured', accent_budget_pct: null, loud: null,
+      loudness: null, selection: 'legacy-no-character', reasons: [] };
+    if (req.surface) warn('palette-character-missing', 'character',
+      'no palette character classified for a surfaced brief — roll with --surface/--business/--character so colour fit is measured (strict fails)');
+  } else if (!resolvedPalette) {
+    paletteCharacter = { class: charInfo.class, source: charInfo.source, fit: 'unmeasured',
+      accent_budget_pct: charInfo.character.accentAreaBudgetPct, loud: null, loudness: null,
+      selection: 'character-constraint', reasons: ['palette not resolvable from brief'] };
+    warn('palette-unresolved', 'palette',
+      'character is classified but the palette cannot be resolved (need palette id, seedHue+primary, or palette_resolved) — fit cannot be measured (strict fails)');
+  } else {
+    const judged = judgePalette(charInfo.character, { ...resolvedPalette, bespoke: resolvedPalette.bespoke });
+    paletteCharacter = { class: charInfo.class, source: charInfo.source, fit: judged.fit,
+      accent_budget_pct: judged.accent_budget_pct, loud: judged.loud, dull: judged.dull,
+      loudness: judged.loudness, richness_chroma: judged.richness_chroma,
+      selection: 'character-constraint', reasons: judged.reasons,
+      resolved: { primary: resolvedPalette.primary, accent: resolvedPalette.accent,
+        polarity: resolvedPalette.polarity, source: resolvedPalette.source },
+      ...(colourBypass ? { bypass: true, override_reason: overrideReason } : {}) };
+    if (judged.fit !== 'pass') {
+      if (colourBypass && overrideReason) {
+        // recorded bypass: audited above, not an error
+      } else if (colourBypass && !overrideReason) {
+        warn('palette-override-unrecorded', 'character',
+          'colour bypass (allow-loud/explicit/preservation) without a recorded override_reason (strict fails)');
+      } else if (charInfo.character.serious && judged.loud) {
+        err('palette-character-fit', 'palette',
+          `palette does not fit serious character ${charInfo.class}: ${judged.reasons.join('; ')} — re-roll inside character or record an explicit user-colour override`);
+      } else {
+        warn('palette-character-fit', 'palette',
+          `palette does not fit character ${charInfo.class}: ${judged.reasons.join('; ')} (strict fails)`);
+      }
+    }
+    // palette_family must agree with resolved primary hue bucket
+    if (resolvedPalette.primary.c >= 0.03 && lower(brief.palette_family) !== bucketOf(resolvedPalette.primary.h)) {
+      warn('palette-family-mismatch', 'palette_family',
+        `palette_family "${brief.palette_family}" disagrees with resolved primary hue ${Math.round(resolvedPalette.primary.h)} (${bucketOf(resolvedPalette.primary.h)})`);
+    }
+  }
+  // Colour choice: when colour is a real choice and unspecified, roll-3
+  // options must be recorded in the brief.
+  const colourChoice = isObj(brief.colour_choice) ? brief.colour_choice : isObj(brief.color_choice) ? brief.color_choice : null;
+  const colourChoiceAudit = { present: Boolean(colourChoice), mode: colourChoice?.mode || null,
+    options: Array.isArray(colourChoice?.options) ? colourChoice.options.length : 0,
+    chosen: colourChoice?.chosen || null };
+  if (/colou?r[^.]{0,40}(options|choose|choice|pick)|roll 3|three colou?r/i.test(req.raw || '') && !colourChoice) {
+    warn('colour-choice-missing', 'colour_choice',
+      'request makes colour a real choice but brief.colour_choice {mode:"roll-3-options", options[3], chosen} is not recorded (strict fails)');
+  }
+  if (colourChoice?.mode === 'roll-3-options' && (!Array.isArray(colourChoice.options) || colourChoice.options.length !== 3)) {
+    err('colour-choice-options', 'colour_choice.options', 'roll-3-options must record exactly 3 options');
+  }
+  // Composition axis + predicted box budget (v20.6).
+  const compositionEval = evaluateComposition(brief, { catalogue: registries.components });
+  for (const e of compositionEval.errors) err(e.code, e.field, e.message);
+  for (const w of compositionEval.warnings) warn(w.code, w.field, w.message);
+  const compositionAudit = compositionEval.audit;
+
   const paletteRationale = typeof brief.palette_rationale === 'string' && brief.palette_rationale.trim()
     ? brief.palette_rationale.trim() : null;
   const typographyRationale = typeof brief.typography_rationale === 'string' && brief.typography_rationale.trim()
@@ -792,7 +876,31 @@ export function validateBrief(inputBrief, opts = {}) {
     projectNames: [brief.project, brief.name, ledger.known.business_name,
       ledger.known.project_name, ledger.known.name],
   });
-  if (namePriming.primed) warn('concept-name-priming', 'concept', namePriming.note);
+  if (namePriming.primed) {
+    // v20.6: trade vocabulary is not name-priming (bakery concept may say
+    // bake); only warn when the metaphor is derived from the name alone.
+    const tradeWords = new Set(['bake','bakery','salon','clinic','gym','cafe','restaurant','shop','store','law','repair']);
+    if (!namePriming.tokens.every((t) => tradeWords.has(t))) warn('concept-name-priming', 'concept', namePriming.note);
+  }
+  if (concept && !concept.plain_string) {
+    if (concept.metaphor && concept.metaphor.length < 30) warn('concept-incomplete', 'concept.metaphor', 'metaphor must be concrete (>=30 chars)');
+    if (concept.scene && concept.scene.length < 30) warn('concept-incomplete', 'concept.scene', 'scene must be concrete (>=30 chars)');
+    const seed = registries.conceptSeeds?.get(concept.id);
+    if (seed?.composition_modes?.length && brief.composition?.mode &&
+        seed.composition_modes.every((m) => ['workspace-panel', 'bento-boxed'].includes(m)) &&
+        ['frameless-editorial', 'ledger-hairline', 'monumental-type', 'product-stage', 'split-bleed'].includes(brief.composition.mode)) {
+      warn('concept-composition-mismatch', 'concept',
+        `concept seed "${concept.id}" stages ${seed.composition_modes.join('|')}, not composition mode "${brief.composition.mode}" (panel concepts refused for editorial modes; strict fails)`);
+    }
+    if (concept.scene && Array.isArray(brief.composition?.section_map)) {
+      const fams = [...new Set(brief.composition.section_map.map((e) => lower(e.family)))];
+      const sceneLow = concept.scene.toLowerCase();
+      if (fams.length && !fams.some((f) => sceneLow.includes(f.replace(/-/g, ' ')) || sceneLow.includes(f))) {
+        warn('concept-scene-unmapped', 'concept.scene',
+          'concept scene names none of the composition section families it stages (strict fails)');
+      }
+    }
+  }
 
 
   // --- art direction (v20.3; distilled from frontend-design Apache-2.0 +
@@ -803,7 +911,16 @@ export function validateBrief(inputBrief, opts = {}) {
   // Missing = warning (strict fails, backward compatible); present but
   // generic/incomplete = error. Generic = stock phrases with no subject.
   const DEFAULT_CLUSTERS = ['cream-serif-terracotta','near-black-acid-accent','broadsheet-hairline','purple-gradient-saas','generic-card-grid','dark-glass-neon','none-justified'];
-  const GENERIC_ART = /\b(modern and clean|clean and modern|looks professional|professional look|visually appealing|eye-catching|stunning design|beautiful website|user-friendly design|sleek and modern)\b/i;
+  const GENERIC_ART = /\b(modern and clean|clean and modern|looks professional|professional look|visually appealing|eye-catching|stunning design|beautiful website|user-friendly design|sleek and modern|polished digital experience|showcases? (our|your|the) (product )?(features|benefits)|features and benefits|thoughtful layout|engaging (and|&) contemporary|contemporary design|nice website|sections with headings|cards and buttons|card grids throughout|consistent spacing,? equal section padding)\b/i;
+  const lowEntropy = (t) => { const v = String(t || '').trim(); if (v.length < 15) return false;
+    const uniq = new Set(v.toLowerCase().replace(/\s+/g, '')).size;
+    return uniq <= 4 || /(.)\1{9,}/.test(v) || new Set(v.toLowerCase().split(/\s+/)).size <= 3; };
+  const subjectTokens = () => {
+    const stop = new Set(['the','and','for','with','from','your','our','website','site','page','product','business','service','services','company','online','digital','new','best']);
+    const text = [req.raw, ...Object.values(ledger.known).filter((v) => typeof v === 'string'),
+      brief.project, comp => comp].filter((v) => typeof v === 'string').join(' ');
+    return [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !stop.has(w)))];
+  };
   const art = isObj(brief.art_direction) ? brief.art_direction : null;
   const artAudit = { present: Boolean(art), cluster: null, moment_section: null, pass: false };
   if (!art) {
@@ -815,6 +932,15 @@ export function validateBrief(inputBrief, opts = {}) {
       'rationale must be >=60 chars naming the subject/audience reason for this direction, not a stock phrase');
     else if (GENERIC_ART.test(rationale)) err('art-direction-generic', 'art_direction.rationale',
       'rationale uses a generic stock phrase; name the concrete subject, material or audience constraint instead');
+    if (lowEntropy(rationale)) err('art-direction-generic', 'art_direction.rationale',
+      'rationale is low-entropy filler (repeated characters/words), not art direction');
+    else if (rationale.length >= 60) {
+      const toks = subjectTokens();
+      const hits = toks.filter((t) => rationale.toLowerCase().includes(t));
+      artAudit.subject_token_hits = hits.length;
+      if (toks.length && hits.length < 2) err('art-direction-subject', 'art_direction.rationale',
+        `rationale shares ${hits.length} subject token(s) with facts_ledger/request (floor 2) — bind the direction to this subject, not any product`);
+    }
     const ad = isObj(art.anti_default) ? art.anti_default : {};
     artAudit.cluster = typeof ad.cluster === 'string' ? ad.cluster : null;
     if (!DEFAULT_CLUSTERS.includes(ad.cluster)) err('art-direction-cluster', 'art_direction.anti_default.cluster',
@@ -842,6 +968,33 @@ export function validateBrief(inputBrief, opts = {}) {
     if (typeof tl.layout_rhythm !== 'string' || tl.layout_rhythm.trim().length < 15)
       err('art-direction', 'art_direction.type_layout_intent.layout_rhythm',
         'layout_rhythm must state (>=15 chars) the spacing/section rhythm intent');
+    for (const [field, val] of [['anti_default.declaration', ad.declaration],
+      ['orchestrated_moment.description', om.description],
+      ['orchestrated_moment.reduced_motion_fallback', om.reduced_motion_fallback],
+      ['type_layout_intent.display_role', tl.display_role],
+      ['type_layout_intent.layout_rhythm', tl.layout_rhythm]]) {
+      if (typeof val === 'string' && lowEntropy(val)) err('art-direction-generic', `art_direction.${field}`,
+        'field is low-entropy filler (repeated characters/words), not direction');
+    }
+    if (typeof tl.layout_rhythm === 'string' && /card grids throughout|equal section padding|cards? (in a row|throughout)/i.test(tl.layout_rhythm) &&
+        brief.composition?.mode && brief.composition.mode !== 'bento-boxed') {
+      err('art-direction-rhythm-contradiction', 'art_direction.type_layout_intent.layout_rhythm',
+        'layout_rhythm declares card grids/equal padding throughout, contradicting the frameless composition mode');
+    }
+    if (ad.cluster === 'generic-card-grid' && compositionAudit.boxed_share > 1 / 3) {
+      err('art-direction-cluster-contradiction', 'art_direction.anti_default.cluster',
+        'anti_default claims to avoid generic-card-grid but composition boxed share is over budget');
+    }
+    // Cross-build art_direction hash diversity (v20.3/4/5 verbatim reuse).
+    artAudit.hash = createHash('sha256').update(JSON.stringify(art)).digest('hex').slice(0, 16);
+    const prevArtHash = brief.diversity_baton?.previous?.art_direction_hash ||
+      (brief.diversity_baton?.previous?.art_direction
+        ? createHash('sha256').update(JSON.stringify(brief.diversity_baton.previous.art_direction)).digest('hex').slice(0, 16) : null);
+    const histArtHashes = history.builds.slice(-history.window).map((b) => b.artDirectionHash || b.art_direction_hash).filter(Boolean);
+    if ((prevArtHash && prevArtHash === artAudit.hash) || histArtHashes.includes(artAudit.hash)) {
+      err('art-direction-repeat', 'art_direction',
+        'art_direction is byte-identical to a recent build inside the diversity window — re-direct for this subject');
+    }
     artAudit.pass = !errors.some((e) => String(e.field || '').startsWith('art_direction'));
   }
 
@@ -955,7 +1108,7 @@ export function validateBrief(inputBrief, opts = {}) {
   // --- brief_audit completeness (validator-filled; strict fails closed) ---
   const AUDIT_FIELDS = ['source', 'facts', 'slop_hits', 'theme', 'diversity', 'catalogue',
     'stack', 'concept', 'source_mix', 'concept_repeat', 'art_direction',
-    'motion_choreography', 'scene_3d', 'contracts', 'verdict', 'fallback_reason'];
+    'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'verdict', 'fallback_reason'];
   if (!isObj(brief.brief_audit)) {
     warn('audit-missing', 'brief_audit',
       'brief_audit not filled yet; paste report.brief_audit from this run into the brief before building');
@@ -1012,6 +1165,8 @@ export function validateBrief(inputBrief, opts = {}) {
     concept_repeat: conceptRepeat,
     source_mix: sourceMix,
     art_direction: artAudit,
+    composition: compositionAudit,
+    colour_choice: colourChoiceAudit,
     motion_choreography: motionAudit,
     scene_3d: sceneAudit,
     contracts: contractsAudit,

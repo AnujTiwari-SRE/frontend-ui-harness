@@ -1582,6 +1582,31 @@ for (const r of indexed) {
 
 const adapterBases = new Set(indexed.filter((r) => r.startsWith('adapters/')).map((r) => basename(r, extname(r))))
 
+// v20.6 composition metadata: static scan -> box_load/framing/
+// composition_family/shell so plans can select for framelessness and the
+// brief validator can predict the box budget before code exists.
+function compositionMeta(text, family) {
+  const count = (re) => (text.match(re) || []).length
+  const cardCells = count(/rounded-(?:xl|lg|2xl|md)[^"']*border[^"']*bg-card|bg-card[^"']*border/g)
+  const borders = count(/border-border|border:\s*1px|border-top|border-bottom/g)
+  const hairlines = count(/divide-y|border-t\b|border-b\b|hairline/g)
+  const tintBands = count(/bg-surface|bg-muted/g)
+  const ownsShell = /px-4 py-16|py-16 sm:|py-20|section[^>]*className=/.test(text) && /max-w-(?:3|5|6|7)xl/.test(text)
+  let boxLoad = 0
+  if (cardCells >= 2 || (cardCells >= 1 && borders >= 4)) boxLoad = 3
+  else if (cardCells === 1 || borders >= 3) boxLoad = 2
+  else if (borders >= 1 || tintBands >= 2) boxLoad = 1
+  if (family === 'bento') boxLoad = Math.max(boxLoad, 3)
+  const framing = boxLoad >= 2 ? 'boxed' : boxLoad === 1 ? (tintBands >= 2 && hairlines === 0 ? 'tint-band' : 'hairline')
+    : hairlines > 0 ? 'hairline' : 'none'
+  const compFamily = family === 'hero' ? 'masthead' : family === 'bento' ? 'bento'
+    : family === 'gallery' || family === 'marquee' ? 'frameless-reel'
+    : family === 'faq' || family === 'timeline' || family === 'services' || family === 'menu' ? 'ledger-rows'
+    : family === 'comparison' || family === 'stats' ? 'data-table'
+    : family === 'animation-transition' ? 'full-bleed-stage'
+    : boxLoad >= 2 ? 'card-grid' : 'prose-column'
+  return { composition_family: compFamily, framing, box_load: boxLoad, shell: ownsShell ? 'owns-section' : 'bare' }
+}
 const components = indexed.map((rel) => {
   const parts = rel.split('/')
   const folder = parts[0]
@@ -1629,6 +1654,7 @@ const components = indexed.map((rel) => {
       vanilla: ext === '.html' || rel in VANILLA_TWINS,
     },
     tokens_only: true,
+    ...compositionMeta(text, familyFor(rel, folder, base)),
     variants,
     states,
   }
@@ -1663,7 +1689,7 @@ const countBy = (key) => {
 }
 
 const catalogue = {
-  kit_version: '20.5.0',
+  kit_version: '20.6.0',
   generated_from: 'core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)',
   families: FAMILIES,
   exclusions: exclusions.map((rel) => `core/components-library/${rel}`),
@@ -1687,7 +1713,7 @@ function renderMd() {
     const vanilla = inFam.filter((c) => c.path.endsWith('.html')).length
     return `| ${f} | ${inFam.length} | ${react} | ${vanilla} |`
   }).join('\n')
-  return `# Component catalogue — Frontend UI Harness v20.5.0
+  return `# Component catalogue — Frontend UI Harness v20.6.0
 
 Machine index: \`catalogue.json\` (same folder). Regenerate both with
 \`node scripts/build-catalogue.mjs\`; verify without writing with
@@ -1710,6 +1736,10 @@ jq '.components[] | select(.route=="clean-room") | {path, attribution}' core/com
 # family totals
 jq '.totals.by_family' core/components-library/catalogue.json
 \`\`\`
+
+Composition metadata (v20.6): every entry carries composition_family,
+framing (none|hairline|tint-band|boxed|stage), box_load (0-3, static scan)
+and shell (owns-section|bare) so briefs can budget boxes before code exists.
 
 Framework flags are per-component and honest: \`next\` is true for every
 React entry (Next.js uses the React originals directly — add

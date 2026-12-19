@@ -131,12 +131,12 @@ export function loadKit(kitDir) {
   };
   fontPairings.byId = new Map(fontPairings.entries.map(e => [e.id, e]));
 
-  // v20 palette characters (8 classes): same degrade-independently rule.
+  // v20.6 palette characters (11 classes): same degrade-independently rule.
   const characterReg = loadRegistry('core/palette-characters.json', r => r.characters);
   const paletteCharacters = {
     available: characterReg.available, error: characterReg.error, raw: characterReg.raw,
     entries: characterReg.entries.filter(e => e && typeof e.id === 'string'),
-    curatedPalettes: (characterReg.raw && typeof characterReg.raw.curatedPalettes === 'object' && characterReg.raw.curatedPalettes) || {},
+    curatedPalettes: Array.isArray(characterReg.raw?.curatedPalettes) ? Object.fromEntries(characterReg.raw.curatedPalettes.map((p) => [p.id, p])) : (characterReg.raw?.curatedPalettes || {}),
   };
   paletteCharacters.byId = new Map(paletteCharacters.entries.map(e => [e.id, e]));
 

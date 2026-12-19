@@ -55,6 +55,8 @@ foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "st
 }
 Copy-Item (Join-Path $Kit "scripts/lib/color.mjs") (Join-Path $Dir "scripts/lib/color.mjs") -Force
 Copy-Item (Join-Path $Kit "scripts/lib/component-plan.mjs") (Join-Path $Dir "scripts/lib/component-plan.mjs") -Force
+Copy-Item (Join-Path $Kit "scripts/lib/palette-character.mjs") (Join-Path $Dir "scripts/lib/palette-character.mjs") -Force
+Copy-Item (Join-Path $Kit "scripts/lib/composition.mjs") (Join-Path $Dir "scripts/lib/composition.mjs") -Force
 foreach ($v in @("verify.mjs", "playwright.config.ts", "visual-checklist.md")) {
   Copy-Item (Join-Path $Kit "verification/$v") (Join-Path $Dir "verification/$v") -Force
 }

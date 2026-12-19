@@ -3,6 +3,9 @@
 All notable changes to harness-api. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions are semver.
 
+## [Unreleased] — kit v20.6.0
+- Measured palette-character fit (11 classes), composition mirror, family/source caps; banana-ultraviolet probe 422.
+
 ## [Unreleased] — kit v20.5.0
 
 ### Added
