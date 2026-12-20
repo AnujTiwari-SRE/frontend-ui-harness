@@ -110,6 +110,16 @@
     touch_targets>=44,motion_small_screen,data_rule,rationale};
     absent fails --strict. check-responsive (lint) + verify
     responsive matrix enforce; docs/RESPONSIVE-LAW.md.
+14f. Devtool board (v20.7): product boards/consoles (CI,
+    review, runner, queue surfaces) route to Blueprint 38, not
+    01. One status language (one colour+glyph+label per state,
+    identical across tables/DAG/badges/timeline/insights);
+    brand colour rationed to identity moments; unique motif
+    per section; DAG is a canvas (matrix fan-out, manual gate
+    and quarantined-failure badges on nodes), never a list;
+    findings are the headline surface with evidence +
+    fix-verified/model-only labels; secrets names-only;
+    numbers carry denominators; sample data labelled.
 15. Head contract (v11): title (10-65 chars), description (50-170),
     absolute canonical, OG set + JSON-LD, one h1, main landmark;
     robots.txt + sitemap.xml in the static root. lint seo-* +

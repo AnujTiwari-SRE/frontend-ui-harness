@@ -4,6 +4,24 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.7.0] — 2026-12-20
+### Added — devtool operations board (Blueprint 38 + law 14f)
+- Audit gap: the kit routed every dashboard to Blueprint 01
+  (metrics SaaS); data-dense developer-tool boards (CI pipelines,
+  code-review findings, runner fleets, queues, logs) had no
+  archetype, so they fell back to plain table boards.
+- **Blueprint 38** (page slot, routes ahead of 01 for devtool
+  boards): status-is-the-material — one status language (one
+  colour+glyph+label per state across tables/DAG/badges/
+  timeline/insights), brand colour rationed to identity moments,
+  unique motif per section, DAG as canvas (matrix fan-out,
+  manual-gate and quarantined-failure badges on nodes), log-well
+  evidence rules, findings as headline surface, dense-data rules
+  (denominators, names-only secrets, labelled sample data).
+- **Law 14f** in core/AGENTS.md (+ generated mirrors), ROUTER row.
+- Standing laws unchanged: theme button, responsiveness matrix,
+  AI palette scoring, import-not-marker, source-mix, anti-repeat.
+
 ## [20.6.1] — 2026-12-19
 ### Added — AI palette scoring, theme button default, responsiveness default
 - **Palette decision:** roll generates 8 scored palette+typography

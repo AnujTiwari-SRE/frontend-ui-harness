@@ -28,6 +28,7 @@ There is no MCP tier and no remote-brief tier in this chain. The generated `AI_R
 | User intent / phrases | Page blueprint | Component & polish blueprints |
 |---|---|---|
 | dashboard / analytics / ops / admin home / metrics overview | 01 | 14, 15, 16, 24 |
+| CI board / pipeline console / code review surface / runner fleet / devtool product board redesign | 38 | 14, 15, 17, 23, 31 |
 | incident room / war room / SRE console / replay / on-call | 02 | 13, 17, 30, 31 |
 | landing page / marketing site / homepage / product site | 03 | 24, 26, 27 |
 | pricing / plans / billing / subscription / invoices | 04 | 15, 18, 25 |

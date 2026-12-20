@@ -76,7 +76,9 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
-## v20.6.1 — AI palette scoring, theme button default, responsiveness default
+## v20.7.0 — devtool operations board (Blueprint 38)
+
+Blueprint 38 + law 14f: CI/review/runner product boards get their own archetype — one status language, DAG canvas, findings headline, dense-but-beautiful. Prior: v20.6.1 AI palette scoring, theme button default, responsiveness default.
 
 - **AI palette choice, scored:** the roll generates 8 palette+typography
   candidates inside the v20.6 character constraint and scores every one
