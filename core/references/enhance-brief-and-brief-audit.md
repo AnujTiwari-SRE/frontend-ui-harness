@@ -61,6 +61,7 @@ build time. A registry is a constraint set, not a template.
 | `diversity_baton.difference` | object | Measured difference — written by the validator (`--repair`) or pasted from the audit; a stale supplied value warns. |
 | `fallback_reason` | null \| enum | See §5. |
 | `fallback_note` | string (optional) | Required in spirit whenever a fallback was taken; absence warns. |
+| `parallax_plan` | object (Blueprint 39, trigger-gated) | Scene/layer plan for transparent depth-layer parallax: `asset_route` (`zero-spend-svg-canvas` default \| `byok-gemini-paid` with mandatory `cost_ack`), `scenes[1–6]` each with z-scene/z-mid/z-near transparent planes, `text_safe_zones` with contrast floors, fallback poster, reduced-motion + small-screen behaviour, `readability.method: "pixel-contrast"`. See "Parallax plan (Blueprint 39)" below. |
 | `brief_audit` | object | Filled by the validator (§6), pasted back by the agent. Absent/incomplete warns; `--strict` fails. |
 
 Unknown extra fields are tolerated (forward compatibility) but string
@@ -241,9 +242,9 @@ rendered result.
 
 **Stack picker (chosen upfront).** Before the component plan is
 authored — the plan's routes depend on it — the stack is picked
-from exactly: Not specified (default Express + React + Tailwind + Postgres — backend recorded in brief constraints, harness targets React front end, no backend built), HTML/CSS/JS, React + Tailwind, Next.js, Vue, Astro, Svelte. The brief commits top-level `stack` with
-canonical values `not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte` (legacy aliases `react` → `react-tailwind`,
-`next` → `nextjs`, `html` → `html-css-js` are normalised; a legacy
+from exactly: Not specified (default Express + React + Tailwind + Postgres — backend recorded in brief constraints, harness targets React front end, no backend built), HTML/CSS/JS, React + Tailwind, Next.js, Vue, Astro, Svelte, Expo (React Native). The brief commits top-level `stack` with
+canonical values `not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte|expo` (legacy aliases `react` → `react-tailwind`,
+`next` → `nextjs`, `html` → `html-css-js`, `react-native` → `expo` are normalised; a legacy
 `request.stack` must agree after normalisation) plus
 `stack_reason`. The choice **applies on regenerate**: it persists
 across concept re-rolls and "make again" (fresh concept, same
@@ -269,6 +270,7 @@ markers remain required on every planned component's root):
 | `vue` | Framework adapters (`core/components-library/adapters/*.vue`, proof set); no adapter = recorded clean-room port. | Actual adapter/port imports + markers. |
 | `astro` | Adapters for static sections; React islands (`client:*`) for interactive catalogue components. | Actual adapter/island imports + markers. |
 | `svelte` | Framework adapters (`*.svelte`, proof set); no adapter = recorded clean-room port. | Actual adapter/port imports + markers. |
+| `expo` | Stack 09 Expo Router starter. Catalogue is web code (web != native): every planned id is a clean-room native port in `components/native/` with a `// catalogue-id: <id>` header, recorded via `fallback_reason: "stack-constraint"`. Theme toggle native form (`testID="theme-toggle"`, system-first, AsyncStorage-persisted); responsive = device matrix 320/390/768 + `nav_pattern: native-stack|bottom-tabs`. | Native port file + header + real screen import/use + `testID="component:<id>"` marker. Web import or marker-only FAILS. |
 
 **Source-mix quota.** >=40% of planned ids come from
 vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/smoothui, or from vanilla twins whose
@@ -369,3 +371,51 @@ THIRD-PARTY-NOTICES.md. Source-mix quota sources (v20.3):
 vengeance/skiper/twentyfirst/watermelon/motion/scrolltide/threeui/
 smoothui or vanilla lineage thereof. Canvas UI and Unlumen distilled
 patterns never count (licence-restricted).
+
+## Parallax plan (Blueprint 39)
+
+`brief.parallax_plan{asset_route, cost_ack?, scenes[], readability}` is
+the scene/layer plan for transparent depth-layer parallax surfaces,
+committed before any asset exists. Trigger-gated like
+`motion_choreography`/`scene_3d`: declared blueprint `39` or
+layered-parallax intent ("parallax scene/story/layers/hero", "layered
+parallax", "depth layers", "transparent layers", "nano-banana") warns
+when missing (`--strict` fails); present-but-invalid always errors; no
+trigger + no field is silent, so old briefs keep validating. Plain
+"parallax" alone is not a trigger (Blueprints 27/34).
+
+Validator rules (`scripts/lib/parallax-plan.mjs`, mirrored in
+`api/src/brief-validate.mjs`; pixel QA in
+`scripts/check-parallax-layers.mjs`, contract in
+`docs/PARALLAX-LAYER-PIPELINE.md`):
+
+- `asset_route` is `zero-spend-svg-canvas` (default when absent —
+  token-drawn SVG/canvas planes, no key, no spend) or
+  `byok-gemini-paid`. The paid route requires
+  `cost_ack{acknowledged: true, warning}` naming that Gemini image
+  generation is paid with no free tier and billed to the user's own
+  key; without it validation fails (`parallax-cost-ack`). The brief
+  records the route and ack, never a key.
+- `scenes` lists 1–6 scenes (a layered story is 5–6, a hero scene is
+  1), each with kebab `id`, `section` in `section_order`, `planes[]`,
+  `text_safe_zones[]`, `fallback_poster`, `reduced_motion` (≥15 chars)
+  and `small_screen` (`static|reduced-depth|poster`).
+- Every scene carries the z-scene + z-mid + z-near plane stack (extra
+  planes may repeat a role; a missing role fails
+  `parallax-plane-missing`). Planes declare `transparent: true`,
+  `format` (`png|webp|svg|canvas`, never jpeg), `depth_factor` 0–1
+  increasing toward the viewer (z-scene ≤0.25, z-near ≤0.7), and `alt`
+  or `decorative: true`.
+- Text-safe zones declare `text_role` (`headline|body|cta`),
+  normalised `rect`, `min_contrast` at WCAG AA floors (4.5 body/cta, 3
+  headline), `scrim` (`token|none`), `text_token`/`text_color`, and
+  `themes: ["light","dark"]` (one theme only under a recorded
+  `theme.mode: "single-explicit"`). `readability.method` must be
+  `"pixel-contrast"`: the QA checker composites the planes and the
+  5th-percentile contrast inside each zone must meet its floor, per
+  theme; alpha-bounds prove mid/near planes are real cutouts.
+
+Pattern adapted from google-gemini/demolab nano-banana-parallax
+(Apache-2.0); see THIRD-PARTY-NOTICES.md. Audit lands in
+`brief_audit.parallax_plan{present, trigger, asset_route, scenes,
+planes, pass}`.

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Origin-aware menu — Vanilla</title>
+<!--
+  id: vanilla-micro-interactions-origin-aware-menu-html
+  lineage: micro-interactions — OriginAwareMenu pattern (original, Apache-2.0 kit)
+  Timing spec: enter var(--duration-fast) 150ms var(--ease-out) from scale(0.92) at the trigger corner; exit 75ms. Reduced motion: instant.
+  Motion ownership (Blueprint 34): one engine owns this element; see the React twin header.
+  Token names mirror core/tokens.css (delete the local :root fallback and
+  import tokens.css in production). Sample copy is marked data-assumed.
+-->
+<style>
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted:oklch(0.955 0.005 250); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --accent:oklch(0.95 0.006 250); --popover:oklch(1 0 0); --popover-foreground:oklch(0.17 0.012 255);
+    --destructive:oklch(0.539 0.17 27);
+    --destructive-subtle:color-mix(in oklch, var(--destructive) 10%, var(--background));
+    --destructive-border:color-mix(in oklch, var(--destructive) 35%, var(--background));
+    --border:oklch(0.845 0.006 250); --border-strong:oklch(0.72 0.008 250); --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow-lg:0 4px 8px color-mix(in oklch, var(--foreground) 6%, transparent),0 16px 32px -8px color-mix(in oklch, var(--foreground) 14%, transparent);
+    --duration-instant:75ms; --duration-fast:150ms; --duration-normal:250ms; --duration-slow:450ms;
+    --ease-out:cubic-bezier(0.2,0,0,1); --ease-in-out:cubic-bezier(0.4,0,0.2,1);
+    --ease-snappy:cubic-bezier(0.2,0.9,0.25,1.2); --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1rem,4vw,2rem)}
+  h1{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 .75rem;text-wrap:balance}
+  .lede,.muted{color:var(--muted-foreground)} .lede{max-width:38rem;margin:0 0 2rem}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:600;font-size:.875rem;border:1px solid transparent;cursor:pointer;transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9} .btn-ghost{background:var(--card);color:var(--foreground);border-color:var(--border)}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--border);background:var(--accent);color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  .menu-wrap{position:relative;display:inline-block}
+  .menu{position:absolute;top:calc(100% + .5rem);left:0;z-index:50;min-width:12rem;padding:.375rem;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--popover);box-shadow:var(--shadow-lg);transform-origin:top left;transform:scale(.92);opacity:0;transition:transform var(--duration-fast) var(--ease-out),opacity var(--duration-fast) var(--ease-out)}
+  .menu[data-open="true"]{transform:scale(1);opacity:1}
+  .menu[hidden]{display:none}
+  .menu button{display:flex;align-items:center;width:100%;min-height:2.75rem;padding:.5rem .75rem;border:0;border-radius:var(--radius-control);background:none;font:inherit;font-size:.875rem;text-align:left;color:var(--popover-foreground);cursor:pointer}
+  .menu button:hover,.menu button:focus-visible{background:var(--accent)}
+  .menu button.destructive{color:var(--destructive)}
+</style>
+</head>
+<body>
+<section class="wrap" data-component="vanilla-micro-interactions-origin-aware-menu-html" data-assumed="sample-content" aria-labelledby="mi-origin-aware-menu-title">
+  <h1 id="mi-origin-aware-menu-title">Origin-aware menu</h1>
+  <p class="lede">enter var(--duration-fast) 150ms var(--ease-out) from scale(0.92) at the trigger corner; exit 75ms. Reduced motion: instant. <span class="badge">Sample content</span></p>
+  <div class="menu-wrap">
+    <button type="button" class="btn btn-ghost" data-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="mi-menu">Project actions <span aria-hidden="true">▾</span></button>
+    <div class="menu" id="mi-menu" role="menu" aria-label="Project actions" hidden>
+      <button type="button" role="menuitem">Rename project</button>
+      <button type="button" role="menuitem">Duplicate project</button>
+      <button type="button" role="menuitem" class="destructive">Delete project</button>
+    </div>
+  </div>
+</section>
+<script>(function(){var trigger=document.querySelector('[data-trigger]'),menu=document.getElementById('mi-menu'),items=[].slice.call(menu.querySelectorAll('[role="menuitem"]')),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function open(){menu.hidden=false;trigger.setAttribute('aria-expanded','true');requestAnimationFrame(function(){menu.dataset.open='true';items[0].focus();});}
+function close(refocus){menu.dataset.open='false';trigger.setAttribute('aria-expanded','false');setTimeout(function(){menu.hidden=true;},reduced?0:75);if(refocus!==false)trigger.focus();}
+trigger.addEventListener('click',function(){menu.hidden?open():close(false);});
+trigger.addEventListener('keydown',function(e){if(e.key==='ArrowDown'&&menu.hidden){e.preventDefault();open();}});
+items.forEach(function(item,i){item.addEventListener('click',function(){close();});
+item.addEventListener('keydown',function(e){
+if(e.key==='Escape'){e.preventDefault();close();}
+else if(e.key==='ArrowDown'){e.preventDefault();items[(i+1)%items.length].focus();}
+else if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length].focus();}
+else if(e.key==='Home'){e.preventDefault();items[0].focus();}
+else if(e.key==='End'){e.preventDefault();items[items.length-1].focus();}
+else if(e.key==='Tab'){close(false);}});});})();</script>
+</body>
+</html>

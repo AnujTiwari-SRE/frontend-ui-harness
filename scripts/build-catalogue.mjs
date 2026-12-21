@@ -2,7 +2,7 @@
 // build-catalogue.mjs — deterministic catalogue of core/components-library.
 //
 // Scans every file under core/components-library/** and writes:
-//   core/components-library/catalogue.json  (machine index, kit 20.6.1)
+//   core/components-library/catalogue.json  (machine index, kit 20.8.0)
 //   core/components-library/catalogue.md    (human index + query help)
 // Excluded from the index (listed in catalogue.json "exclusions"):
 //   catalogue.json, catalogue.md, adapters/ADAPTERS.md, */index.ts|tsx
@@ -18,6 +18,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, resolve, relative, basename, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { classifyMicroInteraction } from './lib/micro-interactions.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const KIT = resolve(SCRIPT_DIR, '..')
@@ -58,6 +59,9 @@ const OVERRIDES = {
   'adapters/ThemeToggle.vue': 'nav',
   'adapters/ThemeToggle.svelte': 'nav',
   'adapters/ThemeToggle.astro': 'nav',
+  // Blueprint 39 parallax scene template + vanilla twin.
+  'templates/parallax/ParallaxSceneTemplate.tsx': 'animation-transition',
+  'vanilla/templates-parallax-scene-template.html': 'animation-transition',
   'twentyfirst/AnnouncementBar.tsx': 'announcement',
   'twentyfirst/AlertBannerVariants.tsx': 'announcement',
   'twentyfirst/StickyTopNav.tsx': 'nav',
@@ -1025,6 +1029,7 @@ const VANILLA_LINEAGE = {
   'vanilla/motion-word-reveal-heading.html': { lineage: 'motion', derived_from: 'motion', derived_from_component: 'motion/WordRevealHeading.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla twin of the kit WordRevealHeading pattern (motion); original vanilla code, re-tokenised. Pattern after Motion core (motiondivision/motion), MIT; Motion+ omitted; original code, re-tokenised.' },
   'vanilla/motion-shared-layout-tabs.html': { lineage: 'motion', derived_from: 'motion', derived_from_component: 'motion/SharedLayoutTabs.tsx', route: 'adapted', licence: 'MIT', attribution: 'Vanilla twin of the kit SharedLayoutTabs pattern (motion); original vanilla code, re-tokenised. Pattern after Motion core (motiondivision/motion), MIT; Motion+ omitted; original code, re-tokenised.' },
   'vanilla/scrolltide-scroll-loop-hero.html': { lineage: 'scrolltide', derived_from: 'scrolltide', derived_from_component: 'scrolltide/ScrollLoopHero.tsx', route: 'adapted', licence: 'MIT (patterns only)', attribution: 'Vanilla twin of the kit ScrollLoopHero pattern (scrolltide); original vanilla code, re-tokenised. Adapted from Scrolltide MIT skill patterns (scrolltide/ai-studio-skill); library builds/assets omitted per dual licence; re-tokenised.' },
+  'vanilla/templates-parallax-scene-template.html': { lineage: 'templates/parallax', derived_from: 'templates/parallax', derived_from_component: 'templates/parallax/ParallaxSceneTemplate.tsx', route: 'adapted', licence: 'Apache-2.0 (adapted pattern) — see THIRD-PARTY-NOTICES.md', attribution: 'Vanilla twin of the kit ParallaxSceneTemplate (Blueprint 39); original vanilla code, re-tokenised. Pattern adapted from the google-gemini/demolab nano-banana-parallax skill (Apache-2.0); no upstream code, assets or keys.' },
   'vanilla/scrolltide-layered-parallax-band.html': { lineage: 'scrolltide', derived_from: 'scrolltide', derived_from_component: 'scrolltide/LayeredParallaxBand.tsx', route: 'adapted', licence: 'MIT (patterns only)', attribution: 'Vanilla twin of the kit LayeredParallaxBand pattern (scrolltide); original vanilla code, re-tokenised. Adapted from Scrolltide MIT skill patterns (scrolltide/ai-studio-skill); library builds/assets omitted per dual licence; re-tokenised.' },
   'vanilla/scrolltide-horizontal-reel.html': { lineage: 'scrolltide', derived_from: 'scrolltide', derived_from_component: 'scrolltide/HorizontalReel.tsx', route: 'adapted', licence: 'MIT (patterns only)', attribution: 'Vanilla twin of the kit HorizontalReel pattern (scrolltide); original vanilla code, re-tokenised. Adapted from Scrolltide MIT skill patterns (scrolltide/ai-studio-skill); library builds/assets omitted per dual licence; re-tokenised.' },
   'vanilla/scrolltide-self-drawing-path.html': { lineage: 'scrolltide', derived_from: 'scrolltide', derived_from_component: 'scrolltide/SelfDrawingPath.tsx', route: 'adapted', licence: 'MIT (patterns only)', attribution: 'Vanilla twin of the kit SelfDrawingPath pattern (scrolltide); original vanilla code, re-tokenised. Adapted from Scrolltide MIT skill patterns (scrolltide/ai-studio-skill); library builds/assets omitted per dual licence; re-tokenised.' },
@@ -1191,6 +1196,7 @@ const FOLDER_DEFAULT = {
   adapters: 'features',
   watermelon: 'features', motion: 'animation-transition', scrolltide: 'animation-transition',
   threeui: 'animation-transition', smoothui: 'features', canvasui: 'animation-transition', unlumen: 'bento',
+  'micro-interactions': 'animation-transition',
 }
 
 const SOURCE_INFO = {
@@ -1213,12 +1219,17 @@ const SOURCE_INFO = {
   canvasui: { source: 'canvasui', licence: 'Apache-2.0 (kit) — original; Canvas UI not ported (Commons Clause)', attribution: 'Original generic canvas pattern; Canvas UI components not copied/ported (MIT+Commons Clause bans redistribution/ports).', route: 'distilled-archetype' },
   unlumen: { source: 'unlumen', licence: 'Apache-2.0 (kit) — original; Unlumen not ported (stricter licence route)', attribution: 'Original generic luminous pattern; Unlumen components not copied/ported (licence page bans kit redistribution).', route: 'distilled-archetype' },
   adapters: { source: 'adapters', licence: 'Apache-2.0 (kit) — original', attribution: 'Original framework conversion of the kit React section; see adapters/ADAPTERS.md.', route: 'original' },
+  'micro-interactions': { source: 'micro-interactions', licence: 'Apache-2.0 (kit) — original', attribution: 'Original micro-interaction written for this kit (v20.8.0 workstream B); timing/easing/spring spec in the motion metadata and the file header.', route: 'original' },
 }
 
 
 // v20.4.0: original scene templates (inspiration-only) override the
 // threeui adapted route; refined v20.3 ThreeUI pairs bump to 1.1.0.
 const ROUTE_OVERRIDES = {
+  // Blueprint 39: pattern adapted from google-gemini/demolab
+  // nano-banana-parallax (Apache-2.0); original code, token-drawn planes,
+  // no upstream code/prompts/assets/keys. See THIRD-PARTY-NOTICES.md.
+  'templates/parallax/ParallaxSceneTemplate.tsx': { route: 'adapted', licence: 'Apache-2.0 (adapted pattern) — see THIRD-PARTY-NOTICES.md', attribution: 'Parallax scene template adapted from the google-gemini/demolab nano-banana-parallax skill pattern (Apache-2.0): 3 transparent depth planes + text-safe zone; original code, zero-spend token-drawn planes by default, no upstream assets or keys.' },
   'threeui/MoonlitTempleCourtTemplate.tsx': { route: 'clean-room', licence: 'Apache-2.0 (kit) — original; ThreeUI inspiration only', attribution: 'Original scene template written for this kit (v20.4.0), fictional subject; ThreeUI TempleNightScene named as inspiration only — no upstream code, imagery, copy or trade dress.' },
   'threeui/KoiPondStudiesTemplate.tsx': { route: 'clean-room', licence: 'Apache-2.0 (kit) — original; ThreeUI inspiration only', attribution: 'Original scene template written for this kit (v20.4.0), fictional subject; ThreeUI KoiStudies named as inspiration only — no upstream code, imagery, copy or trade dress.' },
   'threeui/PagodaRidgeOutlookTemplate.tsx': { route: 'clean-room', licence: 'Apache-2.0 (kit) — original; ThreeUI inspiration only', attribution: 'Original scene template written for this kit (v20.4.0), fictional subject; ThreeUI JapaneseTowerLandscape named as inspiration only — no upstream code, imagery, copy or trade dress.' },
@@ -1615,6 +1626,30 @@ function compositionMeta(text, family) {
     : boxLoad >= 2 ? 'card-grid' : 'prose-column'
   return { composition_family: compFamily, framing, box_load: boxLoad, shell: ownsShell ? 'owns-section' : 'bare' }
 }
+
+// v20.8.0 workstream B: micro-interaction timing/easing/spring specs.
+// Emitted as `motion` metadata on the React entry and its vanilla twin;
+// check-catalogue.mjs hard-validates the shape for this source/lineage.
+const MOTION_SPECS = {
+  'squash-stretch-toggle': { owner: 'css', duration_ms: 250, duration_token: '--duration-normal', easing_token: '--ease-spring', spring: { stiffness: 420, damping: 22, mass: 1 }, reduced_motion: 'instant state swap, no squash or travel' },
+  'hold-to-confirm-delete': { owner: 'raf', duration_ms: 1200, duration_token: 'hold-1200ms', easing_token: 'linear', spring: null, reduced_motion: 'hold kept (it is the confirmation); progress un-eased' },
+  'origin-aware-menu': { owner: 'css', duration_ms: 150, duration_token: '--duration-fast', easing_token: '--ease-out', spring: null, reduced_motion: 'instant show/hide, focus behaviour unchanged' },
+  'magnetic-press-button': { owner: 'css', duration_ms: 250, duration_token: '--duration-normal', easing_token: '--ease-spring', spring: { stiffness: 380, damping: 20, mass: 1 }, reduced_motion: 'no lean or squash; plain button' },
+  'shared-element-tabs': { owner: 'css', duration_ms: 250, duration_token: '--duration-normal', easing_token: '--ease-snappy', spring: { stiffness: 500, damping: 34, mass: 1 }, reduced_motion: 'indicator jumps instantly' },
+  'staggered-reveal-list': { owner: 'css', duration_ms: 250, duration_token: '--duration-normal', easing_token: '--ease-out', spring: null, reduced_motion: 'items visible immediately, no stagger' },
+  'number-morph': { owner: 'raf', duration_ms: 450, duration_token: '--duration-slow', easing_token: '--ease-out', spring: null, reduced_motion: 'value snaps to the final number' },
+  'toast-slide': { owner: 'css', duration_ms: 250, duration_token: '--duration-normal', easing_token: '--ease-out', spring: null, reduced_motion: 'instant show/hide; auto-dismiss timing unchanged' },
+  'accordion-spring': { owner: 'css', duration_ms: 250, duration_token: '--duration-normal', easing_token: '--ease-spring', spring: { stiffness: 320, damping: 26, mass: 1 }, reduced_motion: 'instant show/hide' },
+  'page-transition-veil': { owner: 'css', duration_ms: 450, duration_token: '--duration-slow', easing_token: '--ease-in-out', spring: null, reduced_motion: 'opacity-only instant swap; onCovered still fires' },
+  'ripple-press': { owner: 'css', duration_ms: 450, duration_token: '--duration-slow', easing_token: '--ease-out', spring: null, reduced_motion: 'no ripple; pressed state by colour only' },
+  'drag-dismiss-sheet': { owner: 'css', duration_ms: 250, duration_token: '--duration-normal', easing_token: '--ease-spring', spring: { stiffness: 300, damping: 28, mass: 1 }, reduced_motion: 'drag kept (direct manipulation); snap-back/dismiss instant' },
+}
+function motionSpecFor(rel, folder, base) {
+  if (folder === 'micro-interactions') return MOTION_SPECS[kebab(base)]
+  if (folder === 'vanilla' && base.startsWith('micro-interactions-')) return MOTION_SPECS[base.slice('micro-interactions-'.length)]
+  return undefined
+}
+
 const components = indexed.map((rel) => {
   const parts = rel.split('/')
   const folder = parts[0]
@@ -1662,6 +1697,18 @@ const components = indexed.map((rel) => {
       vanilla: ext === '.html' || rel in VANILLA_TWINS,
     },
     tokens_only: true,
+    ...(motionSpecFor(rel, folder, base) ? { motion: motionSpecFor(rel, folder, base) } : {}),
+    // v20.8.0 B2 default layer: every interactive entry references its
+    // family spec in core/micro-interactions.json (evidence = a transition/
+    // motion construct detectable in-file; 'none' is the ratcheted gap
+    // check-catalogue warns on for legacy entries, fails on for new ones).
+    ...(() => {
+      const micro = classifyMicroInteraction(text, {
+        name: base, family: familyFor(rel, folder, base),
+        force: folder === 'micro-interactions' || (lineage && lineage.lineage === 'micro-interactions'),
+      })
+      return micro ? { micro_interaction: micro } : {}
+    })(),
     ...compositionMeta(text, familyFor(rel, folder, base)),
     variants,
     states,
@@ -1697,7 +1744,7 @@ const countBy = (key) => {
 }
 
 const catalogue = {
-  kit_version: '20.6.1',
+  kit_version: '20.8.0',
   generated_from: 'core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)',
   families: FAMILIES,
   exclusions: exclusions.map((rel) => `core/components-library/${rel}`),
@@ -1706,6 +1753,18 @@ const catalogue = {
     by_family: Object.fromEntries(FAMILIES.map((f) => [f, components.filter((c) => c.family === f).length])),
     by_source: countBy('source'),
     by_route: countBy('route'),
+    // v20.8.0 B2: micro-interaction default-layer coverage. `interactive`
+    // entries carry a micro_interaction spec reference; `with_evidence`
+    // also show a transition/motion construct in-file. The difference is
+    // the legacy ratchet in verification/catalogue-baseline.json.
+    micro_interactions: {
+      interactive: components.filter((c) => c.micro_interaction).length,
+      with_evidence: components.filter((c) => c.micro_interaction && c.micro_interaction.evidence === 'transition').length,
+      by_spec: Object.fromEntries(
+        [...new Set(components.filter((c) => c.micro_interaction).map((c) => c.micro_interaction.spec))].sort()
+          .map((s) => [s, components.filter((c) => c.micro_interaction && c.micro_interaction.spec === s).length]),
+      ),
+    },
   },
   components,
 }
@@ -1721,7 +1780,7 @@ function renderMd() {
     const vanilla = inFam.filter((c) => c.path.endsWith('.html')).length
     return `| ${f} | ${inFam.length} | ${react} | ${vanilla} |`
   }).join('\n')
-  return `# Component catalogue — Frontend UI Harness v20.6.1
+  return `# Component catalogue — Frontend UI Harness v20.8.0
 
 Machine index: \`catalogue.json\` (same folder). Regenerate both with
 \`node scripts/build-catalogue.mjs\`; verify without writing with
@@ -1748,6 +1807,17 @@ jq '.totals.by_family' core/components-library/catalogue.json
 Composition metadata (v20.6): every entry carries composition_family,
 framing (none|hairline|tint-band|boxed|stage), box_load (0-3, static scan)
 and shell (owns-section|bare) so briefs can budget boxes before code exists.
+
+Micro-interaction metadata (v20.8.0 B2, default layer): every interactive
+entry carries micro_interaction {spec, also?, evidence} referencing its
+family spec in \`core/micro-interactions.json\` (press/hover/focus/state-change
+timing, touch equivalent, reduced-motion fallback, Expo mapping). \`evidence:
+"transition"\` means a transition/motion construct is detectable in the file;
+\`"none"\` is a declared-contract-only entry — legacy ones are ratcheted in
+\`verification/catalogue-baseline.json\`, new ones fail check-catalogue.
+Coverage: ${components.filter((c) => c.micro_interaction).length} interactive of ${components.length},
+${components.filter((c) => c.micro_interaction && c.micro_interaction.evidence === 'transition').length} with in-file evidence
+(see totals.micro_interactions; law in docs/MICRO-INTERACTIONS.md).
 
 Framework flags are per-component and honest: \`next\` is true for every
 React entry (Next.js uses the React originals directly — add

@@ -177,6 +177,9 @@ function collect(path) {
     try { entries = readdirSync(path, { withFileTypes: true }); } catch { return; }
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       if (e.isDirectory() && SKIP_DIRS.has(e.name)) continue;
+      // Harness tooling copies at a scaffolded project root are not build
+      // evidence (their source mentions the patterns they check for).
+      if (e.isDirectory() && resolve(path) === root && ['scripts', 'verification'].includes(e.name)) continue;
       if (e.name.startsWith('.') && e.name !== '.') continue;
       collect(join(path, e.name));
     }
@@ -360,7 +363,7 @@ const cssSources = [
 ];
 
 // Project-shaped target (same entry evidence as check-contracts theme law).
-const ENTRY = /(^|\/)(index\.html|app\.html)$|(^|\/)App\.(tsx|jsx|vue|svelte)$|(^|\/)app\/layout\.(tsx|jsx)$|(^|\/)__root\.(tsx|jsx)$|(^|\/)\+layout\.svelte$|(^|\/)layouts\/[^/]+\.astro$|(^|\/)app\.component\.ts$/;
+const ENTRY = /(^|\/)(index\.html|app\.html)$|(^|\/)App\.(tsx|jsx|vue|svelte)$|(^|\/)app\/_layout\.(tsx|jsx)$|(^|\/)app\/layout\.(tsx|jsx)$|(^|\/)__root\.(tsx|jsx)$|(^|\/)\+layout\.svelte$|(^|\/)layouts\/[^/]+\.astro$|(^|\/)app\.component\.ts$/;
 const entryFiles = files.filter((f) => ENTRY.test(posix(f)));
 const briefName = ['design-brief.json', 'enhance-brief.json'].find((n) => existsSync(join(root, n)));
 let brief = null;
@@ -368,6 +371,16 @@ if (briefName) {
   try { brief = JSON.parse(readFileSync(join(root, briefName), 'utf8')); } catch { /* validator owns parse errors */ }
 }
 const projectShaped = entryFiles.length > 0 || (brief !== null && files.length > 0);
+// Expo native target: no viewport meta / clamp() law; device matrix instead
+// (stacks/09-react-native-expo/DEVICE-MATRIX.md). Fixed-width + touch rules
+// on classes still apply.
+const briefStack = typeof brief?.stack === 'string' ? brief.stack.toLowerCase() : '';
+let pkgExpo = false;
+try {
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  pkgExpo = Boolean(pkg.dependencies?.expo || pkg.dependencies?.['expo-router']);
+} catch { /* no package.json in target */ }
+const isExpo = ['expo', 'react-native', 'react-native-expo'].includes(briefStack) || pkgExpo;
 const anchor = entryFiles[0] || files[0] || cssFiles[0] || { rel: '.', text: '', allow: new Map() };
 
 // Project-wide guards ---------------------------------------------------------
@@ -401,7 +414,7 @@ const globalImgReset = cssSources.some(({ rules }) => rules.some((r) =>
         'viewport meta disables pinch zoom (user-scalable=no / maximum-scale < 2) — zoom is an accessibility requirement; remove it');
     }
   }
-  if (projectShaped && !htmlEntries.length) {
+  if (projectShaped && !htmlEntries.length && !isExpo) {
     const declared = /export\s+const\s+viewport\b|generateViewport|viewport\s*:\s*\{[^}]*width/.test(allSourceText);
     if (!declared) {
       report(anchor, 'viewport-meta-unverified', 0,
@@ -797,7 +810,7 @@ for (const f of files) {
 }
 
 // --- fluid type presence + overflow mask (classes) ---------------------------------------
-if (projectShaped) {
+if (projectShaped && !isExpo) {
   const hasClamp = allFiles.some((f) => /clamp\(/.test(f.text));
   if (!hasClamp) {
     report(anchor, 'fluid-type-missing', 0,
@@ -821,13 +834,13 @@ if (briefName && brief) {
   } else {
     const bad = (field, message) => report(briefFile, 'responsive-brief-invalid',
       Math.max(0, briefFile.text.indexOf('"responsive"')), `brief responsive.${field}: ${message}`);
-    const required = [320, 390, 768, 1024, 1440, 2560];
+    const required = isExpo ? [320, 390, 768] : [320, 390, 768, 1024, 1440, 2560];
     const checked = Array.isArray(r.breakpoints_checked)
       ? r.breakpoints_checked.map((v) => Number(String(v).replace(/px$/, ''))) : [];
     const missingBp = required.filter((bp) => !checked.includes(bp));
     if (missingBp.length) bad('breakpoints_checked', `must include the full matrix ${required.join('/')} (missing ${missingBp.join(', ')}) — reflow is checked at every width, wide geometry at 2560`);
     const enums = {
-      nav_pattern: ['bottom-nav', 'hamburger-sheet', 'hamburger-drawer', 'details-disclosure', 'wrap-links', 'sidebar-collapse', 'none-single-page'],
+      nav_pattern: ['bottom-nav', 'hamburger-sheet', 'hamburger-drawer', 'details-disclosure', 'wrap-links', 'sidebar-collapse', 'none-single-page', 'native-stack', 'bottom-tabs'],
       motion_small_screen: ['off', 'reduced', 'static-poster', 'none-no-motion'],
       data_rule: ['scroll', 'stack', 'scroll-or-stack', 'hide-secondary-columns', 'none-no-data'],
     };

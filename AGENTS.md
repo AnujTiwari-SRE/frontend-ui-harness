@@ -39,7 +39,7 @@
     the Select primitive only.
 14. Stack + component law (v20.2, quota sources extended v20.3): the stack is chosen upfront
     from the picker — Not specified (default Express + React + Tailwind + Postgres — backend recorded in brief constraints, harness targets React front end, no backend built), HTML/CSS/JS, React + Tailwind, Next.js, Vue, Astro, Svelte — and committed in the brief as
-    `stack` (not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte; legacy aliases react/next/html
+    `stack` (not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte|expo; legacy aliases react/next/html
     normalised) + `stack_reason`. It persists across
     regenerate and concept re-rolls; changing it is an
     explicit brief change, never a silent switch. Not
@@ -121,6 +121,36 @@
     findings are the headline surface with evidence +
     fix-verified/model-only labels; secrets names-only;
     numbers carry denominators; sample data labelled.
+14g. Parallax layer planning (Blueprint 39, opt-in inside the
+    cap): transparent depth-layer scenes are planned in brief
+    parallax_plan BEFORE assets exist — 1-6 scenes, each
+    z-scene/z-mid/z-near transparent planes (depth ordered,
+    caps 0.25/0.7), text-safe zones at AA contrast floors
+    checked light+dark, fallback poster, reduced-motion
+    settled state, small-screen behaviour. Asset route
+    zero-spend-svg-canvas by default (token-drawn planes, no
+    key, no spend); byok-gemini-paid only opt-in with a
+    recorded cost_ack naming paid/no-free-tier — paid
+    generation is never entered silently and keys never enter
+    the brief/kit. Readability is proven by
+    scripts/check-parallax-layers.mjs (alpha-bounds + pixel
+    contrast), not screenshots. Plain parallax bands stay
+    27/34; 39 is only for planned depth-layer scenes.
+    Contract: docs/PARALLAX-LAYER-PIPELINE.md.
+14h. Micro-interactions DEFAULT LAYER (v20.8.0): every interactive
+    element ships press/hover(pointer-fine)/focus/state-change
+    feedback from its family spec in core/micro-interactions.json
+    (18 families, timing/easing/spring tokens, touch equivalent —
+    never hover-only — reduced-motion fallback, Expo
+    Reanimated/haptics mapping); catalogue entries carry
+    micro_interaction.spec. Movement transform/opacity only,
+    micro-feedback <=250ms. A control with no feedback is a bug;
+    opt-out only recorded (lint-ui-allow-micro /
+    data-micro-interaction="none" + reason). check-catalogue
+    tiers (micro/new FAIL without spec+evidence, legacy evidence
+    gaps ratchet-WARN) + lint micro-interaction warn +
+    scripts/check-micro-interactions.mjs enforce.
+    Contract: docs/MICRO-INTERACTIONS.md.
 15. Head contract (v11): title (10-65 chars), description (50-170),
     absolute canonical, OG set + JSON-LD, one h1, main landmark;
     robots.txt + sitemap.xml in the static root. lint seo-* +
@@ -200,7 +230,7 @@
    leftover starter indigo; scripts/check-palettes.mjs gates
    every palette). The universal scrollbar layer (tokens.css) and
    the unified library (59 shadcn primitives + the v20 catalogue:
-   1,314 components / 26 families across shadcn, v0, Bolt,
+   1,340 components / 26 families across shadcn, v0, Bolt,
    Aceternity, Magic UI, Skiper, 21st, Vengeance, Watermelon,
    Motion, Scrolltide, ThreeUI, SmoothUI, sections,
    templates, vanilla twins and adapters — machine index
@@ -284,7 +314,7 @@
   typography / font pairings and palette accent budget
   (v20, character selection rolled back v20.1). Installers copy to references/;
   core/content-packs/ (5) copy to content-packs/.
-- core/components-library/catalogue.json (1,314/26 families;
+- core/components-library/catalogue.json (1,340/26 families;
   per-component source/licence/route) · core/business-themes.json
   (12) · core/font-pairings.json (21) · core/concepts.json
   (concept/motif seeds) — registries the roll, enhance-brief
@@ -296,7 +326,7 @@
   (Stages 0 + 6); project memory/ fallback; seeded when absent.
 
 ## Blueprints (auto-routing, default-unless-overridden)
-Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32 plus opt-in 34/35/37 — GSAP/Motion choreography, real R3F 3D, spline/distilled scene — trigger-gated only, inside the cap) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`), with contracts 33 (editor/agent hygiene) + 36 (generated AI_RULES digest) beside the cap — they never displace a component slot and their Section 8 is audited like every active blueprint. State the selection (`Active Blueprints: 00 + … · Contracts: 33, 36`) in the plan; an explicit user override replaces only the detail it names.
+Before building any UI, load `core/blueprints/ROUTER.md`, then execute: `00-visual-craft-baseline.md` (always) + the 1 matching page blueprint (01–12) + 1–3 matching component blueprints (13–32 plus opt-in 34/35/37/39 — GSAP/Motion choreography, real R3F 3D, spline/distilled scene, parallax layer planning — trigger-gated only, inside the cap) from `core/blueprints/` (mirrored in `skills/ui-builder/blueprints/`), with contracts 33 (editor/agent hygiene) + 36 (generated AI_RULES digest) beside the cap — they never displace a component slot and their Section 8 is audited like every active blueprint. State the selection (`Active Blueprints: 00 + … · Contracts: 33, 36`) in the plan; an explicit user override replaces only the detail it names.
 
 ## Bottom priority (re-read before finishing)
 Tokens only. Lucide only. Real copy (assumed = ledgered +

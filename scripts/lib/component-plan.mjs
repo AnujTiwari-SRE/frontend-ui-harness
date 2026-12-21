@@ -17,8 +17,9 @@
 //
 // Gate law (v20.2, added):
 //   - Stack picker values are exactly: not-specified | html-css-js |
-//     react-tailwind | nextjs | vue | astro | svelte. Legacy aliases
-//     react -> react-tailwind, next -> nextjs, html -> html-css-js are
+//     react-tailwind | nextjs | vue | astro | svelte | expo. Legacy aliases
+//     react -> react-tailwind, next -> nextjs, html -> html-css-js,
+//     react-native / react-native-expo -> expo are
 //     accepted and normalised. "not-specified" (and a missing stack)
 //     resolves to the react-tailwind front-end default.
 //   - A marker alone is no longer evidence. For react-tailwind / nextjs /
@@ -49,12 +50,14 @@
 //     concept / conceptId / project.
 
 export const STACKS = [
-  'not-specified', 'html-css-js', 'react-tailwind', 'nextjs', 'vue', 'astro', 'svelte',
+  'not-specified', 'html-css-js', 'react-tailwind', 'nextjs', 'vue', 'astro', 'svelte', 'expo',
 ];
 export const STACK_ALIASES = {
   react: 'react-tailwind',
   next: 'nextjs',
   html: 'html-css-js',
+  'react-native': 'expo',
+  'react-native-expo': 'expo',
 };
 export const DEFAULT_STACK = 'react-tailwind';
 // Catalogue `frameworks` key per resolved stack.
@@ -65,6 +68,11 @@ export const STACK_FRAMEWORK = {
   vue: 'vue',
   astro: 'astro',
   svelte: 'svelte',
+  // Catalogue has no native route (web != native): frameworks.expo is
+  // absent/false for every entry, so quota families are uncoverable on
+  // expo and auto-excepted with reasons; planned ids are clean-room
+  // native ports (see importEvidence expo branch + stack 09 docs).
+  expo: 'expo',
 };
 // v20.3: curated licence-checked sources count toward the quota.
 // canvasui + unlumen deliberately excluded (Commons Clause / contradictory
@@ -259,6 +267,12 @@ export function markersFromHtml(html) {
   const re = /data-component\s*=\s*(?:"([^"]+)"|'([^']+)'|\{?\s*["'`]([^"'`]+)["'`]\s*\}?)/g;
   let m;
   while ((m = re.exec(String(html || ''))) !== null) {
+    const id = (m[1] || m[2] || m[3] || '').trim();
+    if (id) ids.push(id);
+  }
+  // Native marker (expo): testID="component:<catalogue-id>" on the port root.
+  const nativeRe = /testID\s*=\s*(?:"component:([^"]+)"|'component:([^']+)'|\{\s*["'`]component:([^"'`]+)["'`]\s*\})/g;
+  while ((m = nativeRe.exec(String(html || ''))) !== null) {
     const id = (m[1] || m[2] || m[3] || '').trim();
     if (id) ids.push(id);
   }
@@ -689,6 +703,45 @@ export function importEvidence({
         failures.push('component-plan: vanilla twin "' + id + '" (' + twinFile + ') carries a ' +
           '<script> behaviour but the built page has no <script> tag or data-behaviour attribute — ' +
           'include the twin behaviour, not just its markup');
+        continue;
+      }
+      verified.push(id);
+      continue;
+    }
+
+    if (resolvedStack === 'expo') {
+      // Web != native: no catalogue component imports into React Native.
+      // Evidence = clean-room native port in components/native/ carrying a
+      // `// catalogue-id: <id>` header, really imported (binding used) by
+      // app/screen source, plus testID="component:<id>" marker (checked
+      // as built marker by evaluateComponentPlan). Marker/comment alone,
+      // an unused port, or a web import all FAIL.
+      const portFiles = fileList.filter((f) =>
+        /(^|\/)components\/native\//.test(f.path)
+        && new RegExp('catalogue-id:\\s*' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(f.text));
+      if (!portFiles.length) {
+        missing.push(id);
+        failures.push('component-plan: planned component "' + id + '" has no native port for stack "expo" — the catalogue is web code and cannot be imported into React Native; port the pattern clean-room into components/native/ with a "// catalogue-id: ' + id + '" header, import it from a screen, and mark its root testID="component:' + id + '"');
+        continue;
+      }
+      const portNames = portFiles.map((f) => f.path.split('/').pop().replace(/\.[^.]+$/, ''));
+      let imported = false;
+      for (const file of fileList) {
+        if (/(^|\/)components\/native\//.test(file.path)) continue;
+        for (const stmt of file.statements) {
+          const base = stmt.specifier.split('/').pop().replace(/\.[^.]+$/, '');
+          if (!portNames.includes(base)) continue;
+          if (!/(^|\/)native\//.test(stmt.specifier) && !stmt.specifier.includes('components/native')) continue;
+          if (stmt.bindings.length && !stmt.bindings.some((name) =>
+            new RegExp('\\b' + name + '\\b').test(file.text.replace(/^\s*import[\s\S]*?['"][^'"]+['"];?/gm, '')))) continue;
+          imported = true;
+          break;
+        }
+        if (imported) break;
+      }
+      if (!imported) {
+        missing.push(id);
+        failures.push('component-plan: native port for "' + id + '" exists in components/native/ but no screen imports and uses it — an unused port is not evidence');
         continue;
       }
       verified.push(id);

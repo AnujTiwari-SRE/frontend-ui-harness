@@ -190,6 +190,7 @@ function validBrief() {
       palette_decision: { present: true, pass: true },
       theme_toggle: { present: true, mode: 'toggle', pass: true },
       responsive: { present: true, pass: true },
+      parallax_plan: { present: false, trigger: false, pass: true },
       verdict: 'pass',
       fallback_reason: null,
     },
@@ -965,4 +966,118 @@ test('v20.6.1 responsive: absent strict-fails; malformed block errors with named
   const px = validBrief();
   px.responsive.breakpoints_checked = ['320px', '390px', '768px', '1024px', '1440px', '2560px'];
   assert.equal(run(px).status, 0);
+});
+
+
+function validParallaxPlan() {
+  return {
+    asset_route: 'zero-spend-svg-canvas',
+    readability: { method: 'pixel-contrast' },
+    scenes: [{
+      id: 'hero-depth', section: 'hero',
+      planes: [
+        { role: 'z-scene', asset: 'layers/backdrop.svg', format: 'svg', transparent: true, depth_factor: 0.08, decorative: true },
+        { role: 'z-mid', asset: 'layers/ridge.svg', format: 'svg', transparent: true, depth_factor: 0.22, decorative: true },
+        { role: 'z-near', asset: 'layers/foreground.svg', format: 'svg', transparent: true, depth_factor: 0.45, alt: 'Foreground salon plants framing the headline' },
+      ],
+      text_safe_zones: [{
+        id: 'headline-zone', text_role: 'headline',
+        rect: { x: 0.08, y: 0.1, w: 0.6, h: 0.3 },
+        min_contrast: 4.5, scrim: 'token', text_token: '--foreground',
+        themes: ['light', 'dark'],
+      }],
+      fallback_poster: 'layers/hero-poster.png',
+      reduced_motion: 'Planes compose statically at settled offsets; headline and CTA stay in DOM order.',
+      small_screen: 'static',
+    }],
+  };
+}
+
+test('Blueprint 39 parallax_plan: no trigger + no field stays silent and strict-passes', () => {
+  const { status, report } = runWithHistory(validBrief(), [], ['--strict']);
+  assert.equal(status, 0, JSON.stringify(report.errors) + JSON.stringify(report.warnings));
+  assert.equal(report.brief_audit.parallax_plan.trigger, false);
+  assert.equal(report.brief_audit.parallax_plan.pass, true);
+});
+
+test('Blueprint 39 parallax_plan: 39 intent missing warns/strict-fails; valid plan passes', () => {
+  const missing = validBrief();
+  missing.active_blueprints = ['00', '03', '39'];
+  const relaxed = runWithHistory(missing, []);
+  assert.equal(relaxed.status, 0, JSON.stringify(relaxed.report.errors));
+  assert.ok(codes(relaxed.report.warnings).includes('parallax-plan-missing'));
+  assert.equal(runWithHistory(missing, [], ['--strict']).status, 1);
+
+  const byIntent = validBrief();
+  byIntent.request.raw = 'landing page with a layered parallax hero and transparent layers';
+  assert.ok(codes(runWithHistory(byIntent, []).report.warnings).includes('parallax-plan-missing'));
+
+  const plainParallax = validBrief();
+  plainParallax.request.raw = 'landing page with a subtle parallax band';
+  assert.ok(!codes(runWithHistory(plainParallax, []).report.warnings).includes('parallax-plan-missing'));
+
+  const ok = validBrief();
+  ok.active_blueprints = ['00', '03', '39'];
+  ok.parallax_plan = validParallaxPlan();
+  const okRun = runWithHistory(ok, [], ['--strict']);
+  assert.equal(okRun.status, 0, JSON.stringify(okRun.report.errors) + JSON.stringify(okRun.report.warnings));
+  assert.equal(okRun.report.brief_audit.parallax_plan.pass, true);
+  assert.equal(okRun.report.brief_audit.parallax_plan.asset_route, 'zero-spend-svg-canvas');
+  assert.equal(okRun.report.brief_audit.parallax_plan.planes, 3);
+});
+
+test('Blueprint 39 parallax_plan: missing plane, low contrast floor and paid route without ack error', () => {
+  const missingPlane = validBrief();
+  missingPlane.parallax_plan = validParallaxPlan();
+  missingPlane.parallax_plan.scenes[0].planes = missingPlane.parallax_plan.scenes[0].planes.slice(0, 2);
+  assert.ok(codes(runWithHistory(missingPlane, []).report.errors).includes('parallax-plane-missing'));
+
+  const unreadable = validBrief();
+  unreadable.parallax_plan = validParallaxPlan();
+  unreadable.parallax_plan.scenes[0].text_safe_zones[0].text_role = 'body';
+  unreadable.parallax_plan.scenes[0].text_safe_zones[0].min_contrast = 2;
+  assert.ok(codes(runWithHistory(unreadable, []).report.errors).includes('parallax-text-contrast-floor'));
+
+  const paid = validBrief();
+  paid.parallax_plan = validParallaxPlan();
+  paid.parallax_plan.asset_route = 'byok-gemini-paid';
+  assert.ok(codes(runWithHistory(paid, []).report.errors).includes('parallax-cost-ack'));
+
+  const paidAcked = validBrief();
+  paidAcked.parallax_plan = validParallaxPlan();
+  paidAcked.parallax_plan.asset_route = 'byok-gemini-paid';
+  paidAcked.parallax_plan.cost_ack = {
+    acknowledged: true,
+    warning: 'Gemini image generation is paid with no free tier; every layer is billed to my own API key.',
+  };
+  assert.equal(runWithHistory(paidAcked, []).status, 0,
+    JSON.stringify(runWithHistory(paidAcked, []).report.errors));
+});
+
+test('expo stack: brief validates with device matrix + native-port fallback', () => {
+  const brief = validBrief();
+  brief.stack = 'expo';
+  brief.request.stack = 'expo';
+  brief.stack_reason = 'Native iOS/Android booking app; Expo Router + NativeWind, catalogue patterns ported clean-room to components/native.';
+  brief.responsive = { breakpoints_checked: [320, 390, 768],
+    nav_pattern: 'native-stack', touch_targets: 44,
+    motion_small_screen: 'reduced', data_rule: 'stack',
+    rationale: 'Native single column, safe-area insets, 44pt targets, device matrix small phone to tablet.' };
+  brief.fallback_reason = 'stack-constraint';
+  brief.fallback_note = 'Catalogue is web code (web != native); planned ids are clean-room native ports in components/native with catalogue-id headers.';
+  const { status, report } = run(brief);
+  assert.equal(status, 0, JSON.stringify(report.errors));
+  assert.equal(report.brief_audit.stack, 'expo');
+  assert.equal(report.brief_audit.resolved_stack, 'expo');
+  assert.ok(!codes(report.warnings).includes('stack-framework'),
+    JSON.stringify(report.warnings));
+
+  const unrecorded = validBrief();
+  unrecorded.stack = 'react-native';
+  unrecorded.request.stack = 'react-native';
+  unrecorded.stack_reason = 'Native app.';
+  unrecorded.responsive = brief.responsive;
+  const second = run(unrecorded);
+  assert.ok(codes(second.report.warnings).includes('stack-framework'),
+    JSON.stringify(second.report.warnings));
 });

@@ -1,0 +1,52 @@
+{
+  "asset_route": "zero-spend-svg-canvas",
+  "readability": {
+    "method": "pixel-contrast"
+  },
+  "scenes": [
+    {
+      "id": "hero-depth",
+      "section": "hero",
+      "planes": [
+        {
+          "role": "z-scene",
+          "asset": "scene-backdrop.png",
+          "format": "png",
+          "transparent": true,
+          "depth_factor": 0.08,
+          "decorative": true
+        },
+        {
+          "role": "z-mid",
+          "asset": "scene-mid.png",
+          "format": "png",
+          "transparent": true,
+          "depth_factor": 0.22,
+          "decorative": true
+        }
+      ],
+      "text_safe_zones": [
+        {
+          "id": "headline-zone",
+          "text_role": "headline",
+          "rect": {
+            "x": 0.08,
+            "y": 0.1,
+            "w": 0.6,
+            "h": 0.3
+          },
+          "min_contrast": 4.5,
+          "scrim": "none",
+          "text_color": "#ffffff",
+          "themes": [
+            "light",
+            "dark"
+          ]
+        }
+      ],
+      "fallback_poster": "hero-poster.png",
+      "reduced_motion": "Planes compose statically at their settled offsets; headline and CTA stay in DOM order.",
+      "small_screen": "static"
+    }
+  ]
+}

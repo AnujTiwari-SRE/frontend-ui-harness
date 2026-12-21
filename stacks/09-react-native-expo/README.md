@@ -1,28 +1,80 @@
-# React Native / Expo — mobile adapter
+# React Native / Expo — stack 09 starter (real starter, upgraded in place)
 
-npx create-expo-app@latest. Tokens become a TS theme object generated from tokens.json (same values). NativeWind v4 lets you keep Tailwind classes + semantic tokens. Primitives: React Native Reusables (shadcn-style), lucide-react-native. Verify on iOS + Android simulators, 390pt width is the design viewport.
+A runnable Expo Router starter wired to the harness contract: semantic
+tokens, theme toggle by default, safe areas, 5 states, Lucide icons,
+Reanimated + Gesture Handler motion. Proof screens: home list
+(`app/index.tsx`), detail (`app/detail/[id].tsx`), settings with theme
+preference (`app/settings.tsx`); the header theme toggle is on every screen.
 
-Golden component: `components/GoldenCard.tsx`
+## Versions (verified 2026-12-21 against primary docs)
 
-Start: copy `../../core/tokens.css`, `../../core/AGENTS.md`, `../../core/DESIGN.md` into the project first. Fill DESIGN.md (Architect pass) before any feature code.
+| Piece | Pinned | Source |
+|---|---|---|
+| Expo SDK | 58 (latest stable; SDK 59 is beta, stable planned early Jan) | docs.expo.dev/versions/latest (SDK 58), expo.dev/changelog/sdk-59-beta |
+| React Native / React | 0.88 / 19.3.0 (SDK 58 pair) | docs.expo.dev/versions/latest |
+| Expo Router | ~58.1.1 (SDK 58 recommended) | docs.expo.dev/versions/latest/sdk/router |
+| NativeWind | 4.2.7 (latest stable; v5 is a release candidate) + Tailwind CSS ^3.4.17 | nativewind.dev/docs/getting-started/installation (updated 2026-09-14) |
+| Reanimated / Worklets | 4.7.1 / 0.13.0 (SDK 58 bundled pair) | Expo SDK 58 bundle; docs.expo.dev reanimated page |
+| Gesture Handler | ~3.3.0 (SDK 58 line; 3.5 arrives with SDK 59) | expo.dev/changelog/sdk-59-beta |
 
-> Tokens v2 (2026-12-08 upgrade): this adapter syncs to `../../core/tokens.css` semantic names (--background, --foreground, --muted-foreground, --card, --primary, --primary-foreground, --border, --ring, status tokens). Zero raw palette colours, zero placeholder copy — same contract as stacks 01-03.
+Honest caveat: NativeWind's install guide (2026-09-14) claims Expo SDK 57
+support for 4.2.7 and does not yet claim SDK 58. This starter targets SDK 58
+and is bundle-checked (Metro export) in the kit; on-device behaviour is
+built-not-run until checked on a simulator/device (see DEVICE-MATRIX.md).
+If a device check fails on NativeWind, pin SDK 57 (`npx expo install
+expo@~57.0.0 --fix`) — the app code does not change.
 
-## Quick start — token wiring & layout mapping (v8)
-1. Copy `core/tokens.css` into the project and load it BEFORE any component styles; map the tokens with `core/tailwind-v4-theme.css` if the stack uses Tailwind v4, or reference the CSS variables directly (`var(--card)`, `var(--border)`, `var(--primary)`).
-2. Layout mapping: app surfaces = AppShell + PageHeader (+ SplitWorkspace for inspector views); public surfaces = SiteHeader + SiteFooter with a dual-theme BrandMark; legal/docs = ProseLayout (`max-w-prose`, sticky TOC); holding/denied = HoldingState (403/404/pending) with a StatusWidget pill in the footer.
-3. Widgets: NotificationBell (Popover + unread badge + tabular-nums times), FileDropzone (drag-drop + validation + progress), HeroIllustration-style artwork as inline SVG with `data-illustration` and var()-only colours.
-4. Keep the lint contract: semantic tokens only, Lucide icons only (no raw inline SVG icons), 5 states on every interactive surface, dvh viewport units, 16px mobile input text.
+Always align native deps with the SDK instead of hand-pinning:
+`npx expo install --fix` after any SDK change.
 
-## Theme toggle (default law)
+## Run
 
-Native equivalent: a visible light/dark toggle in the app header
-(`testID="theme-toggle"`, `accessibilityLabel` naming the next state,
-`accessibilityState={{ selected: dark }}`, Lucide Sun/Moon via
-lucide-react-native). First load follows the OS (`Appearance.getColorScheme()`
-/ `useColorScheme()`), explicit choice persists (AsyncStorage key
-`theme`), and the token theme object swaps light/dark values as one pair.
-There is no DOM, so `data-theme-toggle`/FOUC script do not apply; the
-static checker treats native targets as out of scope and verify's web
-probe does not run — prove the toggle on simulator instead. Opt-out only
-via brief `theme{mode:"single-explicit",rationale}` — never silent.
+```bash
+bun install            # or npm install
+npx expo start         # then i / a, or scan with Expo Go / a dev build
+bun run typecheck      # tsc --noEmit
+npx expo export        # Metro bundle proof without a device
+```
+
+Scaffold a fresh project from the kit root:
+`bash scripts/new-project.sh --stack expo --dir <target> --name <name>`
+(Windows: `scripts/new-project.ps1 -Stack expo -Dir <target>` — mirror,
+untested on Windows).
+
+## Contract mapping (web law -> native form)
+
+- **Tokens only.** Raw colours live only in `lib/tokens.ts` (sRGB renderings
+  of `core/tokens.css` via `core/tokens.json`). Screens use semantic
+  NativeWind classes (`bg-background`, `text-foreground`, `border-border`,
+  status subtle/border pairs); `tailwind.config.js` maps each class to a
+  token CSS variable set by NativeWind `vars()` in `app/_layout.tsx`.
+  Non-className props (icon colour, header) read `useTheme().tokens`.
+- **Theme toggle default.** Visible header toggle on every screen
+  (`components/ThemeToggle.tsx`, `testID="theme-toggle"`,
+  `accessibilityLabel` names the next state, `accessibilityState.selected`
+  = dark active, Lucide Sun/Moon). First load follows the OS
+  (`useColorScheme`/`Appearance`), explicit choice persists in AsyncStorage
+  key `theme`, Settings offers System/Light/Dark. No DOM: no pre-paint
+  script, no `.dark` class — token vars swap as one pair and NativeWind's
+  colour scheme stays in sync. Opt-out only via brief
+  `theme{mode:"single-explicit",rationale}` — never silent.
+- **Safe area.** `SafeAreaProvider` at the root; screens use `SafeAreaView`
+  edges; sticky bars sit above the home indicator.
+- **5 states.** Home ships loading skeleton / ready / empty+CTA / error+retry
+  plus pressed states; detail ships an unknown-id error state.
+- **Motion.** Reanimated entering/spring + Gesture Handler pan, both
+  reduced-motion aware (`useReducedMotion`). No hover-dependent UI.
+- **Icons.** `lucide-react-native` only; no emoji icons, no raw SVG icons.
+- **Sample content is labelled** on screen ("Sample content — replace
+  before launch"); proof rows in `lib/data.ts` are not real records.
+
+## Catalogue honesty (web != native)
+
+The 1,340-component catalogue is web code (React/Next/Vue/Svelte/Astro/
+vanilla). None of it imports into React Native. On `stack: "expo"` a planned
+catalogue id means: clean-room native port of that pattern into
+`components/native/`, carrying a `// catalogue-id: <id>` header comment,
+imported by a screen, with a `testID="component:<id>"` marker on its root.
+`check-component-plan` verifies exactly that; a web import or a marker alone
+fails. Full mapping: CATALOGUE-MAPPING.md. Device/responsive matrix:
+DEVICE-MATRIX.md.

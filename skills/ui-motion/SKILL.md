@@ -42,6 +42,9 @@ Frame-deterministic renders only: useCurrentFrame() + spring() / interpolate(). 
 Cap dpr={[1, 2]}. Dispose geometries/materials/textures on unmount. Pause the render loop when the canvas is hidden/offscreen or reduced motion is preferred (frameloop="demand" where possible). Always ship a CSS/static fallback for WebGL failure. Post-processing is a budget item, not a default.
 - **Route first (v20.5, Blueprints 35/37):** the brief's `scene_3d {route: r3f|spline|distilled|none, fallback, poster, budget_kb}` commits the route before code — real R3F, a Spline scene, a distilled (canvas/CSS) scene, or none. Canvas/scene split: the `<Canvas>` shell stays thin and the scene component is dynamically imported behind the poster, so the 3D payload (budget_kb) never blocks first paint or the headline/CTA. The poster is the fallback for WebGL-off, reduced motion and load failure — never a blank canvas.
 
+## 7. Parallax depth-layer scenes (Blueprint 39, opt-in)
+Layered transparent-plane scenes (z-scene/z-mid/z-near) are planned in the brief's `parallax_plan` before assets exist: zero-spend SVG/canvas planes by default, paid BYOK Gemini generation only with a recorded cost ack (no free tier). Planes travel transform/opacity only on the shared rAF + lerp engine, IntersectionObserver-gated; text sits in declared text-safe zones whose contrast is proven per theme by `scripts/check-parallax-layers.mjs` pixel sampling. Reduced motion and small/touch screens render the settled composition/poster. Ordinary parallax bands stay Blueprint 27/34 — 39 is only for planned depth-layer scenes.
+
 ## Hard anti-patterns (lint/review will flag the spirit of these)
 - Hero or above-fold content stuck at opacity: 0 waiting on a scroll observer.
 - transition-all when transition-colors / -transform / -opacity suffices.
@@ -51,3 +54,10 @@ Cap dpr={[1, 2]}. Dispose geometries/materials/textures on unmount. Pause the re
 - Forgetting reduced motion in ANY layer — CSS tokens collapse durations, JS must snap.
 - Two engines on one element; unreverted gsap contexts/pin spacers after unmount or route change.
 - Pinning or scrubbing below 1024px; a 3D canvas with no poster/fallback, or scene code on the critical path.
+
+## 8. Micro-interactions are the DEFAULT LAYER (v20.8.0 B2)
+Every interactive element — button, toggle, menu, tabs, accordion, dialog/sheet, toast, input, card, nav, table row, slider, checkbox/radio, tooltip, pagination, list, value change, page transition — ships press + hover + focus + state-change feedback by default, not as polish added later. The contract is the registry `core/micro-interactions.json` (18 families; per phase: effect, duration/easing tokens, named spring, animated properties; plus touch equivalent, reduced-motion fallback, and Expo Reanimated/haptics mapping). Catalogue entries carry their family in `micro_interaction.spec` — implement that spec verbatim, tokens not hand-tuned values. Law + enforcement tiers: `docs/MICRO-INTERACTIONS.md`.
+- Perf budget: movement is transform/opacity ONLY (clip-path/filter/paint colours for state tints); never layout properties, never transition-all. Micro-feedback <=250ms, exits ~20% faster than entrances, page transitions <=450ms, stagger capped 350ms.
+- Hover is pointer-fine only (`@media (hover: hover) and (pointer: fine)`); the touch equivalent is press feedback (`active:` scale/tint) on a >=44px target — no hover-only affordance or content, ever.
+- Reduced motion: durations collapse via tokens; JS snaps to final state; direct manipulation (drag/slider/hold) stays because it is input.
+- A control with no feedback is a bug, same class as a missing focus ring. Opt-out only recorded (`lint-ui-allow-micro` / `data-micro-interaction="none"` + reason). Gates: lint `micro-interaction:` warn, `node scripts/check-micro-interactions.mjs [--strict] <dir>` tag scan, check-catalogue spec/evidence tiers for library entries.

@@ -66,8 +66,8 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/ver
 ```
 
 ```json
-{ "api_version": "0.2.0", "kit_version": "20.5.0", "kit_sha": "…", "catalogue_hash": "…",
-  "blueprints": 38, "components": 0, "catalogue_total": 1314, "catalogue_families": 26,
+{ "api_version": "0.2.0", "kit_version": "20.8.0", "kit_sha": "…", "catalogue_hash": "…",
+  "blueprints": 40, "components": 0, "catalogue_total": 1340, "catalogue_families": 26,
   "business_themes": 12, "font_pairings": 21, "request_id": "…uuid…" }
 ```
 
@@ -86,7 +86,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/ca
 ```
 
 ```json
-{ "total": 1314, "catalogue_kit_version": "20.5.0",
+{ "total": 1340, "catalogue_kit_version": "20.8.0",
   "families": { "hero": 18, "nav": 26 }, "sources": { "shadcn": 13 },
   "routes": { "adapted": 102, "clean-room": 131 },
   "filters": { "family": "hero", "source": null, "route": null },
@@ -94,7 +94,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/ca
   "components": [ { "id": "…", "family": "hero", "source": "…", "licence": "…",
                     "route": "adapted", "path": "core/components-library/…",
                     "frameworks": { "react": true } } ],
-  "request_id": "…uuid…", "kit_version": "20.1.0" }
+  "request_id": "…uuid…", "kit_version": "20.8.0" }
 ```
 
 If the mounted kit has no readable catalogue, this (and the by-id route)
@@ -115,7 +115,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/cat
     "family": "animation-transition", "source": "aceternity", "licence": "…",
     "attribution": "…", "route": "remix", "path": "core/components-library/…",
     "frameworks": { "react": true }, "tokens_only": true, "variants": [], "states": ["hover"] },
-  "request_id": "…uuid…", "kit_version": "20.1.0" }
+  "request_id": "…uuid…", "kit_version": "20.8.0" }
 ```
 
 ### GET /v1/themes
@@ -146,7 +146,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/th
   "business_themes": [ { "id": "salon", "label": "…", "aliases": ["beauty"] } ],
   "font_pairings": [ { "id": "fraunces-jakarta", "label": "Fraunces / Plus Jakarta Sans",
                        "display": "Fraunces", "body": "Plus Jakarta Sans", "mono": "…", "voices": [] } ],
-  "request_id": "…uuid…", "kit_version": "20.1.0" }
+  "request_id": "…uuid…", "kit_version": "20.8.0" }
 ```
 
 ### POST /v1/brief/validate
@@ -211,7 +211,7 @@ curl -s -X POST http://127.0.0.1:8791/v1/brief/validate \
     "catalogue": { "available": true, "checked_ids": [], "missing_ids": [] } },
   "errors": [], "warnings": [], "validator": "api-mirror",
   "canonical_validator": "scripts/enhance-brief.mjs validate <brief.json> [--strict] …",
-  "request_id": "…uuid…", "kit_version": "20.1.0" }
+  "request_id": "…uuid…", "kit_version": "20.8.0" }
 ```
 
 On failure `errors[]` carries `{code, field, message}` entries
@@ -237,7 +237,7 @@ curl -s -X POST http://127.0.0.1:8791/v1/blueprints/route \
     { "id": "33", "slug": "33-…", "title": "…", "ref": "/v1/blueprints/33", "bytes": 12345 },
     { "id": "36", "slug": "36-…", "title": "…", "ref": "/v1/blueprints/36", "bytes": 12345 } ],
   "routing_reason": "00 baseline always applies; page blueprint 03 matched …; contracts 33, 36 beside the cap …",
-  "runner_up_page": null, "request_id": "…uuid…", "kit_version": "20.5.0" }
+  "runner_up_page": null, "request_id": "…uuid…", "kit_version": "20.8.0" }
 ```
 
 **Routing mapping (summary):** the router maps `business_type` + `screen`

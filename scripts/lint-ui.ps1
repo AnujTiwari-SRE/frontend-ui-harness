@@ -40,6 +40,11 @@ function Scan-File([string]$f) {
   $allowLayout = ($lines -join "`n") -match 'lint-ui-allow-layout-anim'
   $allowPurple = ($lines -join "`n") -match 'lint-ui-allow-purple'
   $allowSlop = ($lines -join "`n") -match 'lint-ui-allow-slop'
+  # v20.8.0 B2 micro-interaction DEFAULT LAYER (advisory; parity with lint-ui.sh)
+  $joined = $lines -join "`n"
+  if ($f -match '\.(tsx|jsx|html|vue|svelte|astro)$' -and $joined -notmatch 'lint-ui-allow-micro' -and $joined -match '<(button|input|select|textarea)\b|<a\s|onClick|@click|cursor-pointer|role="(button|tab|switch|menuitem)"' -and $joined -notmatch 'transition(-|\[|\s|:)|motion\.|animate-|@keyframes|animation\s*:|active:scale|whileTap|requestAnimationFrame|data-micro-interaction') {
+    Warn "${f}:1: micro-interaction: interactive element(s) with no transition/press feedback or data-micro-interaction spec reference in file - apply the family spec from core/micro-interactions.json (default layer; docs/MICRO-INTERACTIONS.md; opt-out: lint-ui-allow-micro)"
+  }
   $inKeyframes = $false
   for ($i = 0; $i -lt $lines.Count; $i++) {
     $line = $lines[$i]; $n = $i + 1

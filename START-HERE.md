@@ -34,6 +34,22 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **29 stack & domain rulebooks** in `core/prompts/stacks/` (01-29), including 23 TanStack Start, 24 Motion Graphics, 25 Three.js/R3F, 26 Charts, 27 Mantine, 28 DaisyUI, 29 Base UI. The scaffolder copies only the one matching rulebook as `prompts/stack-rules.md`.
 - verify.mjs now also audits chart rendering and stuck-opacity motion failures (normal + reduced motion), recorded in verify-report.json.
 
+## v20.8.0 — parallax, micro-interactions, Expo
+- **Blueprint 39 (parallax layer planning):** opt-in inside the cap;
+  brief `parallax_plan` (transparent z-scene/z-mid/z-near planes,
+  text-safe zones, poster + reduced-motion + small-screen states)
+  validated strict, pixel QA via `scripts/check-parallax-layers.mjs`;
+  default asset route zero-spend SVG/canvas.
+- **Micro-interaction default layer (law 14h):** every interactive
+  element ships press/hover/focus/state feedback from
+  `core/micro-interactions.json` (18 family specs); absence needs a
+  recorded reason. 12 signature components + vanilla twins.
+- **Expo starter (stack 09):** `--stack expo` scaffolds a real
+  SDK 58 Expo Router app (NativeWind tokens, theme toggle, safe
+  areas, 5 states); device behaviour built-not-run.
+- Catalogue: **1,340 components / 26 families**; blueprints:
+  **40 numbered (00–39) + ROUTER**.
+
 ## v20.2 — stack law, import verification, source-mix, concept axis
 - **Stack picker (chosen upfront, persists on regenerate):** Not specified (default Express + React + Tailwind + Postgres — backend recorded in brief constraints, harness targets React front end, no backend built), HTML/CSS/JS, React + Tailwind, Next.js, Vue, Astro, Svelte. Canonical brief values: `stack` = `not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte` (legacy aliases normalised) + `stack_reason`. Changing stack is an explicit brief change; concept re-rolls never switch it. Not specified / React + Tailwind build on stack 02 with real catalogue imports (not-specified: Express + Postgres recorded in brief `constraints`, no backend built). HTML/CSS/JS uses the vanilla twins (genuine ports); Vue/Svelte the framework adapters; Astro adapters + React islands. Per-stack route + checker evidence: `core/references/enhance-brief-and-brief-audit.md` §8A.
 - **Import verification:** planned catalogue ids must be actual imports (framework stacks) or included twins with behaviour wired (html-css-js). A `data-component` marker alone FAILS; markers are still required.

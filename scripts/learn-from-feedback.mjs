@@ -148,7 +148,7 @@ if (has('record-build')) {
     ...(opt('stack') ? { stack: normaliseStack(opt('stack')).stack } : {}),
   };
   if (opt('stack') && !normaliseStack(opt('stack')).valid) {
-    console.error('record-build: --stack must be one of not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte (aliases react/next/html accepted), got "' + opt('stack') + '"');
+    console.error('record-build: --stack must be one of not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte|expo (aliases react/next/html/react-native accepted), got "' + opt('stack') + '"');
     process.exit(1);
   }
   if (opt('concept') && !slugify(opt('concept'))) {

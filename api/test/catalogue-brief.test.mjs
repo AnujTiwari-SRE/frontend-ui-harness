@@ -307,3 +307,56 @@ test('v20.6.1 brief mirror: palette_decision/theme/responsive negatives fail wit
   assert.equal(ok.json.brief_audit.theme_toggle.mode, 'toggle');
   assert.equal(ok.json.brief_audit.responsive.pass, true);
 });
+
+test('Blueprint 39 parallax_plan mirror: trigger-missing strict-fails, valid passes, paid/missing-plane 422', async () => {
+  const plan = () => ({
+    asset_route: 'zero-spend-svg-canvas',
+    readability: { method: 'pixel-contrast' },
+    scenes: [{
+      id: 'hero-depth', section: 'hero',
+      planes: [
+        { role: 'z-scene', asset: 'layers/backdrop.svg', format: 'svg', transparent: true, depth_factor: 0.08, decorative: true },
+        { role: 'z-mid', asset: 'layers/ridge.svg', format: 'svg', transparent: true, depth_factor: 0.22, decorative: true },
+        { role: 'z-near', asset: 'layers/foreground.svg', format: 'svg', transparent: true, depth_factor: 0.45, decorative: true },
+      ],
+      text_safe_zones: [{
+        id: 'headline-zone', text_role: 'headline',
+        rect: { x: 0.08, y: 0.1, w: 0.6, h: 0.3 },
+        min_contrast: 4.5, scrim: 'token', text_token: '--foreground',
+        themes: ['light', 'dark'],
+      }],
+      fallback_poster: 'layers/hero-poster.png',
+      reduced_motion: 'Planes compose statically at settled offsets; headline stays in DOM order.',
+      small_screen: 'static',
+    }],
+  });
+
+  const missing = await goodBrief();
+  missing.active_blueprints = ['00', '03', '39'];
+  let r = await call('/v1/brief/validate', { method: 'POST', body: { brief: missing, strict: true } });
+  assert.equal(r.status, 422, JSON.stringify(r.json.errors));
+  assert.ok(r.json.errors.some((e) => e.code === 'parallax-plan-missing'));
+
+  const ok = await goodBrief();
+  ok.active_blueprints = ['00', '03', '39'];
+  ok.parallax_plan = plan();
+  r = await call('/v1/brief/validate', { method: 'POST', body: { brief: ok, strict: true } });
+  assert.equal(r.status, 200, JSON.stringify(r.json.errors) + JSON.stringify(r.json.warnings));
+  assert.equal(r.json.brief_audit.parallax_plan.pass, true);
+  assert.equal(r.json.brief_audit.parallax_plan.asset_route, 'zero-spend-svg-canvas');
+  assert.equal(r.json.brief_audit.parallax_plan.planes, 3);
+
+  const paid = await goodBrief();
+  paid.parallax_plan = plan();
+  paid.parallax_plan.asset_route = 'byok-gemini-paid';
+  r = await call('/v1/brief/validate', { method: 'POST', body: { brief: paid } });
+  assert.equal(r.status, 422);
+  assert.ok(r.json.errors.some((e) => e.code === 'parallax-cost-ack'));
+
+  const missingPlane = await goodBrief();
+  missingPlane.parallax_plan = plan();
+  missingPlane.parallax_plan.scenes[0].planes = missingPlane.parallax_plan.scenes[0].planes.slice(0, 2);
+  r = await call('/v1/brief/validate', { method: 'POST', body: { brief: missingPlane } });
+  assert.equal(r.status, 422);
+  assert.ok(r.json.errors.some((e) => e.code === 'parallax-plane-missing'));
+});

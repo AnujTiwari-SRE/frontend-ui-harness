@@ -3,6 +3,10 @@
 All notable changes to harness-api. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions are semver.
 
+## [0.2.2] — kit v20.8.0
+- Brief validation mirrors `parallax_plan` (Blueprint 39); catalogue
+  reports 1,340 components / kit_version 20.8.0, 40 blueprints.
+
 ## [Unreleased] — kit v20.6.0
 - Measured palette-character fit (11 classes), composition mirror, family/source caps; banana-ultraviolet probe 422.
 

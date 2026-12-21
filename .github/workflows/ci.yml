@@ -32,6 +32,6 @@ jobs:
           node scripts/build-catalogue.mjs --check
           node scripts/check-catalogue.mjs
       - name: Enhance-brief validator tests (v20)
-        run: node --test scripts/enhance-brief.test.mjs scripts/component-plan.test.mjs scripts/readme-prompts.test.mjs scripts/check-contracts.test.mjs scripts/palette-scoring.test.mjs scripts/check-responsive.test.mjs
+        run: node --test scripts/enhance-brief.test.mjs scripts/component-plan.test.mjs scripts/readme-prompts.test.mjs scripts/check-contracts.test.mjs scripts/palette-scoring.test.mjs scripts/check-responsive.test.mjs scripts/check-parallax-layers.test.mjs scripts/micro-interactions.test.mjs
       - name: API tests (v20 catalogue/themes/brief-validate)
         run: cd api && node --test test/*.test.mjs

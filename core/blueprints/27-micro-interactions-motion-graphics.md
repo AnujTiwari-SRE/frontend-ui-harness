@@ -56,3 +56,8 @@
 - Delivery check: navigate the entire surface with keyboard only; no action may be mouse-exclusive and no focus may be lost.
 - Delivery check: replace the demo data with the longest realistic strings (names, IDs, titles); nothing may overflow or push actions off-screen.
 - Delivery check: throttle the network to slow 3G; skeletons must appear within 200ms and resolve without layout shift.
+
+## 9. Default layer law (v20.8.0 B2)
+- Micro-interactions are the DEFAULT LAYER across everything, not an opt-in effect: every interactive element implements its family spec from `core/micro-interactions.json` (18 families — button, toggle-switch, menu, tabs, accordion, dialog-sheet, toast, input, card-press, nav, table-row, slider, checkbox-radio, tooltip, pagination, list, value-change, page-transition), each with press/hover/focus/state-change timing+easing+spring tokens, a touch equivalent (press feedback, never hover-dependent), a reduced-motion fallback, and an Expo Reanimated/haptics mapping. Catalogue entries name their family in `micro_interaction.spec`.
+- Perf budget: movement transform/opacity only (clip-path/filter/paint colours for state tints); micro-feedback <=250ms, exits ~20% faster, page transitions <=450ms, stagger capped 350ms; one engine per element per property.
+- Enforcement: check-catalogue FAILs micro/new interactive entries without spec+transition evidence and WARNs the 43 legacy evidence gaps via the ratchet baseline (count only shrinks); lint warns `micro-interaction:` on interactive files with no evidence; `scripts/check-micro-interactions.mjs --strict` gates project code tag-by-tag. Opt-out only recorded (`lint-ui-allow-micro`, `data-micro-interaction="none"` + reason). Detail: `docs/MICRO-INTERACTIONS.md`.

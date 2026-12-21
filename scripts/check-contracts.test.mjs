@@ -301,3 +301,37 @@ test('theme: suppression comment cannot bypass the default law', () => {
     assert.match(r.out, /theme-toggle-missing/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('theme expo: native toggle evidence passes, missing toggle fails', () => {
+  const brief = JSON.parse(BRIEF);
+  brief.stack = 'expo';
+  const base = {
+    'design-brief.json': JSON.stringify(brief),
+    'package.json': JSON.stringify({ dependencies: { expo: '~58.1.4', 'expo-router': '~58.1.1' } }),
+    'app/_layout.tsx': 'export default function RootLayout() { return null; }\n',
+  };
+  const missing = fixture({ ...base });
+  try {
+    const r = check(missing);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /theme-toggle-missing/);
+    assert.match(r.out, /testID="theme-toggle"/);
+  } finally { rmSync(missing, { recursive: true, force: true }); }
+
+  const wired = fixture({
+    ...base,
+    'components/ThemeToggle.tsx':
+      'export const ThemeToggle = () => <Pressable testID="theme-toggle" accessibilityLabel="Switch to dark theme" accessibilityState={{ selected: false }} onPress={toggle} />;\n',
+    'lib/theme.tsx':
+      "import AsyncStorage from '@react-native-async-storage/async-storage';\n" +
+      'const scheme = useColorScheme();\n' +
+      "AsyncStorage.setItem('theme', 'dark');\n" +
+      'export const lightTokens = { background: "x" };\n' +
+      'export const darkTokens = { background: "y" };\n',
+  });
+  try {
+    const r = check(wired);
+    assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /theme-/);
+  } finally { rmSync(wired, { recursive: true, force: true }); }
+});

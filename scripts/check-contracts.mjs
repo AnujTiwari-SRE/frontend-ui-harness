@@ -117,6 +117,9 @@ function collect(path) {
     try { entries = readdirSync(path, { withFileTypes: true }); } catch { return; }
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       if (e.isDirectory() && SKIP_DIRS.has(e.name)) continue;
+      // Harness tooling copies at a scaffolded project root are not build
+      // evidence (their source mentions the patterns they check for).
+      if (e.isDirectory() && resolve(path) === root && ['scripts', 'verification'].includes(e.name)) continue;
       if (e.name.startsWith('.') && e.name !== '.') continue;
       collect(join(path, e.name));
     }
@@ -324,7 +327,7 @@ for (const f of files) {
         message: 'brief JSON unparseable here — theme mode unreadable, defaulting to toggle-required (the brief validator owns the parse error)' });
     }
   }
-  const ENTRY = /(^|\/)(index\.html|app\.html)$|(^|\/)App\.(tsx|jsx|vue|svelte)$|(^|\/)app\/layout\.(tsx|jsx)$|(^|\/)__root\.(tsx|jsx)$|(^|\/)\+layout\.svelte$|(^|\/)layouts\/[^/]+\.astro$|(^|\/)app\.component\.ts$/;
+  const ENTRY = /(^|\/)(index\.html|app\.html)$|(^|\/)App\.(tsx|jsx|vue|svelte)$|(^|\/)app\/_layout\.(tsx|jsx)$|(^|\/)app\/layout\.(tsx|jsx)$|(^|\/)__root\.(tsx|jsx)$|(^|\/)\+layout\.svelte$|(^|\/)layouts\/[^/]+\.astro$|(^|\/)app\.component\.ts$/;
   const entryFiles = sourceFiles.filter((f) => ENTRY.test(posix(f)));
   const projectShaped = entryFiles.length > 0 || (brief !== null && sourceFiles.length > 0);
   const anchor = entryFiles[0] || sourceFiles[0] || briefFile;
@@ -352,7 +355,55 @@ for (const f of files) {
     }
   }
 
-  if (projectShaped && !singleExplicit) {
+  // Expo (stack 09) native form: no DOM, so data-theme-toggle / FOUC /
+  // localStorage evidence cannot apply. Native evidence instead:
+  // testID="theme-toggle" + accessibilityLabel naming next state +
+  // accessibilityState, onPress handler, system scheme
+  // (useColorScheme/Appearance), persisted explicit choice
+  // (AsyncStorage/SecureStore key "theme"), paired light+dark tokens.
+  const briefStack = typeof brief?.stack === 'string' ? brief.stack.toLowerCase() : '';
+  let pkgExpo = false;
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    pkgExpo = Boolean(pkg.dependencies?.expo || pkg.dependencies?.['expo-router']);
+  } catch { /* no package.json in target */ }
+  const isExpo = ['expo', 'react-native', 'react-native-expo'].includes(briefStack) || pkgExpo;
+  if (projectShaped && !singleExplicit && isExpo) {
+    const allText = sourceFiles.map((f) => f.text).join('\n');
+    const toggleFile = sourceFiles.find((f) => /testID\s*=\s*["']theme-toggle["']/.test(f.text));
+    if (!toggleFile) {
+      themeReport('theme-toggle-missing',
+        'no visible theme toggle (testID="theme-toggle") in this Expo build — the light/dark toggle ships by default in the header (system first, persisted, accessibilityState); opt out only via brief theme{mode:"single-explicit",rationale:"..."}');
+    } else {
+      const missing = [];
+      if (!/accessibilityLabel\s*=/.test(toggleFile.text)) missing.push('accessibilityLabel naming the next state');
+      if (!/accessibilityState\s*=/.test(toggleFile.text)) missing.push('accessibilityState (selected = dark active)');
+      if (!/\bonPress\s*=/.test(toggleFile.text)) missing.push('onPress handler');
+      if (missing.length) {
+        themeReport('theme-toggle-a11y',
+          `native theme toggle is missing ${missing.join(' + ')} — accessible name + state + handler are part of the default law (Lucide Sun/Moon via lucide-react-native)`,
+          toggleFile, toggleFile.text.search(/testID\s*=\s*["']theme-toggle["']/));
+      }
+      if (!/useColorScheme|Appearance\.getColorScheme/.test(allText)) {
+        themeReport('theme-system-missing',
+          'no useColorScheme/Appearance handling — first load must respect the OS appearance until the user chooses');
+      }
+      const persists = sourceFiles.some((f) =>
+        /(AsyncStorage|SecureStore)\.(setItem|setItemAsync)\(/.test(f.text) && /theme/.test(f.text));
+      if (!persists) {
+        themeReport('theme-persistence-missing',
+          'theme choice is not persisted (no AsyncStorage/SecureStore write for the theme) — the toggle must remember the explicit choice across restarts');
+      }
+      const paired = /lightTokens|light\s*[:=]/.test(allText) && /darkTokens|dark\s*[:=]/.test(allText)
+        && /background/.test(allText);
+      if (!paired) {
+        warnings.push({ rule: 'theme-tokens-unverified', file: anchor.rel, line: 1,
+          message: 'paired light+dark token objects not found in target — native tokens ship as a pair (lib/tokens.ts lightTokens/darkTokens); run check-contracts at the project root' });
+      }
+    }
+  }
+
+  if (projectShaped && !singleExplicit && !isExpo) {
     // Marker tags only: a querySelector("[data-theme-toggle]") reference
     // is wiring, not a toggle. Tag = '<name ... data-theme-toggle ... >'
     // with no '>' between '<' and the marker.

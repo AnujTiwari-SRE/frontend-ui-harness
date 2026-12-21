@@ -439,3 +439,47 @@ test('checker react-tailwind: synced-but-unused library barrel is not evidence',
   });
   assert.equal(unusedImport.status, 1, unusedImport.stdout);
 });
+
+test('expo stack: alias normalises, native marker scanned', () => {
+  assert.equal(normaliseStack('expo').stack, 'expo');
+  assert.equal(normaliseStack('react-native').stack, 'expo');
+  assert.equal(normaliseStack('react-native-expo').resolved, 'expo');
+  assert.deepEqual(
+    markersFromHtml('<View testID="component:sections-cta-band" />'),
+    ['sections-cta-band']);
+});
+
+test('checker expo: web import / marker-only FAIL, native port PASS', () => {
+  const plan = [{ catalogue_id: 'sections-cta-band', family: 'cta', section: 'cta' }];
+  const markerOnly = runChecker({
+    brief: checkerBrief('expo', plan),
+    files: {
+      'app/index.tsx': 'export default function Home() { return <View testID="component:sections-cta-band" />; }',
+    },
+  });
+  assert.equal(markerOnly.status, 1, markerOnly.stdout);
+  assert.ok(markerOnly.stdout.includes('no native port'), markerOnly.stdout);
+
+  const unusedPort = runChecker({
+    brief: checkerBrief('expo', plan),
+    files: {
+      'app/index.tsx': 'export default function Home() { return <View testID="component:sections-cta-band" />; }',
+      'components/native/CtaBand.tsx':
+        '// catalogue-id: sections-cta-band\nexport const CtaBand = () => <View testID="component:sections-cta-band" />;',
+    },
+  });
+  assert.equal(unusedPort.status, 1, unusedPort.stdout);
+  assert.ok(unusedPort.stdout.includes('no screen imports'), unusedPort.stdout);
+
+  const ported = runChecker({
+    brief: checkerBrief('expo', plan),
+    files: {
+      'app/index.tsx':
+        "import { CtaBand } from '../components/native/CtaBand';\n" +
+        'export default function Home() { return <CtaBand />; }',
+      'components/native/CtaBand.tsx':
+        '// catalogue-id: sections-cta-band\nexport const CtaBand = () => <View testID="component:sections-cta-band" />;',
+    },
+  });
+  assert.equal(ported.status, 0, ported.stdout);
+});

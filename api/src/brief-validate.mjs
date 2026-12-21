@@ -17,7 +17,10 @@
 // from resolved colours against core/palette-characters.json (11 classes
 // incl. luxury/kids-education/finance-trust); unknown character/palette/
 // palette_family errors (banana-ultraviolet probe fails). Composition axis
-// + predicted box budget mirror the CLI. Pure and deterministic.
+// + predicted box budget mirror the CLI. Blueprint 39 parallax_plan
+// (transparent depth-layer scenes; zero-spend default route, paid
+// byok-gemini-paid only with a recorded cost ack) mirrors
+// scripts/lib/parallax-plan.mjs. Pure and deterministic.
 
 export const SLOP_PHRASES = [
   'clean minimal', 'sophisticated trustworthy', 'elevate experience',
@@ -59,7 +62,7 @@ const NON_COPY_KEY = /(^|_)(id|ids|url|uri|href|src|path|seed|version|hash|sha|c
 // copy_voice.avoid (a ban list — naming slop there is not using it).
 // palette_rationale/typography_rationale are the proof manifest (design
 // reasoning, e.g. "390px", "4 percent budget"), not customer copy.
-const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale', 'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'color_choice', 'palette_resolved', 'bespoke_params', 'active_blueprints', 'blueprints', 'blueprint_ids', 'intent_blueprints', 'intent', 'motion_intent', 'scene_intent', 'palette_decision', 'theme', 'responsive']);
+const SKIP_SUBTREE = new Set(['facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit', 'request', 'roll', 'palette_roles', 'component_plan', 'section_order', 'motion_presets', 'avoid', 'character', 'palette_character', 'combination', 'concept', 'stack_reason', 'source_mix_exceptions', 'constraints', 'palette_rationale', 'typography_rationale', 'paletteRationale', 'typographyRationale', 'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'color_choice', 'palette_resolved', 'bespoke_params', 'active_blueprints', 'blueprints', 'blueprint_ids', 'intent_blueprints', 'intent', 'motion_intent', 'scene_intent', 'palette_decision', 'theme', 'responsive', 'parallax_plan']);
 
 function walkCopy(value, field, out) {
   if (typeof value === 'string') { out.push({ field, text: value }); return; }
@@ -142,6 +145,209 @@ const AXES = [
   ['font_pairing', ['font_pairing', 'typography_pairing', 'pairing', 'pairing_id', 'fontPairing']],
 ];
 const axisValues = (obj) => Object.fromEntries(AXES.map(([axis, keys]) => [axis, isObj(obj) ? firstString(obj, keys) : null]));
+
+
+// --- Blueprint 39 parallax_plan mirror -----------------------------------
+// Mirrors scripts/lib/parallax-plan.mjs (canonical) rule-for-rule: asset
+// route enum with zero-spend default, byok-gemini-paid cost-ack law,
+// 1-6 scenes, z-scene/z-mid/z-near transparent planes with ordered depth,
+// text-safe zones with contrast floors + both themes, fallback poster,
+// reduced-motion + small-screen behaviour. Pixel QA stays in the kit
+// checker (scripts/check-parallax-layers.mjs); the API validates the plan.
+const PARALLAX_ASSET_ROUTES = ['zero-spend-svg-canvas', 'byok-gemini-paid'];
+const PARALLAX_DEFAULT_ROUTE = 'zero-spend-svg-canvas';
+const PARALLAX_PLANE_ROLES = ['z-scene', 'z-mid', 'z-near'];
+const PARALLAX_PLANE_FORMATS = ['png', 'webp', 'svg', 'canvas'];
+const PARALLAX_TEXT_ROLES = ['headline', 'body', 'cta'];
+const PARALLAX_SMALL_SCREEN = ['static', 'reduced-depth', 'poster'];
+const PARALLAX_MAX_SCENES = 6;
+const PARALLAX_TRIGGER_RE = /\b(parallax (?:scene|story|layers?|hero|planning)|layered parallax|depth layers?|transparent layers?|nano[- ]banana|parallax_plan)\b/i;
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+function validateParallaxPlanMirror(plan, err, warn, sectionOrder = [], themeMode = 'toggle') {
+  const audit = { present: Boolean(plan), asset_route: null, scenes: 0, planes: 0, pass: false };
+  let errorCount = 0;
+  const fail = (code, field, message) => { errorCount += 1; err(code, field, message); };
+
+  if (!isObj(plan)) {
+    fail('parallax-plan', 'parallax_plan',
+      'parallax_plan must be an object {asset_route, cost_ack?, scenes[], readability} (Blueprint 39)');
+    return audit;
+  }
+
+  // --- asset route + cost law -------------------------------------------
+  const route = plan.asset_route === undefined ? PARALLAX_DEFAULT_ROUTE : lower(plan.asset_route);
+  audit.asset_route = route || null;
+  if (!PARALLAX_ASSET_ROUTES.includes(route)) {
+    fail('parallax-asset-route', 'parallax_plan.asset_route',
+      `asset_route must be one of ${PARALLAX_ASSET_ROUTES.join('|')} (got ${JSON.stringify(plan.asset_route ?? null)}); ` +
+      'zero-spend-svg-canvas is the default and spends nothing');
+  } else if (route === 'byok-gemini-paid') {
+    const ack = isObj(plan.cost_ack) ? plan.cost_ack : null;
+    const warning = ack && typeof ack.warning === 'string' ? ack.warning.trim() : '';
+    if (!ack || ack.acknowledged !== true || warning.length < 30 ||
+        !/paid/i.test(warning) || !/(no free|not free|charges?|costs?|billed|billing)/i.test(warning)) {
+      fail('parallax-cost-ack', 'parallax_plan.cost_ack',
+        'asset_route "byok-gemini-paid" requires cost_ack {acknowledged: true, warning: ">=30 chars naming that the ' +
+        'Gemini image route is paid with no free tier and generation is billed to the user\'s own key"} — ' +
+        'paid generation is never entered silently; the zero-spend-svg-canvas route needs no ack');
+    }
+  } else if (plan.cost_ack !== undefined) {
+    warn('parallax-cost-ack-unneeded', 'parallax_plan.cost_ack',
+      'cost_ack is present on the zero-spend route; it is only meaningful for byok-gemini-paid — remove it or switch the route deliberately');
+  }
+
+  // --- readability contract ---------------------------------------------
+  const readability = isObj(plan.readability) ? plan.readability : null;
+  if (!readability || lower(readability.method) !== 'pixel-contrast') {
+    fail('parallax-readability', 'parallax_plan.readability',
+      'readability {method: "pixel-contrast"} is required: text over moving layers is proven by ' +
+      'scripts/check-parallax-layers.mjs sampling the composited planes inside each text-safe zone, not by eyeballing');
+  }
+
+  // --- scenes -------------------------------------------------------------
+  const scenes = Array.isArray(plan.scenes) ? plan.scenes : null;
+  if (!scenes || scenes.length < 1 || scenes.length > PARALLAX_MAX_SCENES) {
+    fail('parallax-scenes', 'parallax_plan.scenes',
+      `scenes must list 1-${PARALLAX_MAX_SCENES} scenes (got ${scenes ? scenes.length : 'none'}); ` +
+      'a layered story is 5-6 scenes, a single hero scene is 1 — more than 6 is a film, not a page');
+    return audit;
+  }
+  audit.scenes = scenes.length;
+  const ordered = sectionOrder.map((s) => lower(isObj(s) ? (s.id ?? s.name) : s)).filter(Boolean);
+  const sceneIds = new Set();
+
+  scenes.forEach((scene, i) => {
+    const at = `parallax_plan.scenes[${i}]`;
+    if (!isObj(scene)) { fail('parallax-scene', at, 'each scene must be an object {id, section, planes[], text_safe_zones[], fallback_poster, reduced_motion, small_screen}'); return; }
+    const id = lower(scene.id);
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) fail('parallax-scene-id', `${at}.id`, 'scene id must be kebab-case');
+    else if (sceneIds.has(id)) fail('parallax-scene-id', `${at}.id`, `duplicate scene id "${id}"`);
+    else sceneIds.add(id);
+    if (ordered.length && !ordered.includes(lower(scene.section))) {
+      fail('parallax-scene-section', `${at}.section`,
+        `scene.section ${JSON.stringify(scene.section ?? null)} must be one of section_order (${ordered.join(', ')}) — a scene with no home section never renders`);
+    }
+
+    // planes: z-scene / z-mid / z-near, all transparent, depth ordered.
+    const planes = Array.isArray(scene.planes) ? scene.planes : [];
+    audit.planes += planes.length;
+    const byRole = { 'z-scene': [], 'z-mid': [], 'z-near': [] };
+    planes.forEach((plane, j) => {
+      const pat = `${at}.planes[${j}]`;
+      if (!isObj(plane)) { fail('parallax-plane', pat, 'each plane must be an object {role, asset, format, transparent: true, depth_factor, alt|decorative}'); return; }
+      const role = lower(plane.role);
+      if (!PARALLAX_PLANE_ROLES.includes(role)) {
+        fail('parallax-plane-role', `${pat}.role`, `plane role must be one of ${PARALLAX_PLANE_ROLES.join('|')} (got ${JSON.stringify(plane.role ?? null)})`);
+      } else byRole[role].push(plane);
+      if (typeof plane.asset !== 'string' || !plane.asset.trim()) {
+        fail('parallax-plane-asset', `${pat}.asset`, 'plane.asset must name the layer asset (path or canvas module) — an unnamed plane cannot be QA-checked');
+      }
+      if (!PARALLAX_PLANE_FORMATS.includes(lower(plane.format))) {
+        fail('parallax-plane-format', `${pat}.format`, `plane format must be one of ${PARALLAX_PLANE_FORMATS.join('|')} (got ${JSON.stringify(plane.format ?? null)}); jpeg has no alpha and can never be a transparent plane`);
+      }
+      if (plane.transparent !== true) {
+        fail('parallax-plane-transparent', `${pat}.transparent`,
+          'every plane must declare transparent: true — depth comes from alpha cutouts composited over the scene, an opaque rectangle is a slideshow');
+      }
+      if (!isNum(plane.depth_factor) || plane.depth_factor < 0 || plane.depth_factor > 1) {
+        fail('parallax-plane-depth', `${pat}.depth_factor`, 'depth_factor must be a number 0-1 (scroll-travel multiplier; near planes travel most)');
+      }
+      const decorative = plane.decorative === true;
+      if (!decorative && (typeof plane.alt !== 'string' || plane.alt.trim().length < 8)) {
+        fail('parallax-plane-alt', `${pat}.alt`,
+          'plane needs alt text >=8 chars, or decorative: true when it carries no information (the poster/fallback carries the meaning)');
+      }
+    });
+    for (const role of PARALLAX_PLANE_ROLES) {
+      if (!byRole[role].length) {
+        fail('parallax-plane-missing', `${at}.planes`,
+          `scene "${id || i}" is missing its ${role} plane — Blueprint 39 scenes are exactly the 3-plane stack z-scene + z-mid + z-near (extra planes may repeat a role, none may be absent)`);
+      }
+    }
+    const depths = (role) => byRole[role].map((p) => p.depth_factor).filter(isNum);
+    const [sceneD, midD, nearD] = [depths('z-scene'), depths('z-mid'), depths('z-near')];
+    if (sceneD.length && midD.length && Math.max(...sceneD) >= Math.min(...midD)) {
+      fail('parallax-plane-depth-order', `${at}.planes`,
+        'depth_factor must increase toward the viewer: every z-scene plane travels less than every z-mid plane, which travels less than every z-near plane');
+    }
+    if (midD.length && nearD.length && Math.max(...midD) >= Math.min(...nearD)) {
+      fail('parallax-plane-depth-order', `${at}.planes`,
+        'depth_factor must increase toward the viewer: every z-mid plane travels less than every z-near plane');
+    }
+    if (sceneD.some((d) => d > 0.25)) {
+      fail('parallax-plane-depth-cap', `${at}.planes`, 'z-scene depth_factor must be <=0.25 — the backdrop anchors the scene, it does not chase the scroll');
+    }
+    if (nearD.some((d) => d > 0.7)) {
+      fail('parallax-plane-depth-cap', `${at}.planes`, 'z-near depth_factor must be <=0.7 — beyond that the foreground outruns reading and induces motion sickness');
+    }
+
+    // text-safe zones.
+    const zones = Array.isArray(scene.text_safe_zones) ? scene.text_safe_zones : null;
+    if (scene.has_text !== false && (!zones || zones.length < 1)) {
+      fail('parallax-text-safe-zones', `${at}.text_safe_zones`,
+        'a scene carrying text must declare >=1 text-safe zone {id, text_role, rect, min_contrast, scrim, text_token|text_color, themes} ' +
+        '(or has_text: false for a purely visual scene) — undeclared text over moving layers is unreadable by construction');
+    }
+    (zones || []).forEach((zone, j) => {
+      const zat = `${at}.text_safe_zones[${j}]`;
+      if (!isObj(zone)) { fail('parallax-text-safe-zone', zat, 'each text-safe zone must be an object {id, text_role, rect, min_contrast, scrim, text_token|text_color, themes}'); return; }
+      const textRole = lower(zone.text_role);
+      if (!PARALLAX_TEXT_ROLES.includes(textRole)) {
+        fail('parallax-text-role', `${zat}.text_role`, `text_role must be one of ${PARALLAX_TEXT_ROLES.join('|')} (got ${JSON.stringify(zone.text_role ?? null)})`);
+      }
+      const rect = isObj(zone.rect) ? zone.rect : {};
+      const rectOk = ['x', 'y', 'w', 'h'].every((k) => isNum(rect[k])) &&
+        rect.x >= 0 && rect.y >= 0 && rect.w > 0 && rect.h > 0 &&
+        rect.x + rect.w <= 1 && rect.y + rect.h <= 1;
+      if (!rectOk) {
+        fail('parallax-text-safe-rect', `${zat}.rect`,
+          'rect {x, y, w, h} must be normalised 0-1 scene coordinates with x+w<=1 and y+h<=1 — the QA checker samples exactly this region');
+      }
+      const floor = textRole === 'headline' ? 3 : 4.5;
+      if (!isNum(zone.min_contrast) || zone.min_contrast < floor) {
+        fail('parallax-text-contrast-floor', `${zat}.min_contrast`,
+          `min_contrast must be >=${floor} for ${textRole || 'this'} text (WCAG AA: 4.5 body/cta, 3 large headline) — a lower floor plans unreadable text`);
+      }
+      if (!['none', 'token'].includes(lower(zone.scrim))) {
+        fail('parallax-text-scrim', `${zat}.scrim`,
+          'scrim must be "token" (a token-coloured scrim behind the text, the reliable route) or "none" (the pixel check must then pass on raw layers)');
+      }
+      const hasToken = typeof zone.text_token === 'string' && /^--[a-z0-9-]+$/.test(zone.text_token.trim());
+      const hasColor = typeof zone.text_color === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(zone.text_color.trim());
+      if (!hasToken && !hasColor) {
+        fail('parallax-text-colour', zat,
+          'zone must name its text colour as text_token ("--foreground", brief form) or text_color ("#rrggbb", QA-manifest form) — contrast cannot be checked against an unnamed colour');
+      }
+      const themes = Array.isArray(zone.themes) ? zone.themes.map(lower) : [];
+      const themesOk = themeMode === 'single-explicit'
+        ? themes.length >= 1 && themes.every((t) => ['light', 'dark'].includes(t))
+        : themes.includes('light') && themes.includes('dark');
+      if (!themesOk) {
+        fail('parallax-text-themes', `${zat}.themes`,
+          themeMode === 'single-explicit'
+            ? 'themes must name the single shipped theme ("light" or "dark")'
+            : 'themes must be ["light", "dark"] — layers that read in one theme wash out in the other; the theme button (14d) makes both live surfaces');
+      }
+    });
+
+    if (typeof scene.fallback_poster !== 'string' || !scene.fallback_poster.trim()) {
+      fail('parallax-fallback-poster', `${at}.fallback_poster`,
+        'fallback_poster must name the static poster shown for reduced-motion, small screens, asset failure and no-JS — never a blank stage');
+    }
+    if (typeof scene.reduced_motion !== 'string' || scene.reduced_motion.trim().length < 15) {
+      fail('parallax-reduced-motion', `${at}.reduced_motion`,
+        'reduced_motion must state (>=15 chars) the settled state under prefers-reduced-motion (planes composed statically / poster, text in DOM order, no scroll travel)');
+    }
+    if (!PARALLAX_SMALL_SCREEN.includes(lower(scene.small_screen))) {
+      fail('parallax-small-screen', `${at}.small_screen`,
+        `small_screen must be one of ${PARALLAX_SMALL_SCREEN.join('|')} (got ${JSON.stringify(scene.small_screen ?? null)}) — parallax is reduced or off on small/touch screens (responsive law 14e)`);
+    }
+  });
+
+  audit.pass = errorCount === 0;
+  return audit;
+}
 
 export function validateBrief(brief, { strict = false, kit } = {}) {
   const errors = [];
@@ -360,8 +566,8 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   }
 
   // Stack picker + concept + source-mix (v20.2 mirror).
-  const STACKS = ['not-specified','html-css-js','react-tailwind','nextjs','vue','astro','svelte'];
-  const ALIASES = { react:'react-tailwind', next:'nextjs', html:'html-css-js' };
+  const STACKS = ['not-specified','html-css-js','react-tailwind','nextjs','vue','astro','svelte','expo'];
+  const ALIASES = { react:'react-tailwind', next:'nextjs', html:'html-css-js', 'react-native':'expo', 'react-native-expo':'expo' };
   const rawStack = firstString(brief,['stack']) || (isObj(brief.request)?firstString(brief.request,['stack']):null);
   const stack = rawStack ? (ALIASES[rawStack.toLowerCase()] || rawStack.toLowerCase()) : 'not-specified';
   if (rawStack && !STACKS.includes(stack)) err('invalid_enum','stack',`stack must be one of ${STACKS.join(', ')}`);
@@ -446,6 +652,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     /\b(r3f|react three fiber|three\.js|webgl|real 3d|3d (?:scene|model|canvas|hero|product))\b/i.test(intentText);
   const trig37 = declaredBp.has('37') ||
     /\b(spline|distilled (?:scene|3d)|scene_3d)\b/i.test(intentText);
+  const trig39 = declaredBp.has('39') || PARALLAX_TRIGGER_RE.test(intentText);
   const trigContracts = declaredBp.has('33') || declaredBp.has('36') ||
     /\b(editor hygiene|editor contract|onlook|ai_rules|ai rules digest)\b/i.test(intentText);
 
@@ -625,7 +832,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     warn('responsive-missing', 'responsive',
       'brief.responsive {breakpoints_checked:[320,390,768,1024,1440,2560], nav_pattern, touch_targets:44, motion_small_screen, data_rule, rationale} is missing — responsiveness is a committed axis (v20.6.1; strict fails)');
   } else {
-    const REQUIRED_BP = [320, 390, 768, 1024, 1440, 2560];
+    const REQUIRED_BP = resolvedStack === 'expo' ? [320, 390, 768] : [320, 390, 768, 1024, 1440, 2560];
     const bp = (Array.isArray(respBlock.breakpoints_checked) ? respBlock.breakpoints_checked : [])
       .map((v) => typeof v === 'string' ? Number(v.replace(/px$/i, '')) : v)
       .filter((v) => typeof v === 'number' && Number.isFinite(v));
@@ -635,7 +842,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       `breakpoints_checked must include all of ${REQUIRED_BP.join('/')} (missing: ${missingBp.join(', ')})`);
     const nav = lower(respBlock.nav_pattern);
     responsiveAudit.nav_pattern = nav || null;
-    const NAV_PATTERNS = ['bottom-nav', 'hamburger-sheet', 'hamburger-drawer', 'details-disclosure', 'wrap-links', 'sidebar-collapse', 'none-single-page'];
+    const NAV_PATTERNS = ['bottom-nav', 'hamburger-sheet', 'hamburger-drawer', 'details-disclosure', 'wrap-links', 'sidebar-collapse', 'none-single-page', 'native-stack', 'bottom-tabs'];
     if (!NAV_PATTERNS.includes(nav)) err('responsive-nav-pattern', 'responsive.nav_pattern',
       `nav_pattern must be one of ${NAV_PATTERNS.join('|')} (got ${JSON.stringify(respBlock.nav_pattern ?? null)})`);
     const tt = typeof respBlock.touch_targets === 'string' ? Number(respBlock.touch_targets.replace(/px$/i, '')) : respBlock.touch_targets;
@@ -653,6 +860,22 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     else if (GENERIC_RATIONALE.test(rr) || lowEntropy(rr)) err('responsive-rationale-generic', 'responsive.rationale', 'responsive rationale is generic filler');
     responsiveAudit.pass = !errors.some((e) => String(e.field || '').startsWith('responsive'));
   }
+
+  // --- Blueprint 39: parallax_plan (mirror of scripts/lib/parallax-plan.mjs) ---
+  const pp = isObj(brief.parallax_plan) ? brief.parallax_plan : null;
+  let parallaxAudit = { present: Boolean(pp), trigger: trig39, asset_route: null, scenes: 0, planes: 0, pass: false };
+  if (brief.parallax_plan !== undefined && !pp) {
+    err('parallax-plan', 'parallax_plan', 'parallax_plan must be an object {asset_route, cost_ack?, scenes[], readability} (Blueprint 39)');
+  } else if (!pp) {
+    if (trig39) warn('parallax-plan-missing', 'parallax_plan',
+      'Blueprint 39 intent present but brief.parallax_plan {asset_route, scenes[] with z-scene/z-mid/z-near planes, text_safe_zones, readability} is missing — commit the scene/layer plan before generating assets (strict mode fails on this)');
+    parallaxAudit.pass = !trig39;
+  } else {
+    parallaxAudit = { trigger: trig39, ...validateParallaxPlanMirror(pp, err, warn,
+      Array.isArray(brief.section_order) ? brief.section_order : [],
+      themeToggleAudit.mode === 'single-explicit' ? 'single-explicit' : 'toggle') };
+  }
+
 
   let conceptRepeat = { status: 'none' };
   if (concept?.id) {
@@ -680,7 +903,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       diversity: { previous_present: previousList.length > 0, checked: diversityChecked, repeated_axes: repeatedAxes, current },
       stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix, art_direction: artDirection, composition: compositionAudit,
       motion_choreography: motionAudit, scene_3d: sceneAudit, contracts: contractsAudit,
-      palette_decision: paletteDecisionAudit, theme_toggle: themeToggleAudit, responsive: responsiveAudit,
+      palette_decision: paletteDecisionAudit, theme_toggle: themeToggleAudit, responsive: responsiveAudit, parallax_plan: parallaxAudit,
       catalogue: { available: kit ? kit.catalogue.available : null, checked_ids: ids, missing_ids: missingIds },
     },
     errors,

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallax scene template — Vanilla</title>
+<!--
+  id: vanilla-templates-parallax-scene-template-html
+  family: (see catalogue.json)
+  lineage: templates/parallax — ParallaxSceneTemplate (Blueprint 39)
+  Pattern adapted from google-gemini/demolab nano-banana-parallax skill
+  (Apache-2.0; see THIRD-PARTY-NOTICES.md): z-scene/z-mid/z-near
+  transparent planes, declared text-safe zone, pixel-contrast readability
+  check (scripts/check-parallax-layers.mjs). Adapted, not vendored — no
+  upstream code, prompts, assets or keys. Default asset route is
+  zero-spend-svg-canvas: planes are token-drawn shapes, no API key, no
+  spend. Token names mirror core/tokens.css (delete the local :root/.dark
+  fallback blocks and import tokens.css in production).
+  Sample copy is marked data-assumed.
+-->
+<script>
+  // Pre-paint theme: system first, explicit choice persisted (law 14d).
+  (function () {
+    var stored = null;
+    try { stored = localStorage.getItem("theme"); } catch (e) { stored = null; }
+    var dark = stored === "dark" ||
+      (stored !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
+<style>
+  /* Local token fallback blocks — values copied from core/tokens.css.
+     Production use: delete these blocks and import tokens.css instead. */
+  :root{
+    --background:oklch(0.985 0.003 250); --surface:oklch(0.965 0.004 250); --card:oklch(1 0 0);
+    --foreground:oklch(0.17 0.012 255); --muted-foreground:oklch(0.48 0.016 252);
+    --primary:oklch(0.54 0.19 258); --primary-foreground:oklch(0.99 0 0);
+    --primary-subtle:color-mix(in oklch, var(--primary) 14%, var(--background));
+    --accent:oklch(0.92 0.02 258); --border:oklch(0.845 0.006 250);
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 12%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 40%, var(--background));
+    --ring:oklch(0.54 0.19 258);
+    --radius:0.5rem; --radius-card:calc(var(--radius) + 4px); --radius-control:calc(var(--radius) - 2px);
+    --font-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --duration-fast:150ms; --ease-out:cubic-bezier(0.2,0,0,1);
+    --scrim:color-mix(in oklch, var(--background) 82%, transparent);
+  }
+  .dark{
+    --background:oklch(0.16 0.012 255); --surface:oklch(0.20 0.012 255); --card:oklch(0.22 0.012 255);
+    --foreground:oklch(0.94 0.006 250); --muted-foreground:oklch(0.72 0.012 252);
+    --primary:oklch(0.68 0.15 258); --primary-foreground:oklch(0.16 0.012 255);
+    --primary-subtle:color-mix(in oklch, var(--primary) 22%, var(--background));
+    --accent:oklch(0.30 0.03 258); --border:oklch(0.32 0.012 255);
+    --warning-subtle:color-mix(in oklch, oklch(0.68 0.15 75) 18%, var(--background));
+    --warning-border:color-mix(in oklch, oklch(0.68 0.15 75) 45%, var(--background));
+    --ring:oklch(0.68 0.15 258);
+    --scrim:color-mix(in oklch, var(--background) 82%, transparent);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);line-height:1.55}
+  .shell{max-width:72rem;margin:0 auto;padding:1rem clamp(1rem,4vw,2rem)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3rem}
+  .wordmark{font-weight:600;letter-spacing:-.01em}
+  .theme-toggle{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;min-width:2.75rem;
+    padding:.55rem 1rem;border-radius:var(--radius-control);border:1px solid var(--border);
+    background:var(--card);color:var(--foreground);font:inherit;font-size:.875rem;font-weight:500;cursor:pointer}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .badge{display:inline-block;border:1px solid var(--warning-border);background:var(--warning-subtle);
+    color:var(--foreground);border-radius:999px;padding:.15rem .65rem;font-size:.75rem;font-weight:500}
+
+  /* Blueprint 39 scene: three transparent planes behind a text-safe zone.
+     The shell clips plane travel — zero horizontal overflow at 320-2560. */
+  .scene{position:relative;isolation:isolate;overflow:hidden;background:var(--background);
+    border:1px solid var(--border);border-radius:var(--radius-card);
+    padding:clamp(3rem,10vw,6rem) clamp(1rem,5vw,3rem);margin:1rem 0 2.5rem}
+  .plane{position:absolute;inset:0;pointer-events:none;will-change:transform}
+  .plane-shape{position:absolute;left:0;right:0;top:-4rem;bottom:-4rem}
+  .plane[data-plane-role="z-scene"] .plane-shape{background:var(--primary-subtle);
+    clip-path:polygon(0 62%,18% 48%,38% 58%,58% 42%,78% 54%,100% 44%,100% 100%,0 100%)}
+  .plane[data-plane-role="z-mid"] .plane-shape{background:var(--accent);
+    clip-path:polygon(0 74%,22% 60%,44% 70%,66% 56%,86% 68%,100% 60%,100% 100%,0 100%)}
+  .plane[data-plane-role="z-near"] .plane-shape{background:var(--surface);
+    clip-path:polygon(0 88%,16% 78%,40% 86%,64% 76%,84% 85%,100% 79%,100% 100%,0 100%)}
+  .text-safe-zone{position:relative;max-width:42rem;background:var(--scrim);
+    border-radius:var(--radius-card);padding:1.25rem;backdrop-filter:blur(4px)}
+  @media(min-width:640px){.text-safe-zone{padding:1.5rem}}
+  h1{font-size:clamp(2rem,6vw,3.25rem);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+  .lede{color:var(--muted-foreground);max-width:36rem;margin:1rem 0 0;text-wrap:pretty}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;margin-top:1.5rem;
+    padding:.65rem 1.25rem;border-radius:var(--radius-control);background:var(--primary);
+    color:var(--primary-foreground);font-weight:600;font-size:.875rem;text-decoration:none;
+    transition:opacity var(--duration-fast) var(--ease-out)}
+  .btn:hover{opacity:.9}
+  .btn:active{transform:scale(.99)}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+      transition-duration:.01ms!important;scroll-behavior:auto!important}
+    .plane{transform:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <span class="wordmark">Parallax scene</span>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme">Dark</button>
+  </header>
+
+  <section class="scene" data-component="vanilla-templates-parallax-scene-template-html"
+           data-assumed="sample-content" aria-labelledby="parallax-scene-title">
+    <div class="plane" data-plane-role="z-scene" data-depth-factor="0.08" aria-hidden="true"><div class="plane-shape"></div></div>
+    <div class="plane" data-plane-role="z-mid" data-depth-factor="0.22" aria-hidden="true"><div class="plane-shape"></div></div>
+    <div class="plane" data-plane-role="z-near" data-depth-factor="0.45" aria-hidden="true"><div class="plane-shape"></div></div>
+    <div class="text-safe-zone">
+      <h1 id="parallax-scene-title">Depth you can read through</h1>
+      <p class="lede">Three transparent planes travel at their own depth behind a declared
+        text-safe zone. <span class="badge">Sample content — replace before launch</span></p>
+      <a class="btn" href="#parallax-scene-title">Start with the plan</a>
+    </div>
+  </section>
+</div>
+
+<script>
+  (function () {
+    // Theme toggle (law 14d): .dark + data-theme synced, persisted.
+    var toggle = document.getElementById("theme-toggle");
+    function syncToggle() {
+      var dark = document.documentElement.classList.contains("dark");
+      toggle.setAttribute("aria-pressed", String(dark));
+      toggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      toggle.textContent = dark ? "Light" : "Dark";
+    }
+    toggle.addEventListener("click", function () {
+      var dark = !document.documentElement.classList.contains("dark");
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) { /* private mode: theme still applies */ }
+      syncToggle();
+    });
+    syncToggle();
+
+    // Plane travel: transform only, rAF + lerp, IntersectionObserver-gated.
+    // Reduced motion and small/touch screens keep the settled composition
+    // (the plan's small_screen: "static" behaviour).
+    var scene = document.querySelector(".scene");
+    var planes = Array.prototype.slice.call(scene.querySelectorAll(".plane"));
+    var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    var small = matchMedia("(max-width: 767px), (pointer: coarse)");
+    if (reduced.matches || small.matches) return;
+    var current = 0.5, target = 0.5, raf = 0, visible = false;
+    function apply() {
+      planes.forEach(function (plane) {
+        var depth = parseFloat(plane.dataset.depthFactor || "0");
+        plane.style.transform = "translateY(" + ((current - 0.5) * depth * 160).toFixed(2) + "px)";
+      });
+    }
+    function tick() {
+      current += (target - current) * 0.085;
+      apply();
+      if (Math.abs(target - current) > 0.0005 && visible) raf = requestAnimationFrame(tick);
+    }
+    function measure() {
+      var r = scene.getBoundingClientRect();
+      target = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height)));
+      cancelAnimationFrame(raf);
+      if (visible) raf = requestAnimationFrame(tick);
+    }
+    var io = new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      if (visible) measure(); else cancelAnimationFrame(raf);
+    }, { rootMargin: "20% 0px" });
+    io.observe(scene);
+    addEventListener("scroll", measure, { passive: true });
+    addEventListener("resize", measure);
+    measure();
+  })();
+</script>
+</body>
+</html>

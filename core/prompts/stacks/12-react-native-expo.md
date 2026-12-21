@@ -3,13 +3,13 @@
 ```
 You are a senior product designer + frontend engineer. Build [PROJECT] with beautiful, Lovable-quality UI/UX by following this system exactly.
 
-STACK (locked, do not change it): React Native + Expo + Expo Router + TypeScript. No DOM, no CSS files, no hover-dependent UI.
+STACK (locked, do not change it): React Native + Expo (brief stack: expo) + Expo Router + NativeWind + Reanimated/Gesture Handler + TypeScript, scaffolded from stacks/09-react-native-expo. No DOM, no hover-dependent UI.
 
-COMPONENTS: React Native primitives + a maintained library already in the project (e.g. Tamagui / React Native Paper / gluestack) for sheets, menus, toasts. Never hand-roll a modal overlay.
+COMPONENTS: React Native primitives + GoldenCard pattern. Catalogue ids are web code (web != native): port clean-room into components/native/ with a // catalogue-id: <id> header + testID="component:<id>" marker, imported by a screen. Never claim a web catalogue import on native. Never hand-roll a modal overlay.
 
 ICONS: lucide-react-native only.
 
-TOKENS / STYLING: A single theme.ts exporting the SAME semantic tokens as tokens.json (background, foreground, primary, muted, border, radius, spacing). StyleSheet / NativeWind classes must reference theme tokens only - no hex in screens. Adapt the 5 states: default, pressed, focus (TV/web), loading skeleton, empty+CTA, error.
+TOKENS / STYLING: lib/tokens.ts (lightTokens/darkTokens, same semantic names as tokens.json) is the only raw-colour file; NativeWind semantic classes (bg-background, text-foreground, border-border) resolve via token CSS variables. Theme toggle default: visible header toggle testID="theme-toggle", system first, AsyncStorage-persisted. Safe areas on every screen, touch targets >=44pt, device matrix 320/390/768. Adapt the 5 states: default, pressed, focus (TV/web), loading skeleton, empty+CTA, error.
 
 UNIVERSAL RULES - never break these:
 - TOKENS FIRST: Before any screen, create/use the token file for this stack with ONLY these semantic tokens: background, foreground, card, card-foreground, primary, primary-foreground, muted, muted-foreground, accent, accent-foreground, border, input, ring, destructive, radius, spacing (4/8px scale), font sizes. Light + dark mode, 4.5:1 contrast.

@@ -16,7 +16,7 @@ note(){ VIOLATIONS="${VIOLATIONS}$1
 "; }
 scan_file(){
   local f="$1"
-  case "$f" in *tokens.css|*tailwind-v4-theme.css|*tokens.json|*node_modules*|*.next*|*dist*|*icons.svg|*sprite*|*.md|*.json|*.lock|*bun.lock*|*package-lock*|*yarn.lock*) return 0;; esac
+  case "$f" in *tokens.css|*tailwind-v4-theme.css|*tokens.json|*/lib/tokens.ts|*lib/theme/tokens.ts|*node_modules*|*.next*|*dist*|*icons.svg|*sprite*|*.md|*.json|*.lock|*bun.lock*|*package-lock*|*yarn.lock*) return 0;; esac
   case "$f" in *.ts|*.tsx|*.js|*.jsx|*.vue|*.svelte|*.html|*.css) : ;; *) return 0;; esac
   [ -f "$f" ] || return 0
   while IFS= read -r l; do note "$f:${l%%:*}: raw-palette: $(echo "$l" | cut -d: -f2- | sed 's/^ *//')"; done < <(grep -nE '(bg|text|border|ring|from|to|via)-(red|blue|green|yellow|purple|indigo|violet|pink|gray|slate|zinc|neutral|stone|amber|emerald|teal|cyan|sky|rose|orange)-[0-9]{2,3}' "$f" 2>/dev/null || true)
@@ -38,6 +38,19 @@ scan_file(){
   while IFS= read -r l; do note "$f:${l%%:*}: transition-all: target a property (transition-colors, transition-transform, transition-opacity, transition-shadow)"; done < <(grep -n 'transition-all' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: fixed-attachment: background-attachment: fixed is banned (mobile bug, not parallax) - use the data-parallax engine"; done < <(grep -nE 'background-attachment[[:space:]]*:[[:space:]]*fixed' "$f" 2>/dev/null || true)
   while IFS= read -r l; do note "$f:${l%%:*}: layout-transition: transitions must target transform/opacity/colors - never top/left/width/height"; done < <(grep -nE 'transition:[^;}]*\b(top|left|right|bottom|width|height)\b' "$f" 2>/dev/null || true)
+  # v20.8.0 B2 micro-interaction DEFAULT LAYER (advisory here, gated in
+  # check-catalogue for library entries / check-micro-interactions --strict
+  # for project code): an interactive file with no transition/motion/spec
+  # evidence anywhere has dead-feeling controls. Tag-level scan:
+  # node scripts/check-micro-interactions.mjs [--strict] <dir>.
+  # Opt-out: lint-ui-allow-micro (record the reason next to it).
+  case "$f" in *.tsx|*.jsx|*.html|*.vue|*.svelte|*.astro)
+    if ! grep -q 'lint-ui-allow-micro' "$f" 2>/dev/null \
+      && grep -qE '<(button|input|select|textarea)\b|<a[[:space:]]|onClick|@click|cursor-pointer|role="(button|tab|switch|menuitem)"' "$f" 2>/dev/null \
+      && ! grep -qE 'transition(-|\[|[[:space:]]|:)|motion\.|animate-|@keyframes|animation[[:space:]]*:|active:scale|whileTap|requestAnimationFrame|data-micro-interaction' "$f" 2>/dev/null; then
+      warn "$f:1: micro-interaction: interactive element(s) with no transition/press feedback or data-micro-interaction spec reference in file - apply the family spec from core/micro-interactions.json (default layer; docs/MICRO-INTERACTIONS.md; opt-out: lint-ui-allow-micro)"
+    fi;;
+  esac
   if ! grep -q 'lint-ui-allow-purple' "$f" 2>/dev/null; then
     while IFS= read -r l; do note "$f:${l%%:*}: ai-purple-gradient: unrequested purple/violet gradients are banned - pick a curated palette (opt-out: lint-ui-allow-purple when the user asked for purple)"; done < <(grep -niE 'linear-gradient\([^)]*(violet|purple|#7c3aed|#8b5cf6|#a855f7|#9333ea|#6d28d9)' "$f" 2>/dev/null || true)
   fi
@@ -68,6 +81,16 @@ scan_file(){
   case "$f" in *.tsx|*.jsx|*.html|*.vue|*.svelte)
     if ! grep -q 'lint-ui-allow-native-select' "$f" 2>/dev/null; then
       while IFS= read -r l; do note "$f:${l%%:*}: raw-select: use a custom ARIA listbox (Blueprint 13) or the styled Select primitive, never a raw <select>"; done < <(grep -nP '<select\b' "$f" 2>/dev/null || true)
+    fi;;
+  esac
+  # Expo / React Native (stack 09): no DOM, no hover. Files importing
+  # react-native must not use DOM elements or hover: variants (touch has
+  # no hover; use pressed/active states). Raw hex/palette rules above
+  # already apply; lib/tokens.ts is the one raw-colour home.
+  case "$f" in *.tsx|*.jsx)
+    if grep -q "from 'react-native'\|from \"react-native\"" "$f" 2>/dev/null; then
+      while IFS= read -r l; do note "$f:${l%%:*}: expo-dom-element: React Native has no DOM - use View/Text/Pressable, not div/span/button/p/a"; done < <(grep -nP '<(div|span|button|p|a|section|main|header|footer)[\s>]' "$f" 2>/dev/null || true)
+      while IFS= read -r l; do note "$f:${l%%:*}: expo-hover: hover: variants do not exist on touch - use active:/pressed state"; done < <(grep -nE '(^|[\s"\x27])hover:' "$f" 2>/dev/null || true)
     fi;;
   esac
   # v11 SEO head contract (ui-seo skill / DESIGN.md): every shipped index.html carries the full head + discovery files
@@ -194,7 +217,7 @@ else
       grep -q -- '--scrollbar-thumb' "$TOKCSS" || note "$TOKCSS:1: scrollbar-rules: root stylesheet is missing --scrollbar-thumb (OKLCH token, never a raw value)"
     fi
     FILES=""
-    for d in "$TARGET/src" "$TARGET/app" "$TARGET/components" "$TARGET/components-library" "$TARGET/templates"; do [ -d "$d" ] && FILES="$FILES $(find "$d" -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.jsx' -o -name '*.js' -o -name '*.vue' -o -name '*.svelte' -o -name '*.html' -o -name '*.css' \) 2>/dev/null)"; done
+    for d in "$TARGET/src" "$TARGET/app" "$TARGET/components" "$TARGET/components-library" "$TARGET/templates" "$TARGET/lib"; do [ -d "$d" ] && FILES="$FILES $(find "$d" -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.jsx' -o -name '*.js' -o -name '*.vue' -o -name '*.svelte' -o -name '*.html' -o -name '*.css' \) 2>/dev/null)"; done
     if [ -z "$FILES" ]; then FILES=$(find "$TARGET" -maxdepth 1 -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' \) 2>/dev/null); fi
     if [ -f "$TARGET/index.html" ]; then case " $FILES " in *" $TARGET/index.html "*) : ;; *) FILES="$FILES $TARGET/index.html";; esac; fi
     for f in $FILES; do scan_file "$f"; done

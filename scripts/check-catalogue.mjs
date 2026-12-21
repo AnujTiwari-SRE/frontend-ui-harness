@@ -13,6 +13,12 @@
 // label association, fieldset legend in booking/menu, focus-visible in
 // interactive vanilla files), transition-all, CSS/keyframe layout animation.
 //
+// Micro-interaction default layer (v20.8.0 B2): core/micro-interactions.json
+// registry is structurally validated; every interactive entry must carry a
+// micro_interaction spec reference matching the classifier; micro-interactions
+// entries and any NEW interactive entry without in-file transition evidence
+// hard-fail, legacy evidence gaps warn via the ratchet baseline below.
+//
 // Ratchet (verification/catalogue-baseline.json): pre-existing reduced-motion
 // and Tailwind layout-transition gaps in the v20 library are listed exactly.
 // A baselined gap warns; any NEW gap hard-fails; a fixed gap warns that its
@@ -20,8 +26,9 @@
 // gate green on the shipped catalogue without silently blessing the gaps —
 // fixing a listed file is the other agents' library work, not this gate's.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { MICRO_FAMILIES, classifyMicroInteraction, validateRegistry } from './lib/micro-interactions.mjs'
 
 const args = process.argv.slice(2)
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] ? args[i + 1] : d }
@@ -47,14 +54,14 @@ const rel = (p) => relative(root, p).split(sep).join('/') || p
 const lineOf = (text, index) => text.slice(0, index).split('\n').length
 
 // --- baseline (ratchet) -----------------------------------------------------
-let baseline = { reducedMotion: [], layoutTransition: [] }
+let baseline = { reducedMotion: [], layoutTransition: [], microInteraction: [] }
 if (existsSync(baselinePath)) {
   try {
     const b = JSON.parse(readFileSync(baselinePath, 'utf8'))
-    baseline = { reducedMotion: b.reducedMotion || [], layoutTransition: b.layoutTransition || [] }
+    baseline = { reducedMotion: b.reducedMotion || [], layoutTransition: b.layoutTransition || [], microInteraction: b.microInteraction || [] }
   } catch (e) { fail(`${rel(baselinePath)}: baseline: unparseable JSON (${String(e).slice(0, 80)})`) }
 }
-const baselineSeen = { reducedMotion: new Set(), layoutTransition: new Set() }
+const baselineSeen = { reducedMotion: new Set(), layoutTransition: new Set(), microInteraction: new Set() }
 function ratchet(kind, key, message) {
   if (baseline[kind].includes(key)) { baselineSeen[kind].add(key); warn(`${message} (baselined in verification/catalogue-baseline.json — fix the file, then delete the entry)`) }
   else fail(message)
@@ -213,6 +220,82 @@ for (const c of components) {
   }
 }
 
+
+// v20.8.0 workstream B: micro-interactions entries (React + vanilla twins)
+// must carry complete motion metadata and a reduced-motion guard in-file.
+const MOTION_OWNERS = ['css', 'raf', 'waapi']
+const DURATION_TOKENS = ['--duration-instant', '--duration-fast', '--duration-normal', '--duration-slow', '--duration-cinematic', 'hold-1200ms']
+const EASING_TOKENS = ['--ease-out', '--ease-in-out', '--ease-snappy', '--ease-spring', 'linear']
+for (const c of components) {
+  if (c.source !== 'micro-interactions' && c.lineage !== 'micro-interactions') continue
+  const at = `catalogue:${c.id}`
+  const m = c.motion
+  if (!m || typeof m !== 'object') { fail(`${at}: motion metadata missing (micro-interactions entries must declare owner/duration/easing/spring/reduced_motion)`); continue }
+  if (!MOTION_OWNERS.includes(m.owner)) fail(`${at}: motion.owner "${m.owner}" not in [${MOTION_OWNERS.join(', ')}] (one engine owns each element — Blueprint 34)`)
+  if (!Number.isInteger(m.duration_ms) || m.duration_ms <= 0) fail(`${at}: motion.duration_ms must be a positive integer`)
+  if (!DURATION_TOKENS.includes(m.duration_token)) fail(`${at}: motion.duration_token "${m.duration_token}" is not a kit duration token`)
+  if (!EASING_TOKENS.includes(m.easing_token)) fail(`${at}: motion.easing_token "${m.easing_token}" is not a kit easing token`)
+  if (m.spring !== null && !(m.spring && ['stiffness', 'damping', 'mass'].every((k) => typeof m.spring[k] === 'number' && m.spring[k] > 0)))
+    fail(`${at}: motion.spring must be null or {stiffness, damping, mass} positive numbers`)
+  if (!m.reduced_motion || typeof m.reduced_motion !== 'string') fail(`${at}: motion.reduced_motion fallback missing`)
+  const p = join(root, c.path)
+  if (existsSync(p) && !REDUCED.test(readFileSync(p, 'utf8')))
+    fail(`${c.path}:1: reduced-motion: micro-interactions file has no motion-reduce / prefers-reduced-motion guard`)
+}
+
+// v20.8.0 workstream B2: micro-interactions as DEFAULT LAYER. Registry
+// shape + per-entry spec references + tiered evidence enforcement:
+//   micro-interactions source/lineage  -> FAIL without spec or evidence
+//   new interactive entry, no evidence -> FAIL (not in ratchet baseline)
+//   legacy interactive, no evidence    -> WARN (baselined, count shrinks)
+//   classifier disagrees with catalogue -> FAIL (stale; rebuild)
+const registryPath = join(root, 'core', 'micro-interactions.json')
+if (!existsSync(registryPath)) fail(`${rel(registryPath)}: micro-interactions registry missing (default-layer spec registry, docs/MICRO-INTERACTIONS.md)`)
+else {
+  try {
+    for (const e of validateRegistry(JSON.parse(readFileSync(registryPath, 'utf8'))))
+      fail(`${rel(registryPath)}: micro-interactions registry: ${e}`)
+  } catch (e) { fail(`${rel(registryPath)}: micro-interactions registry: unparseable JSON (${String(e).slice(0, 80)})`) }
+}
+let microInteractive = 0
+let microEvidence = 0
+for (const c of components) {
+  const at = `catalogue:${c.id}`
+  const isMicro = c.source === 'micro-interactions' || c.lineage === 'micro-interactions'
+  const p = join(root, c.path || '')
+  const classified = existsSync(p)
+    ? classifyMicroInteraction(readFileSync(p, 'utf8'), {
+        name: basename(c.path, extname(c.path)), family: c.family, force: isMicro,
+      })
+    : null
+  const ref = c.micro_interaction
+  if (ref !== undefined) {
+    if (!ref || typeof ref !== 'object') { fail(`${at}: micro_interaction must be an object {spec, also?, evidence}`); continue }
+    if (!MICRO_FAMILIES.includes(ref.spec)) fail(`${at}: micro_interaction.spec "${ref.spec}" is not a registry family (core/micro-interactions.json)`)
+    if (ref.also !== undefined && (!Array.isArray(ref.also) || ref.also.some((a) => !MICRO_FAMILIES.includes(a))))
+      fail(`${at}: micro_interaction.also must be an array of registry families`)
+    if (!['transition', 'none'].includes(ref.evidence)) fail(`${at}: micro_interaction.evidence "${ref.evidence}" must be transition|none`)
+  }
+  if (classified && !ref) {
+    fail(`${at}: interactive entry has no micro_interaction spec reference (default layer — rebuild: node scripts/build-catalogue.mjs)`)
+    continue
+  }
+  if (!classified && ref && !isMicro)
+    fail(`${at}: micro_interaction reference on a non-interactive entry (stale catalogue — rebuild)`)
+  if (!ref) continue
+  microInteractive++
+  if (classified && (classified.spec !== ref.spec || classified.evidence !== ref.evidence))
+    fail(`${at}: micro_interaction {spec:${ref.spec}, evidence:${ref.evidence}} != classifier {spec:${classified.spec}, evidence:${classified.evidence}} (stale catalogue — rebuild)`)
+  if (ref.evidence === 'transition') { microEvidence++; continue }
+  if (isMicro) fail(`${c.path}:1: micro-interaction: micro-interactions entry has no transition evidence (spec ${ref.spec} must be implemented in-file)`)
+  else ratchet('microInteraction', c.path, `${c.path}:1: micro-interaction: interactive entry (spec ${ref.spec}) shows no transition/motion evidence — apply core/micro-interactions.json ${ref.spec} spec or stamp data-micro-interaction`)
+}
+if (catalogue && catalogue.totals && catalogue.totals.micro_interactions) {
+  const t = catalogue.totals.micro_interactions
+  if (t.interactive !== microInteractive) fail(`catalogue: totals.micro_interactions.interactive ${t.interactive} != ${microInteractive}`)
+  if (t.with_evidence !== microEvidence) fail(`catalogue: totals.micro_interactions.with_evidence ${t.with_evidence} != ${microEvidence}`)
+} else if (catalogue) fail('catalogue: totals.micro_interactions missing (rebuild: node scripts/build-catalogue.mjs)')
+
 // --- static a11y: sections/ + vanilla/ --------------------------------------
 for (const p of libraryFiles) {
   const r = rel(p)
@@ -253,7 +336,7 @@ for (const p of libraryFiles) {
 }
 
 // Stale baseline entries: the gap was fixed — shrink the baseline.
-for (const kind of ['reducedMotion', 'layoutTransition']) {
+for (const kind of ['reducedMotion', 'layoutTransition', 'microInteraction']) {
   for (const key of baseline[kind]) {
     if (!baselineSeen[kind].has(key)) warn(`${key}: baseline-stale: ${kind} entry no longer reproduces — delete it from verification/catalogue-baseline.json`)
   }
@@ -267,4 +350,4 @@ if (failures.length) {
   console.log(`check-catalogue: FAIL (${failures.length} violation(s), ${components.length} components, ${FAMILIES.length} families)`)
   process.exit(1)
 }
-console.log(`check-catalogue: PASS (${components.length} components, ${FAMILIES.length} families, ${libraryFiles.length} library files, ${warnings.length} baselined warning(s))`)
+console.log(`check-catalogue: PASS (${components.length} components, ${FAMILIES.length} families, ${libraryFiles.length} library files, ${warnings.length} baselined warning(s), micro-interactions ${microEvidence}/${microInteractive} interactive entries with transition evidence)`)

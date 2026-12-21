@@ -4,6 +4,47 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.8.0] — 2026-12-21
+### Added — parallax layer planning (Blueprint 39), micro-interaction default layer, Expo starter
+- **Blueprint 39** (opt-in, inside the 1–3 cap): transparent
+  depth-layer parallax scenes committed in the brief as
+  `parallax_plan` (1–6 scenes; z-scene/z-mid/z-near transparent
+  planes, depth caps, text-safe zones with AA contrast floors in
+  both themes, fallback poster, reduced-motion settled state,
+  small-screen behaviour). Validator `scripts/lib/parallax-plan.mjs`
+  mirrored in the API; pixel QA `scripts/check-parallax-layers.mjs`
+  (+ tests, negatives included). Asset routes: zero-spend
+  SVG/canvas default, paid generation opt-in only
+  (docs/PARALLAX-LAYER-PIPELINE.md). Catalogue +2 (parallax scene
+  template + vanilla twin). Blueprint library now 40 numbered
+  (00–39) + ROUTER.
+- **Micro-interactions default layer (law 14h):** 12 signature
+  components (squash-stretch toggle, origin-aware menu,
+  shared-element tabs, accordion spring, drag-dismiss sheet, toast
+  slide, magnetic press button, ripple press, hold-to-confirm,
+  number morph, staggered reveal list, page-transition veil),
+  React + vanilla twins, catalogue +24. Registry
+  `core/micro-interactions.json`: 18 family specs (timing/easing/
+  spring tokens, touch equivalent, reduced-motion fallback, Expo
+  Reanimated/haptics mapping). All 972 interactive catalogue
+  entries carry `micro_interaction.spec` (100% spec coverage);
+  43 legacy entries with no detectable motion evidence warn on a
+  shrink-only ratchet baseline — new gaps hard-fail
+  (docs/MICRO-INTERACTIONS.md, examples/micro-interactions/).
+- **Stack 09 upgraded in place to a real Expo starter:** Expo
+  SDK 58, React Native 0.88, Expo Router ~58.1.1, NativeWind 4.2.7
+  token classes, theme toggle by default (system-first, persisted),
+  safe areas, 5 states, Reanimated + Gesture Handler, catalogue
+  mapping + device matrix. `tsc --noEmit` and Metro export pass;
+  on-device behaviour is built-not-run. Caveat: NativeWind 4.2.7's
+  guide claims SDK 57, not yet SDK 58 (starter README).
+- Catalogue: **1,340 components / 26 families**, kit_version
+  20.8.0; starter library mirror re-synced (micro-interactions +
+  parallax template + catalogue copy).
+- Excluded by decision: a third reference reel (Expensify bounties)
+  is not UI/harness material and ships nothing here — no bounty
+  docs, no money claims.
+
 ## [20.7.0] — 2026-12-20
 ### Added — devtool operations board (Blueprint 38 + law 14f)
 - Audit gap: the kit routed every dashboard to Blueprint 01

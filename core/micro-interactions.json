@@ -1,0 +1,1165 @@
+{
+  "$schema_note": "Micro-interaction spec registry (v20.8.0 workstream B2). One spec per interactive family; catalogue entries reference a family id in micro_interaction.spec. Durations/easings are kit tokens (core/tokens.css); springs are the named set below. Edit here, then run node scripts/build-catalogue.mjs && node scripts/check-catalogue.mjs.",
+  "version": "1.0.0",
+  "law": "Micro-interactions are a DEFAULT LAYER: every interactive element ships press + hover(pointer-fine) + focus-visible + state-change feedback from its family spec, a touch equivalent that never depends on hover, and a reduced-motion fallback. Absence needs a recorded reason, not silence.",
+  "perf_budget": {
+    "animated_properties": [
+      "transform",
+      "opacity",
+      "clip-path",
+      "filter",
+      "color",
+      "background-color",
+      "border-color"
+    ],
+    "movement_properties": [
+      "transform",
+      "opacity"
+    ],
+    "banned": [
+      "width",
+      "height",
+      "top",
+      "left",
+      "right",
+      "bottom",
+      "margin",
+      "padding",
+      "font-size",
+      "letter-spacing",
+      "transition-all"
+    ],
+    "rules": [
+      "Movement is transform/opacity only; colour/border/clip-path are paint-cheap state tints, never layout.",
+      "Micro-feedback <=250ms; overlays <=250ms in, exits 20% faster; page transitions <=450ms total; stagger capped 350ms.",
+      "One engine owns each element per property (CSS hover/focus/state, Motion React mount/layout/gesture, GSAP scroll \u2014 Blueprint 34).",
+      "No infinite decorative loops in app shells; pause off-screen; blur filter only on overlays <=180ms.",
+      "Motion never blocks input and never gates content visibility (above-the-fold renders visible)."
+    ]
+  },
+  "tokens": {
+    "durations_ms": {
+      "--duration-instant": 75,
+      "--duration-fast": 150,
+      "--duration-normal": 250,
+      "--duration-slow": 450,
+      "--duration-cinematic": 800
+    },
+    "easings": {
+      "--ease-out": "cubic-bezier(0.2,0,0,1)",
+      "--ease-in-out": "cubic-bezier(0.4,0,0.2,1)",
+      "--ease-snappy": "cubic-bezier(0.2,0.9,0.25,1.2)",
+      "--ease-spring": "cubic-bezier(0.34,1.56,0.64,1)"
+    },
+    "springs": {
+      "press": {
+        "stiffness": 500,
+        "damping": 30,
+        "mass": 1
+      },
+      "snappy": {
+        "stiffness": 500,
+        "damping": 34,
+        "mass": 1
+      },
+      "toggle": {
+        "stiffness": 420,
+        "damping": 22,
+        "mass": 1
+      },
+      "gentle": {
+        "stiffness": 320,
+        "damping": 26,
+        "mass": 1
+      },
+      "sheet": {
+        "stiffness": 300,
+        "damping": 28,
+        "mass": 1
+      },
+      "menu": {
+        "stiffness": 380,
+        "damping": 30,
+        "mass": 1
+      }
+    }
+  },
+  "families": {
+    "button": {
+      "label": "Button / CTA",
+      "owner": "css",
+      "press": {
+        "effect": "scale 0.98 + primary tint deepens one ladder step; release springs back",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "press",
+          "stiffness": 500,
+          "damping": 30,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "background-color"
+        ]
+      },
+      "hover": {
+        "effect": "background steps one ladder rung; icon nudges 2px toward action direction",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "transform"
+        ]
+      },
+      "focus": {
+        "effect": "ring fades/scales in from 0.96, never layout shift",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "transform"
+        ]
+      },
+      "state_change": {
+        "effect": "loading: label crossfades to spinner (rotate, linear); success: check draws via clip-path",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "clip-path",
+          "transform"
+        ]
+      },
+      "touch": "press scale is the touch feedback (no hover needed); target >=44px; long-press only for hold-to-confirm variants",
+      "reduced_motion": "instant colour/ring swap, no scale; spinner becomes static label + aria-busy",
+      "expo": {
+        "reanimated": "withSpring scale 0.98 (press spring) on pressIn, back on pressOut; withTiming 150ms for colour",
+        "haptics": "ImpactFeedbackStyle.Light on press for primary actions only",
+        "gesture": "Gesture.Tap / Pressable onPressIn-out"
+      },
+      "notes": "One primary CTA may carry the magnetic/ripple variant; every other button uses this plain spec. Destructive hold-to-confirm: 1200ms linear progress, see micro-interactions/hold-to-confirm-delete."
+    },
+    "toggle-switch": {
+      "label": "Toggle / switch",
+      "owner": "css",
+      "press": {
+        "effect": "thumb squashes (scaleX 1.15) toward travel direction on press",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "toggle",
+          "stiffness": 420,
+          "damping": 22,
+          "mass": 1
+        },
+        "properties": [
+          "transform"
+        ]
+      },
+      "hover": {
+        "effect": "track border steps to --border-strong; thumb lifts via shadow token",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "border-color"
+        ]
+      },
+      "focus": {
+        "effect": "ring around track, thumb unchanged",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "thumb travels with squash-stretch spring; track tint crossfades to primary-subtle",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-spring",
+        "spring": {
+          "name": "toggle",
+          "stiffness": 420,
+          "damping": 22,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "background-color"
+        ]
+      },
+      "touch": "tap anywhere on track+label toggles; drag thumb follows finger, snaps past 50%",
+      "reduced_motion": "thumb jumps instantly; state still readable from position + aria-checked",
+      "expo": {
+        "reanimated": "withSpring translateX + scaleX squash (toggle spring)",
+        "haptics": "selectionAsync() on commit",
+        "gesture": "Gesture.Pan for drag + Tap fallback"
+      },
+      "notes": "Reference build: micro-interactions/squash-stretch-toggle. Theme toggle uses this spec plus icon crossfade/rotate 150ms."
+    },
+    "menu": {
+      "label": "Menu / dropdown / popover / command palette",
+      "owner": "css",
+      "press": {
+        "effect": "item press: background tint + scale 0.99",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "transform"
+        ]
+      },
+      "hover": {
+        "effect": "item highlight follows pointer with 75ms tint fade; submenu chevron nudges",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "transform"
+        ]
+      },
+      "focus": {
+        "effect": "keyboard highlight = hover tint + ring on panel edge; typeahead flash on match",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "open: opacity 0->1 + scale 0.97->1 from trigger origin (origin-aware); close 20% faster, opacity only",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "transform"
+        ]
+      },
+      "touch": "tap opens; outside tap dismisses; no hover-open on touch (hover-open is pointer-fine only, with intent delay)",
+      "reduced_motion": "instant show/hide; focus management and Esc unchanged",
+      "expo": {
+        "reanimated": "withTiming 150ms opacity+scale, transformOrigin at anchor",
+        "haptics": "selectionAsync() on item commit",
+        "gesture": "Pressable rows; Gesture.Tap outside to dismiss"
+      },
+      "notes": "Reference build: micro-interactions/origin-aware-menu. Never animate panel width/height."
+    },
+    "tabs": {
+      "label": "Tabs / segmented control",
+      "owner": "css",
+      "press": {
+        "effect": "tab press: label opacity dip 0.7 then settle",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "hover": {
+        "effect": "inactive label steps to foreground; indicator previews at 40% opacity (pointer-fine only)",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "color",
+          "opacity"
+        ]
+      },
+      "focus": {
+        "effect": "ring on tab; arrow-key move slides indicator with selection",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "snappy",
+          "stiffness": 500,
+          "damping": 34,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "shared-element indicator slides/resizes via transform (translateX + scaleX), panel crossfades 150ms",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "snappy",
+          "stiffness": 500,
+          "damping": 34,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "opacity"
+        ]
+      },
+      "touch": "tap selects; swipe between panels optional and never required; 44px tab height",
+      "reduced_motion": "indicator jumps instantly; panel swaps without fade",
+      "expo": {
+        "reanimated": "withSpring translateX/width-as-scaleX (snappy spring), layout measured once",
+        "haptics": "selectionAsync() on change",
+        "gesture": "Gesture.Tap; optional Pan for panel swipe"
+      },
+      "notes": "Reference build: micro-interactions/shared-element-tabs. Indicator is one element, never per-tab backgrounds fading."
+    },
+    "accordion": {
+      "label": "Accordion / disclosure / FAQ",
+      "owner": "css",
+      "press": {
+        "effect": "header press: chevron dips, background tint",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "transform"
+        ]
+      },
+      "hover": {
+        "effect": "header tint + chevron nudge down 1px",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "transform"
+        ]
+      },
+      "focus": {
+        "effect": "ring on header row; expanded state announced via aria-expanded",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "panel reveals via clip-path inset + content opacity/translateY 4px; chevron rotates 180deg with gentle spring; height is NOT animated (grid-rows/clip technique, transform+opacity only in paint)",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-spring",
+        "spring": {
+          "name": "gentle",
+          "stiffness": 320,
+          "damping": 26,
+          "mass": 1
+        },
+        "properties": [
+          "clip-path",
+          "opacity",
+          "transform"
+        ]
+      },
+      "touch": "whole header row is the tap target (>=44px); one-open vs multi-open is a product choice, motion identical",
+      "reduced_motion": "instant show/hide; chevron still rotates instantly to state",
+      "expo": {
+        "reanimated": "withSpring chevron rotate (gentle); panel withTiming opacity+translateY, height via measured layout animation only if transform impossible",
+        "haptics": "selectionAsync() on toggle",
+        "gesture": "Gesture.Tap on header"
+      },
+      "notes": "Reference build: micro-interactions/accordion-spring."
+    },
+    "dialog-sheet": {
+      "label": "Dialog / sheet / drawer",
+      "owner": "css",
+      "press": {
+        "effect": "close/confirm buttons follow button spec; backdrop press dims 4% more as dismiss hint",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "hover": {
+        "effect": "backdrop is inert to hover; sheet edge handle brightens (pointer-fine)",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "focus": {
+        "effect": "focus traps inside; first focus ring fades in, Esc closes",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "dialog: opacity + scale 0.97->1 / translateY 8px; sheet: translateY from anchored edge with sheet spring; backdrop opacity; exit 20% faster",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-out",
+        "spring": {
+          "name": "sheet",
+          "stiffness": 300,
+          "damping": 28,
+          "mass": 1
+        },
+        "properties": [
+          "opacity",
+          "transform"
+        ]
+      },
+      "touch": "drag sheet down to dismiss with velocity snap (past 40% or flick); backdrop tap dismisses non-destructive dialogs",
+      "reduced_motion": "instant appear/disappear; drag kept (direct manipulation) with instant snap",
+      "expo": {
+        "reanimated": "withSpring translateY (sheet spring) + backdrop withTiming opacity",
+        "haptics": "ImpactFeedbackStyle.Medium on destructive confirm only",
+        "gesture": "Gesture.Pan for drag-dismiss + Tap backdrop"
+      },
+      "notes": "Reference build: micro-interactions/drag-dismiss-sheet. Scroll inside is contained (overscroll-behavior)."
+    },
+    "toast": {
+      "label": "Toast / snackbar",
+      "owner": "css",
+      "press": {
+        "effect": "action button follows button spec; swipe/drag follows pointer 1:1",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "transform"
+        ]
+      },
+      "hover": {
+        "effect": "hover pauses auto-dismiss timer; close button fades in (always visible on touch)",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "focus": {
+        "effect": "focusable action gets ring; toast itself never steals focus",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "enter: translateY 8px + opacity, stacked toasts scale 0.96/0.92 behind; exit: translateX/opacity; queue shifts via transform",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "transform",
+          "opacity"
+        ]
+      },
+      "touch": "swipe to dismiss; close button always visible; auto-dismiss >=4s, paused on touch-hold",
+      "reduced_motion": "instant show/hide; auto-dismiss timing unchanged",
+      "expo": {
+        "reanimated": "withTiming 250ms translateY+opacity; stack scale via interpolate",
+        "haptics": "notificationAsync(Success/Warning/Error) matching toast kind",
+        "gesture": "Gesture.Pan swipe-dismiss"
+      },
+      "notes": "Reference build: micro-interactions/toast-slide. Errors never shake (Blueprint 27)."
+    },
+    "input": {
+      "label": "Input / textarea / select / search",
+      "owner": "css",
+      "press": {
+        "effect": "field press: border steps to --border-strong",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "border-color"
+        ]
+      },
+      "hover": {
+        "effect": "border steps one rung; clear/search icon fades in",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "border-color",
+          "opacity"
+        ]
+      },
+      "focus": {
+        "effect": "ring + border to --ring; floating label (if used) translates/scales via transform; helper->error text crossfades",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "border-color",
+          "opacity",
+          "transform"
+        ]
+      },
+      "state_change": {
+        "effect": "valid: check icon clip-path draw; invalid: border/tint to destructive pair + error fade-in (no shake); select panel follows menu spec",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "border-color",
+          "background-color",
+          "clip-path",
+          "opacity"
+        ]
+      },
+      "touch": "16px text on mobile (no focus zoom); tap target >=44px; clear button is a real button",
+      "reduced_motion": "instant border/ring swap; error text appears without fade",
+      "expo": {
+        "reanimated": "withTiming 150ms borderColor; label withSpring translateY/scale",
+        "haptics": "selectionAsync() on select commit; notificationAsync(Error) on submit-invalid only",
+        "gesture": "Pressable field; native keyboard"
+      },
+      "notes": "OTP/masked inputs: filled cell scale 1.04 settle per digit."
+    },
+    "card-press": {
+      "label": "Clickable card / tile",
+      "owner": "css",
+      "press": {
+        "effect": "scale 0.99 + border steps to --border-strong",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "press",
+          "stiffness": 500,
+          "damping": 30,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "border-color"
+        ]
+      },
+      "hover": {
+        "effect": "exactly one of: elevation +1 level OR border-strong (never both); media inside scales 1.03 clipped",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "transform",
+          "border-color"
+        ]
+      },
+      "focus": {
+        "effect": "ring follows card radius (concentric); whole card is one tab stop",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "selected: primary-border + subtle tint crossfade + check badge scale-in",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "press",
+          "stiffness": 500,
+          "damping": 30,
+          "mass": 1
+        },
+        "properties": [
+          "background-color",
+          "border-color",
+          "transform",
+          "opacity"
+        ]
+      },
+      "touch": "press scale is the feedback; no hover lift on touch; nested actions stop propagation",
+      "reduced_motion": "instant border/tint swap, no scale or media zoom",
+      "expo": {
+        "reanimated": "withSpring scale 0.99 (press spring)",
+        "haptics": "ImpactFeedbackStyle.Light on commit for primary cards only",
+        "gesture": "Gesture.Tap / Pressable"
+      },
+      "notes": "Static (non-clickable) cards get NO press/hover motion \u2014 motion implies affordance."
+    },
+    "nav": {
+      "label": "Nav link / sidebar / dock / breadcrumb",
+      "owner": "css",
+      "press": {
+        "effect": "scale 0.98 on icon+label, or opacity dip for text links",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "transform",
+          "opacity"
+        ]
+      },
+      "hover": {
+        "effect": "label steps to foreground; underline/icon indicator slides in via scaleX from left",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "color",
+          "transform"
+        ]
+      },
+      "focus": {
+        "effect": "ring on item; skip-link slides in via translateY",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "transform"
+        ]
+      },
+      "state_change": {
+        "effect": "active indicator (pill/bar) shared-element slides between items; mobile menu follows menu/dialog spec",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "snappy",
+          "stiffness": 500,
+          "damping": 34,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "opacity",
+          "background-color"
+        ]
+      },
+      "touch": "tap targets >=44px; active state never hover-dependent; bottom nav thumb-reachable",
+      "reduced_motion": "indicator jumps; underline appears instantly",
+      "expo": {
+        "reanimated": "withSpring indicator translateX (snappy)",
+        "haptics": "selectionAsync() on destination change",
+        "gesture": "Gesture.Tap; dock magnification is pointer-only, off on touch"
+      },
+      "notes": "Dock magnification: pointer-fine only, neighbours scale via transform, disabled on touch/reduced-motion."
+    },
+    "table-row": {
+      "label": "Table / ledger row",
+      "owner": "css",
+      "press": {
+        "effect": "row tint deepens; row action buttons follow button spec",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color"
+        ]
+      },
+      "hover": {
+        "effect": "row background steps to surface tint; row actions fade in (always visible on warning/error rows and on touch)",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "opacity"
+        ]
+      },
+      "focus": {
+        "effect": "row ring inset; keyboard row navigation moves ring without scroll jump",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "sort: header arrow rotates, rows crossfade (no FLIP on data-dense screens); expand: detail row clip-path reveal; selection: checkbox spec + row tint",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "transform",
+          "opacity",
+          "background-color",
+          "clip-path"
+        ]
+      },
+      "touch": "row actions always visible (no hover reveal); horizontal scroll or stack, never squeeze",
+      "reduced_motion": "instant tint/swap; sort still instant",
+      "expo": {
+        "reanimated": "withTiming 150ms backgroundColor; expand opacity+translateY",
+        "haptics": "selectionAsync() on row select",
+        "gesture": "Gesture.Tap row; long-press for multi-select where product defines it"
+      },
+      "notes": "Numbers tabular-nums; row height never animates."
+    },
+    "slider": {
+      "label": "Slider / range / compare",
+      "owner": "css",
+      "press": {
+        "effect": "thumb scales 1.15 + ring halo fades in on grab",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "press",
+          "stiffness": 500,
+          "damping": 30,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "opacity"
+        ]
+      },
+      "hover": {
+        "effect": "track fill brightens; thumb shadow steps up (pointer-fine)",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "background-color"
+        ]
+      },
+      "focus": {
+        "effect": "ring on thumb; arrow keys step with value tooltip fade",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "transform"
+        ]
+      },
+      "state_change": {
+        "effect": "fill is transform scaleX (origin left), thumb translateX; value label crossfades tabular digits; release settles with press spring",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "press",
+          "stiffness": 500,
+          "damping": 30,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "opacity"
+        ]
+      },
+      "touch": "thumb hit area >=44px even if visual thumb is 20px; drag follows finger 1:1, no lag smoothing on the value",
+      "reduced_motion": "value still updates live (direct manipulation); no settle spring",
+      "expo": {
+        "reanimated": "useSharedValue + withSpring settle (press); fill scaleX via useAnimatedStyle",
+        "haptics": "selectionAsync() at detents/min/max only, never per-pixel",
+        "gesture": "Gesture.Pan with activeOffsetX"
+      },
+      "notes": "Before/after compare: divider follows pointer, labels fade near edges."
+    },
+    "checkbox-radio": {
+      "label": "Checkbox / radio",
+      "owner": "css",
+      "press": {
+        "effect": "box scale 0.92 dip on press",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "press",
+          "stiffness": 500,
+          "damping": 30,
+          "mass": 1
+        },
+        "properties": [
+          "transform"
+        ]
+      },
+      "hover": {
+        "effect": "border steps to --border-strong; ghost check at 30% opacity (pointer-fine)",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "border-color",
+          "opacity"
+        ]
+      },
+      "focus": {
+        "effect": "ring around box + label row tint",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "background-color"
+        ]
+      },
+      "state_change": {
+        "effect": "check draws via clip-path/stroke-dashoffset, box tint crossfades to primary; radio dot scales 0->1 with toggle spring",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-spring",
+        "spring": {
+          "name": "toggle",
+          "stiffness": 420,
+          "damping": 22,
+          "mass": 1
+        },
+        "properties": [
+          "clip-path",
+          "background-color",
+          "transform"
+        ]
+      },
+      "touch": "whole label row toggles (>=44px); indeterminate state is a dash, not a faded check",
+      "reduced_motion": "instant check/dot swap",
+      "expo": {
+        "reanimated": "withSpring dot scale (toggle); check via animated strokeDashoffset",
+        "haptics": "selectionAsync() on change",
+        "gesture": "Gesture.Tap on row"
+      },
+      "notes": "Group selection count uses value-change spec."
+    },
+    "tooltip": {
+      "label": "Tooltip / hint",
+      "owner": "css",
+      "press": {
+        "effect": "press dismisses tooltip immediately (action wins)",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "hover": {
+        "effect": "appears after 400ms intent delay, opacity + translateY 2px; hides instantly on leave",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "transform"
+        ]
+      },
+      "focus": {
+        "effect": "appears on focus-visible with no delay; Esc dismisses",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "transform"
+        ]
+      },
+      "state_change": {
+        "effect": "content swap crossfades in place; never moves layout",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "touch": "no hover on touch: tooltip content must also exist as visible text or long-press is never required; tap targets explain themselves",
+      "reduced_motion": "instant show/hide, delay kept (intent, not motion)",
+      "expo": {
+        "reanimated": "withTiming 150ms opacity+translateY after delay",
+        "haptics": "none \u2014 tooltips never buzz",
+        "gesture": "long-press only as enhancement, never the sole route"
+      },
+      "notes": "Tooltip is never the only carrier of essential information (responsive law: no hover-only content)."
+    },
+    "pagination": {
+      "label": "Pagination / carousel dots / stepper",
+      "owner": "css",
+      "press": {
+        "effect": "page button press scale 0.95; prev/next chevron nudges toward direction",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "press",
+          "stiffness": 500,
+          "damping": 30,
+          "mass": 1
+        },
+        "properties": [
+          "transform"
+        ]
+      },
+      "hover": {
+        "effect": "inactive page tint; dot grows via scaleX pill preview",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "transform"
+        ]
+      },
+      "focus": {
+        "effect": "ring on current page; aria-current announced",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "active pill/dot shared-element slides; page content crossfades or slides 8px in travel direction; stepper check draws like checkbox",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-snappy",
+        "spring": {
+          "name": "snappy",
+          "stiffness": 500,
+          "damping": 34,
+          "mass": 1
+        },
+        "properties": [
+          "transform",
+          "opacity",
+          "clip-path"
+        ]
+      },
+      "touch": "dots are >=44px hit areas with small visuals; swipe optional, buttons always present",
+      "reduced_motion": "pill jumps; content swaps instantly",
+      "expo": {
+        "reanimated": "withSpring pill translateX/scaleX (snappy)",
+        "haptics": "selectionAsync() on page change",
+        "gesture": "Gesture.Tap; Pan swipe for carousel"
+      },
+      "notes": "Infinite scroll sentinel uses list spec, not pagination motion."
+    },
+    "list": {
+      "label": "List / feed item reveal & reorder",
+      "owner": "css",
+      "press": {
+        "effect": "row press follows table-row/card-press by surface",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "transform"
+        ]
+      },
+      "hover": {
+        "effect": "row tint; trailing actions fade in (visible on touch)",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "opacity"
+        ]
+      },
+      "focus": {
+        "effect": "ring inset on focused row",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "entrance stagger 30ms/item capped 350ms total, opacity+translateY 8px, marketing/empty states only \u2014 data lists render instantly; removal collapses via clip-path+opacity",
+        "duration_token": "--duration-normal",
+        "duration_ms": 250,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "transform",
+          "clip-path"
+        ]
+      },
+      "touch": "swipe actions reveal via translateX with snap; never the only route to the action",
+      "reduced_motion": "items visible immediately, no stagger; removal instant",
+      "expo": {
+        "reanimated": "withTiming stagger via delay index capped 350ms; LayoutAnimation off for data lists",
+        "haptics": "selectionAsync() on swipe-action commit",
+        "gesture": "Gesture.Pan swipe rows + Tap"
+      },
+      "notes": "Reference build: micro-interactions/staggered-reveal-list."
+    },
+    "value-change": {
+      "label": "Number / metric value change",
+      "owner": "raf",
+      "press": {
+        "effect": "n/a \u2014 values are not pressable; if the metric card is clickable it uses card-press",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "hover": {
+        "effect": "delta chip tint steps; sparkline point highlights (pointer-fine)",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "background-color",
+          "opacity"
+        ]
+      },
+      "focus": {
+        "effect": "focus ring on card if interactive; value readable by screen reader as final number",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "count morphs over 450ms ease-out with tabular-nums (no reflow); direction tint (success/destructive subtle) fades out; ops surfaces swap instantly",
+        "duration_token": "--duration-slow",
+        "duration_ms": 450,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "color"
+        ]
+      },
+      "touch": "tap-to-refresh follows button spec; value itself needs no touch motion",
+      "reduced_motion": "value snaps to final number immediately",
+      "expo": {
+        "reanimated": "withTiming 450ms on shared value + useAnimatedProps text, tabular figures",
+        "haptics": "none",
+        "gesture": "none"
+      },
+      "notes": "Reference build: micro-interactions/number-morph. Never count-animate on data-dense ops screens (Blueprint 27)."
+    },
+    "page-transition": {
+      "label": "Page / route transition",
+      "owner": "css",
+      "press": {
+        "effect": "nav item press feedback (nav spec) fires before transition starts",
+        "duration_token": "--duration-instant",
+        "duration_ms": 75,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "transform",
+          "opacity"
+        ]
+      },
+      "hover": {
+        "effect": "prefetch hint: destination label steps to foreground",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "color"
+        ]
+      },
+      "focus": {
+        "effect": "focus moves to new page heading; ring appears after transition, not during",
+        "duration_token": "--duration-fast",
+        "duration_ms": 150,
+        "easing_token": "--ease-out",
+        "spring": null,
+        "properties": [
+          "opacity"
+        ]
+      },
+      "state_change": {
+        "effect": "veil/crossfade: opacity 0->1 cover 225ms, swap under cover, reveal 225ms; or View Transitions shared element; never blocks input >450ms total",
+        "duration_token": "--duration-slow",
+        "duration_ms": 450,
+        "easing_token": "--ease-in-out",
+        "spring": null,
+        "properties": [
+          "opacity",
+          "transform"
+        ]
+      },
+      "touch": "back-swipe gesture is native; in-app transition never fights it",
+      "reduced_motion": "opacity-only instant swap; covered callback still fires",
+      "expo": {
+        "reanimated": "withTiming opacity veil 450ms total, or native stack transition",
+        "haptics": "none",
+        "gesture": "native back gesture untouched"
+      },
+      "notes": "Reference build: micro-interactions/page-transition-veil."
+    }
+  }
+}

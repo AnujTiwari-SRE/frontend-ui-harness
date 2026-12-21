@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "lovable-harness-app",
+    "slug": "lovable-harness-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "lovable-harness-app",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {},
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 # new-project.ps1 - scaffold a new project (PowerShell twin of new-project.sh).
-#   powershell -File scripts/new-project.ps1 -Stack <html|react|nextjs|tanstack-start> -Dir <target-path> [-Name <project-name>] [-Agent <auto|muse|claude|codex|gemini|cursor|windsurf|vscode|zed|chat|all>]
+#   powershell -File scripts/new-project.ps1 -Stack <html|react|nextjs|tanstack-start|expo> -Dir <target-path> [-Name <project-name>] [-Agent <auto|muse|claude|codex|gemini|cursor|windsurf|vscode|zed|chat|all>]
 # Same behaviour, flags and exit codes as the .sh version. Paths use Join-Path / $PSScriptRoot only.
 param(
   [Parameter(Mandatory = $true)][string]$Stack,
@@ -15,7 +15,8 @@ $srcRel = switch ($Stack) {
   "react" { "stacks/02-react-vite-tailwind-shadcn" }
   "nextjs" { "stacks/03-nextjs" }
   "tanstack-start" { "stacks/11-tanstack-start" }
-  default { Write-Error "Usage: new-project.ps1 -Stack <html|react|nextjs|tanstack-start> -Dir <target-path> [-Name <name>] [-Agent <agent>]"; exit 2 }
+  "expo" { "stacks/09-react-native-expo" }
+  default { Write-Error "Usage: new-project.ps1 -Stack <html|react|nextjs|tanstack-start|expo> -Dir <target-path> [-Name <name>] [-Agent <agent>]"; exit 2 }
 }
 $Src = Join-Path $Kit $srcRel
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
@@ -35,7 +36,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Copy-Item (Join-Path $Kit "configs/agents/*") (Join-Path $Dir ".claude/agents") -Recurse -Force
 New-Item -ItemType Directory -Force (Join-Path $Dir "themes") | Out-Null
 Copy-Item (Join-Path $Kit "core/themes/*.css") (Join-Path $Dir "themes") -Force
-foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs", "enhance-brief.mjs", "build-catalogue.mjs", "check-catalogue.mjs", "check-component-plan.mjs", "check-contracts.mjs", "emit-ai-rules.mjs", "check-contracts.ps1", "emit-ai-rules.ps1")) {
+foreach ($s in @("lint-ui.sh", "lint-ui.ps1", "lint-ui.bat", "stop-gate.sh", "stop-gate.ps1", "install-kit.sh", "install-kit.ps1", "apply-theme.sh", "apply-theme.ps1", "roll-brief.mjs", "learn-from-feedback.mjs", "apply-brief.mjs", "check-palettes.mjs", "coherence.mjs", "compare-variants.mjs", "extract-brand.mjs", "reroll.mjs", "generate-visuals.mjs", "enhance-brief.mjs", "build-catalogue.mjs", "check-catalogue.mjs", "check-component-plan.mjs", "check-contracts.mjs", "check-responsive.mjs", "emit-ai-rules.mjs", "check-contracts.ps1", "emit-ai-rules.ps1")) {
   Copy-Item (Join-Path $Kit "scripts/$s") (Join-Path $Dir "scripts/$s") -Force
 }
 foreach ($p in @("architect-prompt.md", "builder-prompt.md", "review-prompt.md")) {
@@ -46,6 +47,7 @@ $stackPrompt = switch ($Stack) {
   "react" { "02-react-vite" }
   "nextjs" { "03-nextjs" }
   "tanstack-start" { "23-tanstack-start" }
+  "expo" { "12-react-native-expo" }
 }
 Copy-Item (Join-Path $Kit "core/prompts/stacks/$stackPrompt.md") (Join-Path $Dir "prompts/stack-rules.md") -Force
 foreach ($v in @("verify.mjs", "playwright.config.ts", "visual-checklist.md")) {

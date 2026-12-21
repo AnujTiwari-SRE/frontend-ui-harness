@@ -25,8 +25,8 @@
 //     <script>. A planned non-vanilla id FAILs unless an exception with
 //     a reason is recorded in brief.source_mix_exceptions.
 // Stack values are the picker enum (not-specified | html-css-js |
-// react-tailwind | nextjs | vue | astro | svelte; legacy aliases
-// react/next/html normalised; not-specified resolves to react-tailwind).
+// react-tailwind | nextjs | vue | astro | svelte | expo; legacy aliases
+// react/next/html/react-native normalised; not-specified resolves to react-tailwind).
 // Concept anti-repetition: same project + same concept id inside the
 // diversity window FAILs; a different project reusing it WARNs.
 //

@@ -34,7 +34,7 @@ truth. Canonical detail + full schema:
    + ui-verify own those at build time).
 3. **Pick the stack upfront, then author `enhance-brief.json`** in the
    schema below. Stack picker, exactly: Not specified (default Express + React + Tailwind + Postgres — backend recorded in brief constraints, harness targets React front end, no backend built), HTML/CSS/JS, React + Tailwind, Next.js, Vue, Astro, Svelte. Commit canonical
-   `stack` (`not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte`; legacy aliases normalised) + `stack_reason`
+   `stack` (`not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte|expo`; legacy aliases normalised) + `stack_reason`
    before planning components — routes depend on it. The pick applies
    on regenerate and persists across concept re-rolls; changing it is
    an explicit brief change. For `not-specified`, record the default
@@ -44,7 +44,7 @@ truth. Canonical detail + full schema:
    `core/concepts.json` seeds or bespoke (seeds are not a ceiling);
    a product-name metaphor is one candidate, never the default
    (name-priming). Plan components by exact `catalogue_id` from
-   `core/components-library/catalogue.json` (1,314 components, 26
+   `core/components-library/catalogue.json` (1,340 components, 26
    families) — pick by looking in `examples/catalogue-gallery/` or
    browse the index, never invent an id — under the source-mix quota
    (below). Palette roles carry **token names only** (`--primary`,
@@ -72,7 +72,7 @@ truth. Canonical detail + full schema:
   "source": "agent | roll | override | preserve",
   "request": { "raw": "<user prompt verbatim>",
                "surface": "workspace|dashboard|landing|commerce|local-business|portfolio|devtools|editorial" },
-  "stack": "not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte",
+  "stack": "not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte|expo",
   "stack_reason": "<why this stack; not-specified = none was specified>",
   "concept": { "id": "<concepts.json seed id or bespoke id>",
                "metaphor": "...", "scene": "<concrete rendered scene>" },
@@ -92,6 +92,19 @@ truth. Canonical detail + full schema:
                 "poster": "<poster asset>", "budget_kb": 240 },
   "contracts": { "editor_hygiene": true,
                  "ai_rules_digest": "<hex digest>|pending" },
+  "parallax_plan": { "asset_route": "zero-spend-svg-canvas|byok-gemini-paid",
+                    "cost_ack": { "acknowledged": true, "warning": "<paid, no free tier, billed to own key>" },
+                    "readability": { "method": "pixel-contrast" },
+                    "scenes": [{ "id": "hero-depth", "section": "hero",
+                      "planes": [{ "role": "z-scene|z-mid|z-near", "asset": "layers/…",
+                                   "format": "png|webp|svg|canvas", "transparent": true,
+                                   "depth_factor": 0.08, "decorative": true }],
+                      "text_safe_zones": [{ "id": "headline-zone", "text_role": "headline|body|cta",
+                        "rect": { "x": 0.08, "y": 0.1, "w": 0.6, "h": 0.3 },
+                        "min_contrast": 4.5, "scrim": "token|none",
+                        "text_token": "--foreground", "themes": ["light", "dark"] }],
+                      "fallback_poster": "layers/hero-poster.png",
+                      "reduced_motion": "<settled state>", "small_screen": "static|reduced-depth|poster" }] },
   "source_mix_exceptions": [{ "rule": "source-mix-quota|shadcn-primitive",
                                "reason": "..." }],
   "facts_ledger": { "known": {}, "inferred": {}, "assumed": [] },
@@ -175,6 +188,25 @@ honest default. Any other value (`missing-facts`,
   pin_budget 0–5, reduced-motion statement, fallback+poster+budget_kb,
   `editor_hygiene: true`, digest hex or `"pending"`). No trigger + no
   field is silent — old briefs keep validating; schema stays `1.0`.
+- **Parallax plan (Blueprint 39, trigger-gated).** `parallax_plan` is
+  required when Blueprint 39 is triggered (declared in
+  `active_blueprints`/`blueprint_ids` or layered-parallax intent —
+  "parallax scene/story/layers/hero", "depth layers", "transparent
+  layers", "nano-banana" — in `request.raw`; plain "parallax" is
+  27/34, not a trigger). Missing under a trigger warns (strict fails);
+  present-but-invalid always errors. Asset route is
+  `zero-spend-svg-canvas` by default (token-drawn SVG/canvas planes,
+  no key, no spend); `byok-gemini-paid` is opt-in image generation on
+  the user's own paid Gemini key (no free tier) and requires
+  `cost_ack{acknowledged: true, warning}` naming the paid/no-free-tier
+  fact — without it validation fails. The brief records route + ack,
+  never a key. Scenes are 1–6, each with the z-scene/z-mid/z-near
+  transparent plane stack (depth ordered, caps z-scene ≤0.25 /
+  z-near ≤0.7), text-safe zones at WCAG AA contrast floors checked in
+  both themes, fallback poster, reduced-motion settled state and
+  small-screen behaviour; readability is proven by
+  `scripts/check-parallax-layers.mjs` pixel contrast, not eyeballing.
+  Plan before assets: no layer is generated against an unvalidated plan.
 - **Palette roles are tokens.** Raw hex/rgb/oklch or colour names fail. The
   one exception: a real brand hex that is in the ledger (known/inferred)
   with `"__brand_hex": true` in `palette_roles` — and even then prefer a

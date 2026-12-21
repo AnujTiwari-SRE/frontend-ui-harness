@@ -1,0 +1,21 @@
+{
+  "stack": "expo",
+  "stack_reason": "Stack 09 proof starter: native iOS/Android surface, Expo Router + NativeWind.",
+  "theme": {
+    "mode": "toggle",
+    "default_theme": "system",
+    "rationale": "Visible header toggle, system first, AsyncStorage-persisted explicit choice."
+  },
+  "responsive": {
+    "breakpoints_checked": [
+      320,
+      390,
+      768
+    ],
+    "nav_pattern": "native-stack",
+    "touch_targets": 44,
+    "motion_small_screen": "reduced",
+    "data_rule": "stack",
+    "rationale": "Native single column, safe-area insets, 44pt targets; see DEVICE-MATRIX.md."
+  }
+}

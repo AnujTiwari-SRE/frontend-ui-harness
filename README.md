@@ -21,7 +21,7 @@ An accessible deployment-region select: proper listbox semantics, latency figure
 ## The 4 layers
 1. **Token Layer** — `core/tokens.css` (+ `tokens.json`, `tailwind-v4-theme.css`): complete semantic system (surfaces, typography, accents, status, structure, spacing, radius, elevation), light + dark, full OKLCH values mapped 1:1 into Tailwind v4 via `@theme inline`.
 2. **Policy Layer** — `core/AGENTS.md` (~80 lines, strict, rules at top AND bottom) + `core/DESIGN.md` (typography scale, 4/8 rhythm, surface layering, density modes, 390/768/1440 rules, anti-slop list, 7 Bad-vs-Good pairs, head contract). Deep heuristics live in on-demand `skills/`, not in base context.
-3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 46 primitives and 17 Golden components (AppShell, LandingPage, DataTable, FormDialog, StateViews, CommandPalette, …), plus a 39-file auto-routing **blueprint library** (`core/blueprints/` — a ROUTER, the visual-craft Baseline 00, page blueprints 01–12, component blueprints 13–32, opt-in 34/35/37 inside the cap, and contracts 33/36 beside it) that the architect, builder and verify skills execute by default.
+3. **Pattern Layer** — `core/components-manifest.md` (exact imports, variants, prop contracts) + runnable starters with 46 primitives and 17 Golden components (AppShell, LandingPage, DataTable, FormDialog, StateViews, CommandPalette, …), plus a 41-file auto-routing **blueprint library** (`core/blueprints/` — a ROUTER, 40 numbered blueprints 00–39: the visual-craft Baseline 00, page blueprints 01–12, component blueprints 13–32, opt-in 34/35/37/39 inside the cap, and contracts 33/36 beside it) that the architect, builder and verify skills execute by default.
 4. **Verification Layer** — `scripts/lint-ui.sh` (raw palette/hex/inline-svg/placeholder/empty-catch, raw-`<select>` ban, SEO head rules + typecheck), Claude Code `PostToolUse` hook (`configs/claude-settings.json`), Playwright MCP (`configs/mcp.json`), and `verification/verify.mjs` (console/page errors, HTTP >= 400, overflow, a11y, contrast, CLS, tap targets, dark-ladder + heading-hierarchy craft gates, rendered SEO head gates, screenshots at 1440x900 + 390x844, light + dark).
 
 **HTTP API:** `api/` wraps the kit (blueprint routing, components, catalogue, themes, tokens, brief rolls + validation, brand extraction, verify) as a zero-dependency Node `/v1` service for private-network hosting — see [`api/README.md`](api/README.md) and [`api/RUNBOOK.md`](api/RUNBOOK.md).
@@ -66,7 +66,7 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **verify.mjs** now audits card padding, sibling card gaps, bottom-composer clipping and oversized neon backgrounds (HSL-measured) into `verify-report.json`, and measures WCAG contrast through a canvas so OKLCH colours are read correctly.
 
 ## Blueprint library (v10)
-- **39 files in `core/blueprints/`** (mirrored into `skills/ui-builder/blueprints/`): `ROUTER.md`, the always-on `00-visual-craft-baseline.md`, 12 page blueprints (01–12: dashboards, landing, pricing, auth, settings, CRM inbox, AI chat, kanban, docs, ecommerce, profile), 20 component/polish blueprints (13–32: select, command palette, data table, charts, forms, dialogs, navigation, toasts, uploads, code/diff, KPI bento, states, theming, motion, mobile/PWA, calendar, realtime, approvals, redesign audit), 3 opt-in blueprints inside the cap (34 GSAP/Motion choreography, 35 real R3F 3D, 37 spline/distilled scene — trigger-gated only) and 2 contracts beside the cap (33 editor/agent hygiene, 36 generated AI_RULES digest). Each carries exact token values, a five-state anatomy, and explicit anti-patterns.
+- **41 files in `core/blueprints/`** (40 numbered blueprints 00–39 + ROUTER, mirrored into `skills/ui-builder/blueprints/`): `ROUTER.md`, the always-on `00-visual-craft-baseline.md`, 12 page blueprints (01–12: dashboards, landing, pricing, auth, settings, CRM inbox, AI chat, kanban, docs, ecommerce, profile), 20 component/polish blueprints (13–32: select, command palette, data table, charts, forms, dialogs, navigation, toasts, uploads, code/diff, KPI bento, states, theming, motion, mobile/PWA, calendar, realtime, approvals, redesign audit), 4 opt-in blueprints inside the cap (34 GSAP/Motion choreography, 35 real R3F 3D, 37 spline/distilled scene, 39 parallax layer planning — trigger-gated only), Blueprint 38 (devtool operations board, page slot) and 2 contracts beside the cap (33 editor/agent hygiene, 36 generated AI_RULES digest). Each carries exact token values, a five-state anatomy, and explicit anti-patterns.
 - **Default-Unless-Overridden routing:** every UI request loads Baseline 00 + exactly one page blueprint + 1–3 component/opt-in blueprints (13–32 plus 34/35/37) · Contracts: 33, 36 beside the cap, unless the user, the project `DESIGN.md`, or a named override says otherwise. `ui-architect` states the selection (`Active Blueprints: 00 + … · Contracts: 33, 36`) as the first line of every plan; `ui-verify` audits each active blueprint's anti-pattern section, contracts included.
 - **Recalibrated dark ladder** (background `oklch(0.125 0.012 255)` — deep enough to kill the chalky look) with new verify.mjs craft gates: a chalky dark canvas or a flat heading hierarchy now fails verification.
 
@@ -75,6 +75,38 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Enforced, not advised:** lint-ui gained `seo-*` rules for static `index.html` projects, and verify.mjs gained rendered `seo` gates (title, description, canonical, OG, h1 count, `<main>` landmark) on every route — framework metadata (Next, TanStack) is covered by the rendered gates.
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
+
+## v20.8.0 — parallax layers, micro-interaction default layer, Expo starter
+
+Catalogue: **1,340 components / 26 families** (kit_version 20.8.0).
+Blueprints: **40 numbered (00–39) + ROUTER** (41 files).
+
+- **Blueprint 39 — parallax layer planning** (opt-in, inside the cap):
+  transparent depth-layer scenes planned in the brief
+  (`parallax_plan`: scenes, z-scene/z-mid/z-near planes, text-safe
+  zones with AA contrast floors, fallback poster, reduced-motion and
+  small-screen states), validated by `scripts/lib/parallax-plan.mjs`
+  (API mirror parity) and pixel-checked by
+  `scripts/check-parallax-layers.mjs`. Default asset route is
+  zero-spend SVG/canvas layers; paid generation is opt-in only
+  (docs/PARALLAX-LAYER-PIPELINE.md). Catalogue +2 (parallax scene
+  template + vanilla twin).
+- **Micro-interactions are a default layer** (law 14h): 12 new
+  signature components (React + vanilla twins, catalogue +24) and
+  `core/micro-interactions.json` — 18 family specs (press/hover/
+  focus/state-change timing, easing, springs, touch equivalent,
+  reduced-motion fallback, Expo Reanimated/haptics mapping). Every
+  interactive catalogue entry (972) carries `micro_interaction.spec`;
+  43 legacy entries without detectable motion evidence warn on a
+  shrink-only ratchet baseline, new gaps hard-fail
+  (docs/MICRO-INTERACTIONS.md).
+- **Stack 09 is a real Expo starter:** Expo SDK 58 / React Native
+  0.88 / Expo Router, NativeWind tokens, theme toggle by default,
+  safe areas, 5 states, Reanimated + Gesture Handler. Typecheck and
+  Metro export pass; on-device behaviour is built-not-run
+  (stacks/09-react-native-expo/DEVICE-MATRIX.md). NativeWind 4.2.7
+  does not yet claim SDK 58 support — see the starter README caveat.
+- Prior: v20.7.0 devtool operations board (Blueprint 38).
 
 ## v20.7.0 — devtool operations board (Blueprint 38)
 

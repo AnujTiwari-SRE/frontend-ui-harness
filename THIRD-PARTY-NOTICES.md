@@ -79,6 +79,25 @@ Adaptations are standalone: no Stitch MCP server, Google account, or
 Stitch service is required or used. Not an officially supported
 Google product.
 
+## nano-banana-parallax (google-gemini/demolab) — Apache-2.0 (adapted pattern)
+
+Blueprint 39 (`core/blueprints/39-parallax-layer-planning.md`), the
+`parallax_plan` brief schema (`scripts/lib/parallax-plan.mjs`, mirrored
+in `api/src/brief-validate.mjs`), the pixel-QA checker
+(`scripts/check-parallax-layers.mjs`), the pipeline contract
+(`docs/PARALLAX-LAYER-PIPELINE.md`) and the catalogue template pair
+(`templates-parallax-scene-template` +
+`vanilla-templates-parallax-scene-template-html`) adapt the
+scene/layer-planning pattern of the nano-banana-parallax skill from
+google-gemini/demolab (Apache-2.0): 5–6 scenes, 3 transparent depth
+layers per scene, and a text-readability check. Adapted, not vendored:
+no upstream code, prompts, assets or API keys are included. The
+upstream route generates layers through a paid Gemini API key with no
+free tier; this kit's default asset route is zero-spend SVG/canvas
+planes, and the paid BYOK route is opt-in only behind a recorded cost
+acknowledgement in the brief. Not an officially supported Google
+product.
+
 ## a11y-debugging — Apache-2.0 (adapted)
 
 `core/references/a11y-remediation-playbook.md` adapts the

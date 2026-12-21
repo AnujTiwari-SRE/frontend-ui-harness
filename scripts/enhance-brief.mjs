@@ -53,6 +53,16 @@
 // router cap). Missing warns (strict fails) ONLY when the blueprint
 // trigger is present (declared id or intent keywords); present-but-
 // invalid always errors. Schema stays 1.0; old briefs keep validating.
+//
+// Blueprint 39 additive field: parallax_plan {asset_route:
+// zero-spend-svg-canvas (default) | byok-gemini-paid (paid, cost_ack
+// required), scenes[1-6] each with z-scene/z-mid/z-near transparent
+// planes, text_safe_zones with contrast floors, fallback poster,
+// reduced-motion + small-screen behaviour, readability pixel-contrast}.
+// Same trigger law: declared 39 or layered-parallax intent warns when
+// missing (strict fails); present-but-invalid always errors. Structural
+// rules live in scripts/lib/parallax-plan.mjs; pixel QA is
+// scripts/check-parallax-layers.mjs.
 
 import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -66,6 +76,7 @@ import { loadPaletteRegistry, characterFromBrief, resolveBriefPalette, judgePale
 import { scoreCandidate, rankCandidates, checkRationale, normaliseCandidate,
   PALETTE_SCORE_FLOOR, MIN_CANDIDATES, TIE_EPSILON } from './lib/palette-scoring.mjs';
 import { evaluateComposition, componentLessSections } from './lib/composition.mjs';
+import { validateParallaxPlan, PARALLAX_TRIGGER_RE } from './lib/parallax-plan.mjs';
 import { createHash } from 'node:crypto';
 
 const KIT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -223,7 +234,7 @@ function ledgerValues(ledger, rawRequest) {
 // are not claims and are not fact-scanned.
 const COPY_KEYS = ['copy', 'headline', 'subhead', 'body', 'text', 'stats',
   'claims', 'examples', 'cta', 'ctas', 'title', 'label', 'price', 'rating'];
-const COPY_SKIP_KEYS = new Set(['avoid', 'banned', 'do_not_use', 'tone', 'motion_choreography', 'scene_3d', 'contracts', 'ai_rules_digest',
+const COPY_SKIP_KEYS = new Set(['avoid', 'banned', 'do_not_use', 'tone', 'motion_choreography', 'scene_3d', 'contracts', 'parallax_plan', 'ai_rules_digest',
   'register', 'description', 'direction', 'id', 'catalogue_id', 'family',
   'section', 'assumed_ids', 'data_assumed']);
 
@@ -275,7 +286,7 @@ const SLOP_SKIP_KEYS = new Set(['id', 'catalogue_id', 'family', 'stack',
   'rule', 'surface', 'business_theme', 'typography_pairing', 'fallback_reason',
   'palette_family', 'archetype_seed', 'schema_version', 'source', 'character',
   'avoid', 'banned', 'do_not_use', 'assumed_ids', 'data_assumed', 'section',
-  'motion_choreography', 'scene_3d', 'contracts', 'engine', 'ownership',
+  'motion_choreography', 'scene_3d', 'contracts', 'parallax_plan', 'engine', 'ownership',
   'pin_budget', 'reduced_motion', 'route', 'poster', 'budget_kb',
   'editor_hygiene', 'ai_rules_digest', 'active_blueprints', 'blueprints',
   'blueprint_ids', 'intent_blueprints', 'intent']);
@@ -655,10 +666,12 @@ export function validateBrief(inputBrief, opts = {}) {
       return;
     }
     catalogue.valid += 1;
-    if (comp.frameworks && frameworkKey && comp.frameworks[frameworkKey] === false &&
+    if (comp.frameworks && frameworkKey && comp.frameworks[frameworkKey] !== true &&
         brief.fallback_reason !== 'stack-constraint') {
       warn('stack-framework', field,
-        `"${entry.catalogue_id}" has no ${stackInfo.resolved} route in the catalogue; port it clean-room or record fallback_reason "stack-constraint" with a note`);
+        stackInfo.resolved === 'expo'
+          ? `"${entry.catalogue_id}" is web catalogue code with no native route (web != native); plan it as a clean-room native port in components/native/ and record fallback_reason "stack-constraint" with a note`
+          : `"${entry.catalogue_id}" has no ${stackInfo.resolved} route in the catalogue; port it clean-room or record fallback_reason "stack-constraint" with a note`);
     }
   });
 
@@ -1215,6 +1228,7 @@ export function validateBrief(inputBrief, opts = {}) {
     /\b(r3f|react three fiber|three\.js|webgl|real 3d|3d (?:scene|model|canvas|hero|product))\b/i.test(intentText);
   const trig37 = declaredBp.has('37') ||
     /\b(spline|distilled (?:scene|3d)|scene_3d)\b/i.test(intentText);
+  const trig39 = declaredBp.has('39') || PARALLAX_TRIGGER_RE.test(intentText);
   const trigContracts = declaredBp.has('33') || declaredBp.has('36') ||
     /\b(editor hygiene|editor contract|onlook|ai_rules|ai rules digest)\b/i.test(intentText);
 
@@ -1344,7 +1358,7 @@ export function validateBrief(inputBrief, opts = {}) {
     warn('responsive-missing', 'responsive',
       'brief.responsive {breakpoints_checked:[320,390,768,1024,1440,2560], nav_pattern, touch_targets:44, motion_small_screen, data_rule, rationale} is missing — responsiveness is a committed axis (v20.6.1, docs/RESPONSIVE-LAW.md; strict mode fails on this)');
   } else {
-    const REQUIRED_BP = [320, 390, 768, 1024, 1440, 2560];
+    const REQUIRED_BP = stackInfo.resolved === 'expo' ? [320, 390, 768] : [320, 390, 768, 1024, 1440, 2560]; // expo: device matrix (small phone/design/tablet), stacks/09 DEVICE-MATRIX.md
     const bpRaw = Array.isArray(respBlock.breakpoints_checked) ? respBlock.breakpoints_checked : [];
     const bp = bpRaw.map((v) => typeof v === 'string' ? Number(v.replace(/px$/i, '')) : v)
       .filter((v) => typeof v === 'number' && Number.isFinite(v));
@@ -1354,7 +1368,7 @@ export function validateBrief(inputBrief, opts = {}) {
       `breakpoints_checked must include all of ${REQUIRED_BP.join('/')} (missing: ${missingBp.join(', ')}) — the reflow matrix incl. 2560 wide geometry`);
     const nav = lower(respBlock.nav_pattern);
     responsiveAudit.nav_pattern = nav || null;
-    const NAV_PATTERNS = ['bottom-nav', 'hamburger-sheet', 'hamburger-drawer', 'details-disclosure', 'wrap-links', 'sidebar-collapse', 'none-single-page'];
+    const NAV_PATTERNS = ['bottom-nav', 'hamburger-sheet', 'hamburger-drawer', 'details-disclosure', 'wrap-links', 'sidebar-collapse', 'none-single-page', 'native-stack', 'bottom-tabs'];
     if (!NAV_PATTERNS.includes(nav)) err('responsive-nav-pattern', 'responsive.nav_pattern',
       `nav_pattern must be one of ${NAV_PATTERNS.join('|')} (got ${JSON.stringify(respBlock.nav_pattern ?? null)})`);
     const tt = typeof respBlock.touch_targets === 'string' ? Number(respBlock.touch_targets.replace(/px$/i, '')) : respBlock.touch_targets;
@@ -1379,10 +1393,30 @@ export function validateBrief(inputBrief, opts = {}) {
     responsiveAudit.pass = !errors.some((e) => String(e.field || '').startsWith('responsive'));
   }
 
+  // --- Blueprint 39: parallax_plan (transparent depth-layer scenes) ---
+  // Trigger-gated like 34/35/37: missing warns (strict fails) only under a
+  // 39 trigger; present-but-invalid always errors. Runs after theme so
+  // text-safe zones can be held to both themes unless single-explicit.
+  const pp = isObj(brief.parallax_plan) ? brief.parallax_plan : null;
+  let parallaxAudit = { present: Boolean(pp), trigger: trig39, asset_route: null, scenes: 0, planes: 0, pass: false };
+  if (brief.parallax_plan !== undefined && !pp) {
+    err('parallax-plan', 'parallax_plan', 'parallax_plan must be an object {asset_route, cost_ack?, scenes[], readability} (Blueprint 39)');
+  } else if (!pp) {
+    if (trig39) warn('parallax-plan-missing', 'parallax_plan',
+      'Blueprint 39 intent present but brief.parallax_plan {asset_route, scenes[] with z-scene/z-mid/z-near planes, text_safe_zones, readability} is missing — commit the scene/layer plan before generating assets (strict mode fails on this)');
+    parallaxAudit.pass = !trig39;
+  } else {
+    parallaxAudit = { trigger: trig39, ...validateParallaxPlan(pp, {
+      err, warn,
+      sectionOrder: Array.isArray(brief.section_order) ? brief.section_order : [],
+      themeMode: themeAudit.mode === 'single-explicit' ? 'single-explicit' : 'toggle',
+    }) };
+  }
+
   // --- brief_audit completeness (validator-filled; strict fails closed) ---
   const AUDIT_FIELDS = ['source', 'facts', 'slop_hits', 'theme', 'diversity', 'catalogue',
     'stack', 'concept', 'source_mix', 'concept_repeat', 'art_direction',
-    'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'palette_decision', 'theme_toggle', 'responsive', 'verdict', 'fallback_reason'];
+    'motion_choreography', 'scene_3d', 'contracts', 'composition', 'colour_choice', 'palette_decision', 'theme_toggle', 'responsive', 'parallax_plan', 'verdict', 'fallback_reason'];
   if (!isObj(brief.brief_audit)) {
     warn('audit-missing', 'brief_audit',
       'brief_audit not filled yet; paste report.brief_audit from this run into the brief before building');
@@ -1447,6 +1481,7 @@ export function validateBrief(inputBrief, opts = {}) {
     contracts: contractsAudit,
     theme_toggle: themeAudit,
     responsive: responsiveAudit,
+    parallax_plan: parallaxAudit,
     verdict,
     fallback_reason: brief.fallback_reason === 'none' ? null : (brief.fallback_reason ?? null),
     repairs,
