@@ -12,7 +12,8 @@
 // (DTCG-shaped token subset: $value/$type, {aliases}, OKLCH values;
 // inheritance site -> page-type -> page, overrides recorded explicitly).
 
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
+import { escapeXml, chromeEnv } from './lib/safe-path.mjs';
 import { join, relative, extname } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
@@ -67,10 +68,21 @@ function effectiveFor(route) {
 // ---------- styleguide generation ----------
 if (STYLEGUIDE) {
   const tokens = resolveTokens(brief);
-  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const colours = Object.entries(tokens).filter(([, v]) => v.$type === 'color');
-  const others = Object.entries(tokens).filter(([, v]) => v.$type !== 'color');
-  const cssVars = Object.entries(tokens).map(([k, v]) => `  --${k.replace(/\./g, '-')}: ${v.resolved};`).join('\n');
+  const esc = escapeXml; // includes quotes: values land inside style="…" attributes
+  // Token names/values from site.brief.json are untrusted input to a <style>
+  // block: allowlist both, drop (and report) anything that could break out.
+  const TOKEN_NAME = /^[a-z][a-z0-9-]*$/;
+  const tokenValueOk = (v) => typeof v === 'string' && v.length <= 200 && !/[;{}<>"'\\\n\r]/.test(v) && !/url\s*\(|expression\s*\(|javascript:/i.test(v);
+  const safeTokens = Object.entries(tokens).filter(([k, v]) => {
+    const name = k.replace(/\./g, '-');
+    const ok = TOKEN_NAME.test(name) && tokenValueOk(String(v.resolved));
+    if (!ok) console.error(`coherence: dropping unsafe token ${JSON.stringify(k)} = ${JSON.stringify(String(v.resolved).slice(0, 60))} from styleguide`);
+    return ok;
+  });
+  const colours = safeTokens.filter(([, v]) => v.$type === 'color');
+  const others = safeTokens.filter(([, v]) => v.$type !== 'color');
+  const cssVars = safeTokens.map(([k, v]) => `  --${k.replace(/\./g, '-')}: ${v.resolved};`).join('\n');
+  const safeSize = (v) => (/^[\d.]+(rem|em|px|%)$/.test(String(v ?? '')) ? String(v) : '1rem');
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(brief.name || 'Site')} — styleguide</title><style>
 :root{\n${cssVars}\n}
 body{font-family:system-ui,sans-serif;margin:40px;color:#1a1a1a;background:#fff}
@@ -90,7 +102,7 @@ ${colours.map(([k, v]) => `<div class="swatch"><div class="chip" style="backgrou
 ${others.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v.$type || '')}</td><td><code>${esc(v.resolved)}</code></td></tr>`).join('\n')}
 </table>
 <h2>Type scale</h2>
-${(brief.typeScale || [{ name: 'display', size: '3.25rem' }, { name: 'h1', size: '2.125rem' }, { name: 'h2', size: '1.375rem' }, { name: 'body', size: '1rem' }, { name: 'small', size: '0.875rem' }]).map((t) => `<p class="type-sample" style="font-size:${esc(t.size)}">${esc(t.name)} — The quick brown fox <span class="muted">(${esc(t.size)})</span></p>`).join('\n')}
+${(brief.typeScale || [{ name: 'display', size: '3.25rem' }, { name: 'h1', size: '2.125rem' }, { name: 'h2', size: '1.375rem' }, { name: 'body', size: '1rem' }, { name: 'small', size: '0.875rem' }]).map((t) => `<p class="type-sample" style="font-size:${safeSize(t.size)}">${esc(t.name)} — The quick brown fox <span class="muted">(${esc(t.size)})</span></p>`).join('\n')}
 <h2>Chrome &amp; rhythm</h2>
 <p>Nav: <code>${esc(brief.chrome?.nav || '—')}</code> · Footer: <code>${esc(brief.chrome?.footer || '—')}</code> · Section padding: <code>${esc(brief.rhythm?.sectionPadding || '—')}</code> · Container: <code>${esc(brief.rhythm?.container || '—')}</code></p>
 <h2>Components</h2><ul>${(brief.components || []).map((c) => `<li><code>${esc(typeof c === 'string' ? c : c.id)}</code>${c.variants ? ` — variants: ${c.variants.map(esc).join(', ')}` : ''}</li>`).join('') || '<li class="muted">none recorded in site.brief.json</li>'}</ul>
@@ -108,7 +120,9 @@ function collect(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (['node_modules', '.git', '.next', 'dist'].includes(name)) continue;
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) collect(p, out);
+    const st = lstatSync(p);
+    if (st.isSymbolicLink()) continue; // never follow links out of the site tree
+    if (st.isDirectory()) collect(p, out);
     else if (['.html', '.css', '.tsx', '.jsx', '.vue', '.svelte'].includes(extname(p))) out.push(p);
   }
   return out;
@@ -209,7 +223,7 @@ async function computedAudit() {
   const bin = findChrome();
   if (!bin || !pages.length) { warn.push('computed-style audit skipped (no Chromium or no HTML pages) — static checks only'); return; }
   const profile = join(tmpdir(), `harness-chrome-${process.pid}-${Date.now()}`);
-  const chrome = spawn(bin, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const chrome = spawn(bin, ['--headless=new', '--disable-gpu', ...(process.env.HARNESS_CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []), '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'pipe', 'pipe'], env: chromeEnv() });
   try {
     const wsUrl = await new Promise((resolve, reject) => {
       let buf = ''; const to = setTimeout(() => reject(new Error(buf.slice(-200))), 30000);

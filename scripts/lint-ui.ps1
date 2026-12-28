@@ -1,10 +1,15 @@
 # lint-ui.ps1 - deterministic UI gate (PowerShell twin of lint-ui.sh).
-#   powershell -File scripts/lint-ui.ps1 [-Target <file-or-dir>] [-Blocking] [-HookStdin]
+#   powershell -File scripts/lint-ui.ps1 [-Target <file-or-dir>] [-Blocking] [-HookStdin] [-Typecheck]
+# Typecheck is OPT-IN (-Typecheck) and trusted-target only: it executes the
+# target's node_modules/.bin/tsc.cmd. Without the switch lint never executes
+# target code (no target tsc, never a fetched tsc). UNTESTED on Windows
+# (no pwsh in the authoring environment) - mirrors lint-ui.sh.
 # Exit: 0 pass/skip - 1 violations - 2 violations with -Blocking (diagnostics on stderr)
 param(
   [string]$Target = "",
   [switch]$Blocking,
-  [switch]$HookStdin
+[switch]$HookStdin,
+  [switch]$Typecheck
 )
 $ErrorActionPreference = "Continue"
 $script:Violations = [System.Collections.Generic.List[string]]::new()
@@ -18,9 +23,11 @@ foreach ($base in @((Get-Location).Path, (Split-Path $PSScriptRoot -Parent))) {
     if (-not $script:HasSelectPrimitive -and (Get-ChildItem -Path (Join-Path $base "stacks") -Recurse -Filter "select.tsx" -ErrorAction SilentlyContinue | Select-Object -First 1)) { $script:HasSelectPrimitive = $true }
   }
 }
-function Note([string]$m) { $script:Violations.Add($m) }
+function Cap-Text([string]$m, [int]$max) { if ($m.Length -gt $max) { return $m.Substring(0, $max) }; return $m }
+$script:NoteCount = 0
+function Note([string]$m) { if ($script:NoteCount -ge 1000) { return }; $script:NoteCount++; $script:Violations.Add((Cap-Text $m 5000)) }
 $script:Warnings = [System.Collections.Generic.List[string]]::new()
-function Warn([string]$m) { $script:Warnings.Add("WARN " + $m) }
+function Warn([string]$m) { if ($script:NoteCount -ge 1000) { return }; $script:NoteCount++; $script:Warnings.Add("WARN " + (Cap-Text $m 500)) }
 
 $SkipPattern = 'tokens\.css|tailwind-v4-theme\.css|tokens\.json|node_modules|\.next|dist|icons\.svg|sprite|\.md$|\.json$|\.lock$|bun\.lock|package-lock|yarn\.lock'
 $ExtPattern = '\.(ts|tsx|js|jsx|vue|svelte|html|css)$'
@@ -48,9 +55,9 @@ function Scan-File([string]$f) {
   $inKeyframes = $false
   for ($i = 0; $i -lt $lines.Count; $i++) {
     $line = $lines[$i]; $n = $i + 1
-    if ($line -match $Palette) { Note "${f}:${n}: raw-palette: $($line.Trim())" }
-    if ($line -match $HexPat) { Note "${f}:${n}: raw-colour: $($line.Trim())" }
-    if ($line -match 'hsl\(' -and $line -notmatch 'hsl\(var') { Note "${f}:${n}: raw-colour: $($line.Trim())" }
+    if ($line -match $Palette) { Note "${f}:${n}: raw-palette: $(Cap-Text $line.Trim() 240)" }
+    if ($line -match $HexPat) { Note "${f}:${n}: raw-colour: $(Cap-Text $line.Trim() 240)" }
+    if ($line -match 'hsl\(' -and $line -notmatch 'hsl\(var') { Note "${f}:${n}: raw-colour: $(Cap-Text $line.Trim() 240)" }
     if ($line -match '<svg') {
       # Artwork (<use> sprite refs, data-illustration, or file-level lint-ui-allow-svg) is allowed ONLY with CSS-variable colours.
       $artwork = ($line -match '<use' -or $line -match 'data-illustration' -or $allowSvg)
@@ -72,7 +79,7 @@ function Scan-File([string]$f) {
       elseif ($inKeyframes -and $line -match '^\s*(width|height|top|left|margin|padding)\s*:') { Note "${f}:${n}: layout-anim: do not animate width/height/top/left/margin/padding inside @keyframes - use transform/opacity" }
       elseif ($inKeyframes -and $line -match '^\}') { $inKeyframes = $false }
     }
-    if ($line -match '(?i)lorem ipsum|sample text|FIXME|TODO:') { Note "${f}:${n}: placeholder: $($line.Trim())" }
+    if ($line -match '(?i)lorem ipsum|sample text|FIXME|TODO:') { Note "${f}:${n}: placeholder: $(Cap-Text $line.Trim() 240)" }
     if ($line -match $CatchPat) { Note "${f}:${n}: empty-catch: let errors surface" }
     if ($line -match $EmojiPat) { Note "${f}:${n}: emoji-in-control: use a Lucide icon, not an emoji" }
     # v5 checks (parity with lint-ui.sh)
@@ -126,12 +133,20 @@ function Scan-File([string]$f) {
   }
 }
 
+$script:TypecheckWarned = $false
 function Invoke-Typecheck([string]$Root) {
   $tsconfig = Join-Path $Root "tsconfig.json"
-  $tsc = Join-Path $Root "node_modules/.bin/tsc"
-  if (-not (Test-Path $tsconfig) -or -not (Test-Path $tsc)) { return }
-  $out = (& $tsc --noEmit --pretty false 2>&1 | Select-Object -First 30) -join "`n"
-  if ($out) { Note "typecheck: $out" }
+  if (-not (Test-Path $tsconfig)) { return }
+  if (-not $Typecheck) {
+    if (-not $script:TypecheckWarned) { $script:TypecheckWarned = $true; Warn "typecheck: skipped (lint never executes target code by default; re-run with -Typecheck only for a target you trust)" }
+    return
+  }
+  # Opt-in trusted path only: the target's own tsc, never a fetched one.
+  $tsc = Join-Path $Root "node_modules/.bin/tsc.cmd"
+  if (-not (Test-Path $tsc)) { $tsc = Join-Path $Root "node_modules/.bin/tsc.exe" }
+  if (-not (Test-Path $tsc)) { Warn "typecheck: -Typecheck given but $Root/node_modules/.bin/tsc.cmd is missing - skipped (lint will not fetch tsc)"; return }
+  $out = ((& $tsc --noEmit --pretty false 2>&1 | Select-Object -First 30 | ForEach-Object { Cap-Text ([string]$_) 300 }) -join "`n")
+  if ($out) { Note ("typecheck: " + (Cap-Text $out 4000)) }
 }
 
 if ($HookStdin) {
@@ -203,7 +218,7 @@ if ($HookStdin) {
     }
     if ($catalogue) {
       $check = $null
-      foreach ($cand in @((Join-Path $PSScriptRoot "check-catalogue.mjs"), (Join-Path $catRoot "scripts/check-catalogue.mjs"), (Join-Path $Target "scripts/check-catalogue.mjs"))) {
+      foreach ($cand in @((Join-Path $PSScriptRoot "check-catalogue.mjs"))) {
         if (Test-Path $cand) { $check = $cand; break }
       }
       $node = Get-Command node -ErrorAction SilentlyContinue
@@ -226,7 +241,7 @@ if ($HookStdin) {
     # this) - logic mirrors the .sh twin; verify on a Windows machine.
     if ((Test-Path (Join-Path $Target "src")) -or (Test-Path (Join-Path $Target "app")) -or (Test-Path (Join-Path $Target "components")) -or (Test-Path (Join-Path $Target "AI_RULES.md")) -or (Test-Path (Join-Path $Target "index.html"))) {
       $contracts = $null
-      foreach ($cand in @((Join-Path $PSScriptRoot "check-contracts.mjs"), (Join-Path $Target "scripts/check-contracts.mjs"))) {
+      foreach ($cand in @((Join-Path $PSScriptRoot "check-contracts.mjs"))) {
         if (Test-Path $cand) { $contracts = $cand; break }
       }
       $node = Get-Command node -ErrorAction SilentlyContinue
@@ -272,7 +287,7 @@ if ($HookStdin) {
     # (mirror of lint-ui.sh; NOTE untested on Windows - no pwsh here).
     if ((Test-Path (Join-Path $Target "src")) -or (Test-Path (Join-Path $Target "app")) -or (Test-Path (Join-Path $Target "components")) -or (Test-Path (Join-Path $Target "index.html"))) {
       $responsive = $null
-      foreach ($cand in @((Join-Path $PSScriptRoot "check-responsive.mjs"), (Join-Path $Target "scripts/check-responsive.mjs"))) {
+      foreach ($cand in @((Join-Path $PSScriptRoot "check-responsive.mjs"))) {
         if (Test-Path $cand) { $responsive = $cand; break }
       }
       $node = Get-Command node -ErrorAction SilentlyContinue

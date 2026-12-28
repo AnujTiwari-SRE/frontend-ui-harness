@@ -3,12 +3,17 @@
 // Reads visual-manifest.json (see core/references/visual-asset-and-imagery-pipeline.md)
 // and produces palette-matched assets in public/assets/generated/.
 //
-// Provider chain (first configured wins, per asset kind):
-//   GEMINI_API_KEY  -> Gemini image model        (photo, cutout, illustration)
-//   OPENAI_API_KEY  -> OpenAI image model        (photo, cutout, illustration)
-//   FAL_KEY         -> Flux via fal.ai           (photo, cutout, illustration)
-//   COMFYUI_URL     -> adapter endpoint POST {prompt,width,height} -> {image_base64}
-//   none            -> manifest mode: validates + writes MANIFEST.md, exit 0
+// Providers are NEVER auto-selected from ambient env keys (that spends
+// money silently). A paid provider runs only when named explicitly AND
+// cost-acknowledged:  --provider gemini|openai|fal --cost-ack
+//   gemini  GEMINI_API_KEY (sent as x-goog-api-key header, never in URL)
+//   openai  OPENAI_API_KEY          fal  FAL_KEY
+//   comfyui COMFYUI_URL adapter POST {prompt,width,height} -> {image_base64}
+//           (local/self-hosted: --provider comfyui, no cost ack; https +
+//           public host by default, --allow-private for a LAN/local box)
+// No --provider -> manifest mode: validates + writes MANIFEST.md, exit 0.
+// A failing provider never falls through to another provider (that would
+// spend on a second service unasked); the asset is reported PENDING.
 // Structured SVG styles (blueprint, monoline) are generated natively with
 // token colours — no provider needed, fully offline.
 //
@@ -16,6 +21,7 @@
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { escapeXml, isSlug, fetchBounded, fetchJsonBounded, assertSafeUrl, redactSecrets, collapseText } from './lib/safe-path.mjs';
 
 const args = process.argv.slice(2);
 const manifestPath = args.find((a) => !a.startsWith('--')) || 'visual-manifest.json';
@@ -27,6 +33,24 @@ if (!existsSync(manifestPath)) {
 }
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 if (!manifest.assets || !Array.isArray(manifest.assets)) { console.error('generate-visuals: manifest has no assets[]'); process.exit(1); }
+const MAX_ASSETS = 64;
+if (manifest.assets.length > MAX_ASSETS) { console.error(`generate-visuals: manifest has ${manifest.assets.length} assets, over the ${MAX_ASSETS} cap (split the manifest; each paid asset costs money)`); process.exit(1); }
+for (const asset of manifest.assets) {
+  if (!asset || !isSlug(asset.id)) { console.error(`generate-visuals: asset.id must be a kebab-case slug (got ${JSON.stringify(asset?.id)}); refusing to use it as a filename`); process.exit(1); }
+  if (typeof asset.subject !== 'string' || !asset.subject.trim()) { console.error(`generate-visuals: asset ${asset.id} has no subject`); process.exit(1); }
+}
+if (new Set(manifest.assets.map((a) => a.id)).size !== manifest.assets.length) { console.error('generate-visuals: duplicate asset.id in manifest'); process.exit(1); }
+// Explicit provider selection + cost acknowledgement for paid providers.
+const providerArg = args.includes('--provider') ? args[args.indexOf('--provider') + 1] : null;
+const PAID = { gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY', fal: 'FAL_KEY' };
+if (providerArg && !PAID[providerArg] && providerArg !== 'comfyui') { console.error(`generate-visuals: unknown --provider ${JSON.stringify(providerArg)} (gemini|openai|fal|comfyui)`); process.exit(2); }
+if (providerArg && PAID[providerArg] && !args.includes('--cost-ack')) {
+  console.error(`generate-visuals: --provider ${providerArg} is a PAID provider. Re-run with --cost-ack to acknowledge per-image charges on ${PAID[providerArg]}. Nothing was generated or charged.`);
+  process.exit(2);
+}
+if (providerArg && PAID[providerArg] && !process.env[PAID[providerArg]]) { console.error(`generate-visuals: --provider ${providerArg} needs ${PAID[providerArg]} in the environment`); process.exit(2); }
+if (providerArg === 'comfyui' && !process.env.COMFYUI_URL) { console.error('generate-visuals: --provider comfyui needs COMFYUI_URL in the environment'); process.exit(2); }
+const allowPrivate = args.includes('--allow-private');
 mkdirSync(outDir, { recursive: true });
 
 const RATIOS = { '16:9': [1536, 864], '4:5': [1024, 1280], '1:1': [1024, 1024], '4:3': [1280, 960], '3:2': [1440, 960] };
@@ -46,7 +70,7 @@ function nativeSvg(asset) {
   const grid = [];
   for (let x = 0; x <= w; x += 64) grid.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}"/>`);
   for (let y = 0; y <= h; y += 64) grid.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${asset.subject}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeXml(asset.subject)}">
 <rect width="${w}" height="${h}" fill="var(--surface)"/>
 <g stroke="var(--border)" stroke-width="1">${grid.join('')}</g>
 <g fill="none" stroke="var(--primary)" stroke-width="1.5">
@@ -59,77 +83,76 @@ function nativeSvg(asset) {
 `;
 }
 
+const LIMITS = { timeoutMs: 120000, maxBytes: 25 * 1024 * 1024 };
 async function viaGemini(asset) {
-  const key = process.env.GEMINI_API_KEY;
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${key}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+  // Key in header only — never in the URL (URLs land in logs/proxies).
+  const j = await fetchJsonBounded('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({ contents: [{ parts: [{ text: promptFor(asset) }] }] }),
-  });
-  if (!res.ok) throw new Error('gemini ' + res.status);
-  const j = await res.json();
+  }, { ...LIMITS, label: 'gemini' });
   const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
-  if (!part) throw new Error('gemini: no image part');
+  if (!part?.inlineData?.data) throw new Error('gemini: no image part');
   return Buffer.from(part.inlineData.data, 'base64');
 }
 async function viaOpenAI(asset) {
   const [w, h] = dims(asset.aspect);
   const size = w === h ? '1024x1024' : w > h ? '1536x1024' : '1024x1536';
-  const res = await fetch('https://api.openai.com/v1/images/generations', {
+  const j = await fetchJsonBounded('https://api.openai.com/v1/images/generations', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
     body: JSON.stringify({ model: 'gpt-image-1', prompt: promptFor(asset), size }),
-  });
-  if (!res.ok) throw new Error('openai ' + res.status);
-  const j = await res.json();
+  }, { ...LIMITS, label: 'openai' });
+  if (!j.data?.[0]?.b64_json) throw new Error('openai: no image data');
   return Buffer.from(j.data[0].b64_json, 'base64');
 }
 async function viaFal(asset) {
-  const res = await fetch('https://fal.run/fal-ai/flux/dev', {
+  const j = await fetchJsonBounded('https://fal.run/fal-ai/flux/dev', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Key ${process.env.FAL_KEY}` },
     body: JSON.stringify({ prompt: promptFor(asset) }),
-  });
-  if (!res.ok) throw new Error('fal ' + res.status);
-  const j = await res.json();
-  const img = await fetch(j.images[0].url);
-  return Buffer.from(await img.arrayBuffer());
+  }, { ...LIMITS, label: 'fal' });
+  const imgUrl = j.images?.[0]?.url;
+  if (!imgUrl) throw new Error('fal: no image url');
+  // Provider-returned URL is untrusted: https + public host + caps.
+  const img = await fetchBounded(imgUrl, {}, { ...LIMITS, label: 'fal image download' });
+  if (!img.ok) throw new Error('fal image download ' + img.status);
+  return img.body;
 }
 async function viaComfy(asset) {
   const [w, h] = dims(asset.aspect);
-  const res = await fetch(process.env.COMFYUI_URL.replace(/\/$/, '') + '/generate', {
+  const base = assertSafeUrl(process.env.COMFYUI_URL, { allowPrivate, label: 'COMFYUI_URL' });
+  const j = await fetchJsonBounded(new URL('/generate', base).href, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ prompt: promptFor(asset), width: w, height: h }),
-  });
-  if (!res.ok) throw new Error('comfyui ' + res.status);
-  const j = await res.json();
+  }, { ...LIMITS, allowPrivate, label: 'comfyui' });
+  if (!j.image_base64) throw new Error('comfyui: no image_base64');
   return Buffer.from(j.image_base64, 'base64');
 }
-const PROVIDERS = [
-  ['GEMINI_API_KEY', viaGemini], ['OPENAI_API_KEY', viaOpenAI], ['FAL_KEY', viaFal], ['COMFYUI_URL', viaComfy],
-].filter(([env]) => process.env[env]);
+const PROVIDER_FNS = { gemini: viaGemini, openai: viaOpenAI, fal: viaFal, comfyui: viaComfy };
 
-const report = [`# Generated assets — ${manifest.palette || 'palette unset'}`, ''];
+const report = [`# Generated assets — ${collapseText(manifest.palette) || 'palette unset'}`, ''];
 let generated = 0, pending = 0;
 for (const asset of manifest.assets) {
   const native = asset.kind === 'illustration' && ['blueprint', 'monoline'].includes(asset.style);
   if (native) {
     writeFileSync(join(outDir, asset.id + '.svg'), nativeSvg(asset));
-    report.push(`- ${asset.id}.svg — native ${asset.style} SVG (token colours) — ${asset.usage}`);
+    report.push(`- ${asset.id}.svg — native ${asset.style} SVG (token colours) — ${collapseText(asset.usage)}`);
     generated++;
     continue;
   }
   let done = false;
-  for (const [env, fn] of PROVIDERS) {
+  if (providerArg) {
     try {
-      const buf = await fn(asset);
+      const buf = await PROVIDER_FNS[providerArg](asset);
+      if (!buf.length || buf.length > LIMITS.maxBytes) throw new Error(`${providerArg}: image size ${buf.length} out of bounds`);
       writeFileSync(join(outDir, asset.id + '.png'), buf);
-      report.push(`- ${asset.id}.png — via ${env} — ${asset.usage}${asset.parallax ? ` — parallax ${asset.parallax}` : ''}`);
-      generated++; done = true; break;
-    } catch (e) { report.push(`- ${asset.id}: ${env} failed (${e.message}), trying next provider`); }
+      report.push(`- ${asset.id}.png — via ${providerArg} — ${collapseText(asset.usage)}${asset.parallax ? ` — parallax ${collapseText(asset.parallax)}` : ''}`);
+      generated++; done = true;
+    } catch (e) { report.push(`- ${asset.id}: ${providerArg} failed (${redactSecrets(e.message)}). No cross-provider fallback (that would spend unasked).`); }
   }
   if (!done) {
     pending++;
-    report.push(`- ${asset.id} — PENDING (no provider produced it). Prompt: ${promptFor(asset)}`);
+    report.push(`- ${asset.id} — PENDING (no provider produced it). Prompt: ${collapseText(promptFor(asset))}`);
   }
 }
 writeFileSync(join(outDir, 'MANIFEST.md'), report.join('\n') + '\n');
 console.log(`generate-visuals: ${generated} generated, ${pending} pending -> ${outDir}/ (see MANIFEST.md)`);
-if (pending && !PROVIDERS.length) console.log('generate-visuals: manifest mode — no image provider configured (set GEMINI_API_KEY, OPENAI_API_KEY, FAL_KEY, or COMFYUI_URL). Build proceeds; verify records assets as pending.');
+if (pending && !providerArg) console.log('generate-visuals: manifest mode — no --provider named, so no paid provider was touched (ambient API keys are never auto-used). Pass --provider gemini|openai|fal --cost-ack, or --provider comfyui. Build proceeds; verify records assets as pending.');

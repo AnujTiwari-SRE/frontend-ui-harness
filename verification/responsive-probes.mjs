@@ -13,7 +13,8 @@
 //   responsive.failures.forEach(f => { failures++; console.log('FAIL responsive: ' + f) })
 //   responsive.warnings.forEach(w => console.log('WARN responsive: ' + w))
 //
-// Standalone use (Playwright installed in the project):
+// Standalone use (Playwright installed in the KIT root only; a Playwright
+// resolved from the target/cwd/outside the kit is refused, never executed):
 //   node verification/responsive-probes.mjs --url http://localhost:5173 [--routes /,/x]
 //   [--strict-touch-44] [--no-reduced-motion-pass]
 // Exit 0 clean OR skipped_no_playwright (labelled, never a silent pass —
@@ -299,10 +300,23 @@ if (isMain) {
   const routes = get('--routes', '/').split(',').map((s) => s.trim()).filter(Boolean);
   let chromium;
   try {
-    ({ chromium } = await import('playwright'));
-  } catch {
-    console.warn('WARNING: Playwright is not installed, so the responsive viewport matrix cannot run.');
-    console.warn('Install it with: bun add -d playwright && bun x playwright install chromium');
+    // Kit-only resolution (mirror of verify.mjs): refuse any Playwright
+    // resolved outside the kit tree (parent of verification/).
+    const { createRequire } = await import('node:module');
+    const { realpathSync } = await import('node:fs');
+    const { dirname, resolve, sep } = await import('node:path');
+    const { fileURLToPath, pathToFileURL } = await import('node:url');
+    const kitRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+    const resolved = createRequire(import.meta.url).resolve('playwright');
+    const real = realpathSync(resolved);
+    const root = realpathSync(kitRoot);
+    if (!(real === root || real.startsWith(root + sep))) {
+      throw new Error('refused Playwright resolved outside the kit dir: ' + String(resolved).slice(0, 200));
+    }
+    ({ chromium } = await import(pathToFileURL(resolved).href));
+  } catch (loadErr) {
+    console.warn('WARNING: Playwright is not available from the kit dir, so the responsive viewport matrix cannot run. ' + String(loadErr && loadErr.message || loadErr).slice(0, 240));
+    console.warn('Install it in the KIT root (never the target project; target-resolved Playwright is refused): bun add -d playwright && bun x playwright install chromium');
     console.warn('responsive-probes: SKIPPED (built-not-run, not a pass) — static half: node scripts/check-responsive.mjs <dir>');
     process.exit(0);
   }

@@ -25,7 +25,8 @@
 // baseline entry is stale so the baseline only ever shrinks. This keeps the
 // gate green on the shipped catalogue without silently blessing the gaps —
 // fixing a listed file is the other agents' library work, not this gate's.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
+import { containedPath } from './lib/safe-path.mjs'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MICRO_FAMILIES, classifyMicroInteraction, validateRegistry } from './lib/micro-interactions.mjs'
@@ -42,11 +43,53 @@ const summaryOnly = args.includes('--summary')
 const FAMILIES = ['hero', 'nav', 'marquee', 'stats', 'features', 'bento', 'services', 'menu', 'product', 'gallery', 'before-after', 'testimonials', 'logos', 'pricing', 'booking', 'faq', 'cta', 'footer', 'sticky', 'announcement', 'map-hours', 'team', 'timeline', 'comparison', 'offer', 'animation-transition']
 const ROUTES = ['adapted', 'clean-room', 'distilled-archetype', 'original', 'remix']
 const FRAMEWORKS = ['react', 'next', 'vue', 'svelte', 'astro', 'vanilla']
+// Security: source/licence/route are an allowlist, not free text — relabelling
+// a clean-room entry as MIT/adapted must fail. Adding a combo requires a
+// licence review + THIRD-PARTY-NOTICES update in the same change.
+const SOURCE_LICENCE_ROUTE = new Set([
+  "aceternity|MIT (upstream) \u2014 pattern re-implementation; see THIRD-PARTY-NOTICES.md|remix",
+  "adapters|Apache-2.0 (kit) \u2014 original|original",
+  "bolt|Apache-2.0 (kit) \u2014 original pattern work|original",
+  "canvasui|Apache-2.0 (kit) \u2014 original; Canvas UI not ported (Commons Clause)|distilled-archetype",
+  "magicui|MIT (upstream) \u2014 pattern re-implementation; see THIRD-PARTY-NOTICES.md|remix",
+  "micro-interactions|Apache-2.0 (kit) \u2014 original|original",
+  "motion|MIT|adapted",
+  "scrolltide|MIT (patterns only)|adapted",
+  "sections|Apache-2.0 (kit)|distilled-archetype",
+  "sections|Apache-2.0 (kit)|original",
+  "shadcn|MIT|adapted",
+  "skiper|Clean-room original \u2014 upstream terms restrict redistribution; no upstream code, text or assets|clean-room",
+  "smoothui|MIT|adapted",
+  "templates/aceternity|MIT (upstream pattern) \u2014 see THIRD-PARTY-NOTICES.md|remix",
+  "templates/magicui|MIT (upstream pattern) \u2014 see THIRD-PARTY-NOTICES.md|remix",
+  "templates/parallax|Apache-2.0 (adapted pattern) \u2014 see THIRD-PARTY-NOTICES.md|adapted",
+  "threeui|Apache-2.0 (kit) \u2014 original; ThreeUI inspiration only|clean-room",
+  "threeui|MIT (Community only)|adapted",
+  "twentyfirst|Clean-room original \u2014 per-author upstream terms; no upstream code, prompts, text or assets|clean-room",
+  "unlumen|Apache-2.0 (kit) \u2014 original; Unlumen not ported (stricter licence route)|distilled-archetype",
+  "v0|Apache-2.0 (kit) \u2014 original pattern work|original",
+  "vanilla|Apache-2.0 (adapted pattern) \u2014 see THIRD-PARTY-NOTICES.md|adapted",
+  "vanilla|Apache-2.0 (kit) \u2014 original|original",
+  "vanilla|Apache-2.0 (kit) \u2014 original; Canvas UI not ported (Commons Clause)|distilled-archetype",
+  "vanilla|Apache-2.0 (kit) \u2014 original; ThreeUI inspiration only|clean-room",
+  "vanilla|Apache-2.0 (kit) \u2014 original; Unlumen not ported (stricter licence route)|distilled-archetype",
+  "vanilla|Clean-room original \u2014 per-author upstream terms; no upstream code, prompts, text or assets|clean-room",
+  "vanilla|Clean-room original \u2014 upstream terms restrict redistribution; no upstream code, text or assets|clean-room",
+  "vanilla|MIT|adapted",
+  "vanilla|MIT (Community only)|adapted",
+  "vanilla|MIT (patterns only)|adapted",
+  "vengeance|MIT|adapted",
+  "watermelon|MIT|adapted",
+])
 const CODE_EXT = new Set(['.tsx', '.ts', '.jsx', '.js', '.html', '.vue', '.svelte', '.astro', '.css'])
 const LAYOUT_PROPS = new Set(['width', 'height', 'top', 'left', 'right', 'bottom', 'inset', 'margin', 'padding', 'max-width', 'max-height', 'min-width', 'min-height'])
 const isLayoutProp = (p) => LAYOUT_PROPS.has(p) || p.startsWith('margin-') || p.startsWith('padding-')
 
 const failures = []
+// Catalogue-declared paths are untrusted: they must stay inside the kit
+// root with no symlinked component, or the gate would read (and bless)
+// files outside the library.
+const containedOrNull = (relPath) => { try { return containedPath(root, relPath) } catch { return null } }
 const warnings = []
 const fail = (m) => failures.push(m)
 const warn = (m) => warnings.push(m)
@@ -95,6 +138,11 @@ for (const c of components) {
   if (!c.licence || typeof c.licence !== 'string') fail(`${at}: licence missing`)
   if (!c.attribution || typeof c.attribution !== 'string') fail(`${at}: attribution missing`)
   if (!ROUTES.includes(c.route)) fail(`${at}: route "${c.route}" not in [${ROUTES.join(', ')}]`)
+  if (!SOURCE_LICENCE_ROUTE.has(`${c.source}|${c.licence}|${c.route}`)) fail(`${at}: source/licence/route combo not allowlisted (licence review required): ${c.source} / ${c.licence} / ${c.route}`)
+  if (typeof c.path === 'string' && c.path.startsWith('core/components-library/')) {
+    const folder = c.path.split('/').slice(2, -1).join('/')
+    if (folder !== c.source) fail(`${at}: path folder "${folder}" != source "${c.source}"`)
+  }
   if (c.tokens_only !== true) fail(`${at}: tokens_only must be true`)
   if (!c.frameworks || typeof c.frameworks !== 'object') fail(`${at}: frameworks missing`)
   else {
@@ -112,7 +160,9 @@ for (const c of components) {
   if (!c.path || typeof c.path !== 'string' || !c.path.startsWith('core/components-library/')) fail(`${at}: path must live under core/components-library/ (got "${c.path}")`)
   else {
     if (seenPaths.has(c.path)) fail(`${at}: duplicate path ${c.path} (also ${seenPaths.get(c.path)})`); else seenPaths.set(c.path, c.id)
-    if (!existsSync(join(root, c.path))) fail(`${at}: path does not exist: ${c.path}`)
+    const abs = containedOrNull(c.path)
+    if (!abs) fail(`${at}: path escapes the kit root or traverses a symlink: ${c.path}`)
+    else if (!existsSync(abs)) fail(`${at}: path does not exist: ${c.path}`)
   }
 }
 for (const fam of FAMILIES) {
@@ -127,14 +177,20 @@ function walk(dir) {
   const out = []
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name)
-    if (statSync(p).isDirectory()) out.push(...walk(p)); else out.push(p)
+    const st = lstatSync(p)
+    if (st.isSymbolicLink()) { fail(`${rel(p)}: symlinked library entry — refusing to follow it outside the library`); continue }
+    if (st.isDirectory()) out.push(...walk(p)); else out.push(p)
   }
   return out
 }
 const libraryFiles = existsSync(libraryDir) ? walk(libraryDir) : []
 if (!libraryFiles.length) fail(`${rel(libraryDir)}: library: no files found`)
 const exclusions = new Set((catalogue && catalogue.exclusions) || [])
-for (const ex of exclusions) if (!existsSync(join(root, ex))) fail(`catalogue: exclusion does not exist: ${ex}`)
+for (const ex of exclusions) {
+  const abs = typeof ex === 'string' ? containedOrNull(ex) : null
+  if (!abs) fail(`catalogue: exclusion escapes the kit root or traverses a symlink: ${ex}`)
+  else if (!existsSync(abs)) fail(`catalogue: exclusion does not exist: ${ex}`)
+}
 for (const p of libraryFiles) {
   const r = rel(p)
   if (!seenPaths.has(r) && !exclusions.has(r)) fail(`${r}: library file is neither catalogued nor in catalogue.exclusions (rebuild: node scripts/build-catalogue.mjs)`)
@@ -212,8 +268,8 @@ for (const p of libraryFiles) {
 // animation-transition React entries must carry a reduced-motion guard.
 for (const c of components) {
   if (c.family !== 'animation-transition' || !c.frameworks || !c.frameworks.react) continue
-  const p = join(root, c.path)
-  if (!existsSync(p)) continue
+  const p = containedOrNull(c.path)
+  if (!p || !existsSync(p)) continue
   const text = readFileSync(p, 'utf8')
   if (ANIMATED.test(text) && !REDUCED.test(text)) {
     ratchet('reducedMotion', c.path, `${c.path}:1: reduced-motion: animation-transition component animates with no motion-reduce / prefers-reduced-motion / useReducedMotion guard`)
@@ -238,8 +294,8 @@ for (const c of components) {
   if (m.spring !== null && !(m.spring && ['stiffness', 'damping', 'mass'].every((k) => typeof m.spring[k] === 'number' && m.spring[k] > 0)))
     fail(`${at}: motion.spring must be null or {stiffness, damping, mass} positive numbers`)
   if (!m.reduced_motion || typeof m.reduced_motion !== 'string') fail(`${at}: motion.reduced_motion fallback missing`)
-  const p = join(root, c.path)
-  if (existsSync(p) && !REDUCED.test(readFileSync(p, 'utf8')))
+  const p = containedOrNull(c.path)
+  if (p && existsSync(p) && !REDUCED.test(readFileSync(p, 'utf8')))
     fail(`${c.path}:1: reduced-motion: micro-interactions file has no motion-reduce / prefers-reduced-motion guard`)
 }
 
@@ -262,8 +318,8 @@ let microEvidence = 0
 for (const c of components) {
   const at = `catalogue:${c.id}`
   const isMicro = c.source === 'micro-interactions' || c.lineage === 'micro-interactions'
-  const p = join(root, c.path || '')
-  const classified = existsSync(p)
+  const p = c.path ? containedOrNull(c.path) : null
+  const classified = p && existsSync(p)
     ? classifyMicroInteraction(readFileSync(p, 'utf8'), {
         name: basename(c.path, extname(c.path)), family: c.family, force: isMicro,
       })

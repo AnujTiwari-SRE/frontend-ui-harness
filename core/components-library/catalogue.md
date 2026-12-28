@@ -1,4 +1,4 @@
-# Component catalogue — Frontend UI Harness v20.8.0
+# Component catalogue — Frontend UI Harness v20.8.1
 
 Machine index: `catalogue.json` (same folder). Regenerate both with
 `node scripts/build-catalogue.mjs`; verify without writing with

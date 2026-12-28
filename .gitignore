@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+node_modules/
+MANIFEST.md
+.verify-artifacts/
+*.log

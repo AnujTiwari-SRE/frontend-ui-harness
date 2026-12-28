@@ -10,4 +10,7 @@
 # for tokens, components, or prompts):
 # [mcp_servers.playwright]
 # command = "npx"
-# args = ["-y", "@playwright/mcp@latest"]
+# Pinned exact version, never a floating tag; bump deliberately after review.
+# UNKNOWN: the kit carries no package metadata proving this pin is
+# current - verify upstream before bumping.
+# args = ["-y", "@playwright/mcp@0.0.56"]

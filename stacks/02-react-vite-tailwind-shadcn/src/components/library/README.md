@@ -1,11 +1,11 @@
-# Component library (synced from core, v20.8.0)
+# Component library (synced from core, v20.8.1)
 
 This folder is a verbatim sync of the React suites in
 `core/components-library/` — aceternity (50), bolt (9), magicui (41),
 micro-interactions (12), sections (33), skiper (69), twentyfirst (62
 + index.ts), v0 (8), vengeance (89), templates (7, incl. parallax) —
 plus a copy of `catalogue.json` (1,340 components / 26 families,
-kit_version 20.8.0; the canonical index lives in core).
+kit_version 20.8.1; the canonical index lives in core).
 Relative imports (`../../../lib/utils`) resolve to `src/lib/utils`
 here, exactly as they resolve to `core/lib/utils` in the kit.
 

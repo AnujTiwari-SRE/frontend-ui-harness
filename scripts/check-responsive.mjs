@@ -136,12 +136,19 @@
 //   --strict (ratchet: existing briefs stay green); a present-but-malformed
 //   block FAILs — committing the axis wrong is worse than not yet.
 //
-// Suppression (audited, never silent): a file-level comment
-//   check-responsive-allow: <rule> — <reason>
-// downgrades that rule in that file to a warning naming the reason.
-// viewport-meta-missing and theme-toggle-hidden-mobile ignore suppression.
+// Suppression (audited, never silent; security group D): a REAL comment
+//   check-responsive-allow: <rule> — <reason of at least 20 characters>
+// downgrades exactly ONE violation of that rule (same line, next line,
+// or one anywhere for a header comment in the first 5 lines) to a
+// warning naming the reason. Cap 5 per file; invalid/excess suppressions
+// are reported and waive nothing; a suppression inside a string is not
+// a suppression. viewport-meta-missing and theme-toggle-hidden-mobile
+// ignore suppression. Marker evidence is read with comments/strings
+// masked where the marker is markup/code; hidden directories are
+// scanned except .git; skipped/truncated/unreadable scan entries are
+// reported (JSON `scan`).
 
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync, lstatSync, realpathSync } from 'node:fs';
 import { join, basename, dirname, relative, resolve, sep } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -166,34 +173,221 @@ const SOURCE_EXT = /\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?)$/i;
 const MAX_FILES = 5000;
 const MAX_BYTES = 1000000;
 
-const files = []; // {path, rel, text, allow}
+// --- comment/string lexer (security group D) -------------------------------
+// Evidence must be real code/markup, never text inside a comment or a
+// string literal. maskCommentsAndStrings blanks comment (and optionally
+// string/regex/template) spans in place — same length, newlines kept, so
+// offsets and line numbers stay true — and reports the spans so callers
+// can reject a match that starts inside a string while still reading
+// legitimate attribute/specifier values from the comment-masked text.
+// Heuristic, no AST: a quote only opens a string after an operator /
+// keyword / attribute '=', so JSX-text apostrophes do not blank the file.
+const LEX_STRING_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'new',
+  'delete', 'void', 'yield', 'await', 'from', 'import', 'export', 'throw']);
+function lexPrevSignificant(text, i) {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(text[j])) j--;
+  if (j < 0) return { ch: '', word: '' };
+  let k = j;
+  while (k >= 0 && /[A-Za-z_$]/.test(text[k])) k--;
+  return { ch: text[j], word: text.slice(k + 1, j + 1) };
+}
+function lexOpensString(text, i) {
+  const { ch, word } = lexPrevSignificant(text, i);
+  if (!ch) return true;
+  if (LEX_STRING_KEYWORDS.has(word)) return true;
+  return '=({[,;:!&|?+-*%<>~^'.includes(ch);
+}
+export function maskCommentsAndStrings(text, { strings = true, lineComments = true } = {}) {
+  const src = String(text || '');
+  const out = src.split('');
+  const stringSpans = [];
+  const commentSpans = [];
+  const blank = (a, b) => {
+    for (let i = a; i < b && i < out.length; i++) if (out[i] !== '\n') out[i] = ' ';
+  };
+  // Stack frames: {type:'template'} or {type:'expr', depth} for ${...}.
+  const stack = [];
+  let i = 0;
+  while (i < src.length) {
+    const top = stack[stack.length - 1];
+    if (top?.type === 'template') {
+      if (src[i] === '\\') { i += 2; continue; }
+      if (src[i] === '`') {
+        top.segments.push([top.segStart, i + 1]);
+        stringSpans.push({ start: top.start, end: i + 1, quote: '`', markup: top.markup });
+        if (strings && !top.markup) for (const [a, b] of top.segments) blank(a, b);
+        stack.pop(); i++; continue;
+      }
+      if (src[i] === '$' && src[i + 1] === '{') {
+        // Keep ${...} as code; blank the template text around it later
+        // by recording segments.
+        top.segments.push([top.segStart, i]);
+        stack.push({ type: 'expr', depth: 1 });
+        i += 2; continue;
+      }
+      i++; continue;
+    }
+    const two = src.slice(i, i + 2);
+    if (src.startsWith('<!--', i)) {
+      const end = src.indexOf('-->', i + 4);
+      const stop = end < 0 ? src.length : end + 3;
+      commentSpans.push({ start: i, end: stop, text: src.slice(i, stop) });
+      blank(i, stop); i = stop; continue;
+    }
+    if (two === '/*') {
+      const end = src.indexOf('*/', i + 2);
+      const stop = end < 0 ? src.length : end + 2;
+      commentSpans.push({ start: i, end: stop, text: src.slice(i, stop) });
+      blank(i, stop); i = stop; continue;
+    }
+    if (lineComments && two === '//' && lexPrevSignificant(src, i).ch !== ':') {
+      let stop = src.indexOf('\n', i);
+      if (stop < 0) stop = src.length;
+      commentSpans.push({ start: i, end: stop, text: src.slice(i, stop) });
+      blank(i, stop); i = stop; continue;
+    }
+    const ch = src[i];
+    if (top?.type === 'expr') {
+      if (ch === '{') top.depth++;
+      else if (ch === '}') {
+        top.depth--;
+        if (top.depth === 0) {
+          stack.pop();
+          const tpl = stack[stack.length - 1];
+          if (tpl?.type === 'template') tpl.segStart = i + 1;
+          i++; continue;
+        }
+      }
+    }
+    if (ch === '`' && lexOpensString(src, i)) {
+      // Angular inline templates (template: `...`) and Lit html`...`
+      // are rendered markup, not string evidence: keep them unmasked.
+      const markup = /(?:^|[\s{,])template\s*:\s*$/.test(src.slice(Math.max(0, i - 40), i))
+        || /\bhtml\s*$/.test(src.slice(Math.max(0, i - 20), i));
+      stack.push({ type: 'template', start: i, segStart: i, segments: [], markup });
+      i++; continue;
+    }
+    if ((ch === '"' || ch === "'") && lexOpensString(src, i)) {
+      let j = i + 1;
+      while (j < src.length && src[j] !== ch && src[j] !== '\n') {
+        if (src[j] === '\\') j++;
+        j++;
+      }
+      const stop = Math.min(j + 1, src.length);
+      stringSpans.push({ start: i, end: stop, quote: ch });
+      if (strings) blank(i, stop);
+      i = stop; continue;
+    }
+    if (ch === '/' && src[i - 1] !== '<' && lexOpensString(src, i)) { // '</' is a closing tag, never a regex
+      // Regex literal (division has an operand before it, handled by
+      // lexOpensString): blank it so /data-component="x"/ cannot fake.
+      let j = i + 1;
+      let inClass = false;
+      let closed = false;
+      while (j < src.length && src[j] !== '\n') {
+        if (src[j] === '\\') { j += 2; continue; }
+        if (src[j] === '[') inClass = true;
+        else if (src[j] === ']') inClass = false;
+        else if (src[j] === '/' && !inClass) { closed = true; break; }
+        j++;
+      }
+      if (closed) {
+        stringSpans.push({ start: i, end: j + 1, quote: '/' });
+        if (strings) blank(i, j + 1);
+        i = j + 1; continue;
+      }
+    }
+    i++;
+  }
+  for (const frame of stack) {
+    if (frame.type !== 'template') continue;
+    frame.segments.push([frame.segStart, src.length]);
+    stringSpans.push({ start: frame.start, end: src.length, quote: '`', markup: frame.markup });
+    if (strings && !frame.markup) for (const [a, b] of frame.segments) blank(a, b);
+  }
+  return { masked: out.join(''), stringSpans, commentSpans };
+}
+export function lexedText(text) {
+  const full = maskCommentsAndStrings(text, { strings: true });
+  const code = maskCommentsAndStrings(text, { strings: false });
+  return {
+    text: String(text || ''),
+    code: code.masked,          // comments blanked, strings kept
+    masked: full.masked,        // comments + strings blanked
+    stringSpans: full.stringSpans,
+    commentSpans: full.commentSpans,
+    insideString: (index) => full.stringSpans.some((s) => !s.markup && index >= s.start && index < s.end),
+  };
+}
+
+
+const files = []; // {path, rel, text, lex, suppressions}
 const cssFiles = [];
+const scan = { skipped: [], skippedCount: 0, truncated: false, unreadable: [] };
+const noteSkipped = (path, why) => {
+  scan.skippedCount++;
+  if (scan.skipped.length < 50) {
+    scan.skipped.push({ path: rootStat.isDirectory() ? relative(root, path) : basename(path), why });
+  }
+};
+const rootReal = (() => { try { return realpathSync(root); } catch { return root; } })();
+const visitedDirs = new Set();
 function collect(path) {
-  if (files.length + cssFiles.length >= MAX_FILES) return;
+  if (files.length + cssFiles.length >= MAX_FILES) { scan.truncated = true; return; }
+  let lst;
+  try { lst = lstatSync(path); } catch (e) {
+    scan.unreadable.push({ path: basename(path), error: e.message });
+    return;
+  }
+  if (lst.isSymbolicLink()) {
+    let real;
+    try { real = realpathSync(path); } catch { noteSkipped(path, 'broken symlink'); return; }
+    const rel = relative(rootReal, real);
+    if (rel.startsWith('..' + sep) || rel === '..') {
+      noteSkipped(path, 'symlink escapes scan root');
+      return;
+    }
+  }
   let st;
-  try { st = statSync(path); } catch { return; }
+  try { st = statSync(path); } catch (e) {
+    scan.unreadable.push({ path: basename(path), error: e.message });
+    return;
+  }
   if (st.isDirectory()) {
+    let realDir;
+    try { realDir = realpathSync(path); } catch { realDir = resolve(path); }
+    if (visitedDirs.has(realDir)) { noteSkipped(path, 'directory cycle'); return; }
+    visitedDirs.add(realDir);
     let entries = [];
-    try { entries = readdirSync(path, { withFileTypes: true }); } catch { return; }
+    try { entries = readdirSync(path, { withFileTypes: true }); }
+    catch (e) { scan.unreadable.push({ path: relative(root, path), error: e.message }); return; }
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      if (e.isDirectory() && SKIP_DIRS.has(e.name)) continue;
-      // Harness tooling copies at a scaffolded project root are not build
-      // evidence (their source mentions the patterns they check for).
-      if (e.isDirectory() && resolve(path) === root && ['scripts', 'verification'].includes(e.name)) continue;
-      if (e.name.startsWith('.') && e.name !== '.') continue;
-      collect(join(path, e.name));
+      const child = join(path, e.name);
+      if (e.isDirectory() && SKIP_DIRS.has(e.name)) { noteSkipped(child, 'skipped directory'); continue; }
+      if (e.isDirectory() && resolve(path) === root && ['scripts', 'verification'].includes(e.name)) {
+        noteSkipped(child, 'harness tooling copy');
+        continue;
+      }
+      // Hidden files/directories ARE scanned (except .git, in SKIP_DIRS).
+      collect(child);
+      if (files.length + cssFiles.length >= MAX_FILES) { scan.truncated = true; return; }
     }
   } else if (SOURCE_EXT.test(path) || /\.css$/i.test(path)) {
-    if (st.size > MAX_BYTES) return;
+    if (st.size > MAX_BYTES) { noteSkipped(path, 'over ' + MAX_BYTES + ' bytes'); return; }
     try {
+      const text = readFileSync(path, 'utf8');
       const entry = {
         path,
         rel: rootStat.isDirectory() ? relative(root, path) : basename(path),
-        text: readFileSync(path, 'utf8'),
+        text,
+        lex: lexedText(text),
       };
       if (/\.css$/i.test(path)) cssFiles.push(entry);
       else files.push(entry);
-    } catch { /* unreadable file: skipped, scan continues */ }
+    } catch (e) {
+      scan.unreadable.push({ path: basename(path), error: e.message });
+    }
   }
 }
 collect(root);
@@ -205,19 +399,79 @@ const warnings = [];
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 const NON_SUPPRESSIBLE = new Set(['viewport-meta-missing', 'theme-toggle-hidden-mobile']);
 
-function allowedRules(text) {
-  const map = new Map();
-  for (const m of text.matchAll(/check-responsive-allow:\s*([a-z-]+)\s*(?:—|--|-)?\s*([^\n*]*)/g)) {
-    map.set(m[1], (m[2] || '').trim() || 'no reason given');
+// --- suppressions (security group D) ---------------------------------------
+// A suppression is a REAL comment (never a string), naming an exact rule
+// with a reason of >= 20 chars. Each comment instance downgrades exactly
+// ONE violation, on its own line or the next line (a header comment in
+// the first 5 lines may cover one violation anywhere in the file).
+// At most SUPPRESSION_CAP per file; invalid/excess suppressions are
+// reported and waive nothing. Every used suppression is reported.
+const SUPPRESSION_CAP = 5;
+function parseSuppressions(file, marker) {
+  const valid = [];
+  const invalid = [];
+  const re = new RegExp(marker + ':\\s*([a-z][a-z-]*)\\s*(?:—|--|-|:)\\s*([^\\n]*?)(?:\\*\\/|-->)?\\s*$');
+  for (const comment of file.lex.commentSpans) {
+    const commentLine = lineOf(file.text, comment.start);
+    const commentLines = comment.text.split('\n');
+    for (let li = 0; li < commentLines.length; li++) {
+      const rawLine = commentLines[li];
+      const at = rawLine.indexOf(marker);
+      if (at < 0) continue;
+      const m = rawLine.slice(at).match(re);
+      const line = commentLine + li;
+      if (!m) {
+        invalid.push({ file: file.rel, line, message: 'malformed suppression (want "' + marker + ': <rule> — <reason of at least 20 characters>"); waives nothing' });
+        continue;
+      }
+      const reason = m[2].trim().replace(/(?:\*\/|-->)\s*$/, '').trim();
+      if (reason.length < 20) {
+        invalid.push({ file: file.rel, line, rule: m[1], message: 'suppression for "' + m[1] + '" has a reason under 20 characters ("' + reason + '"); waives nothing' });
+        continue;
+      }
+      valid.push({ rule: m[1], reason, line, header: line <= 5, used: false, file: file.rel });
+    }
   }
-  return map;
+  return { valid, invalid };
 }
-for (const f of allFiles) f.allow = allowedRules(f.text);
+const suppressionStats = { used: 0, cap: SUPPRESSION_CAP, invalid: [], excess: [] };
+function takeSuppression(file, rule, violationLine) {
+  const list = file.suppressions?.valid || [];
+  const match = list.find((s) => !s.used && s.rule === rule &&
+    (s.header || s.line === violationLine || s.line === violationLine - 1));
+  if (!match) return null;
+  const usedInFile = list.filter((s) => s.used).length;
+  if (usedInFile >= SUPPRESSION_CAP) {
+    suppressionStats.excess.push({ file: file.rel, line: match.line, rule,
+      message: 'suppression cap of ' + SUPPRESSION_CAP + ' per file reached; "' + rule + '" suppression waives nothing' });
+    match.used = true; // do not report the same excess repeatedly
+    return null;
+  }
+  match.used = true;
+  suppressionStats.used++;
+  return match;
+}
+
+for (const f of allFiles) {
+  f.suppressions = parseSuppressions(f, 'check-responsive-allow');
+  suppressionStats.invalid.push(...f.suppressions.invalid);
+}
+function codeSearch(file, re) {
+  const flags = re.flags.includes('g') ? re.flags : re.flags + 'g';
+  for (const m of file.lex.code.matchAll(new RegExp(re.source, flags))) {
+    if (!file.lex.insideString(m.index)) return m.index;
+  }
+  return -1;
+}
+const maskedSearch = (file, re) => file.lex.masked.search(re);
+const codeTest = (file, re) => codeSearch(file, re) >= 0;
+const maskedTest = (file, re) => maskedSearch(file, re) >= 0;
 
 function report(file, rule, index, message, severity = 'fail') {
-  const entry = { rule, file: file.rel, line: lineOf(file.text, Math.max(0, index)), message };
-  const allow = NON_SUPPRESSIBLE.has(rule) ? undefined : file.allow?.get(rule);
-  if (allow) warnings.push({ ...entry, message: `${message} [suppressed: ${allow}]` });
+  const line = lineOf(file.text, Math.max(0, index));
+  const entry = { rule, file: file.rel, line, message };
+  const allow = NON_SUPPRESSIBLE.has(rule) ? null : takeSuppression(file, rule, line);
+  if (allow) warnings.push({ ...entry, message: `${message} [suppressed: ${allow.reason}]` });
   else if (severity === 'warn') warnings.push(entry);
   else violations.push(entry);
 }
@@ -257,13 +511,15 @@ function sizePx(suffix) {
 function classAttrs(file) {
   const out = [];
   const re = /\b(?:className|class)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*`([^`]*)`\s*\}|\{\s*"([^"]*)"\s*\}|\{\s*'([^']*)'\s*\})/g;
-  for (const m of file.text.matchAll(re)) {
+  for (const m of file.lex.code.matchAll(re)) {
+    if (file.lex.insideString(m.index)) continue;
     const value = m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5] ?? '';
     out.push({ value, index: m.index, tokens: value.split(/\s+/).filter(Boolean) });
   }
   // Catalogue components compose classes through cn()/clsx()/cva() string
   // literals; without these the scanner is blind to most library markup.
-  for (const m of file.text.matchAll(/\b(?:cn|clsx|cva|twMerge)\(\s*((?:"[^"]*"|'[^']*'|`[^`]*`|\s|,)+)/g)) {
+  for (const m of file.lex.code.matchAll(/\b(?:cn|clsx|cva|twMerge)\(\s*((?:"[^"]*"|'[^']*'|`[^`]*`|\s|,)+)/g)) {
+    if (file.lex.insideString(m.index)) continue;
     for (const q of m[1].matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)) {
       const value = q[1] ?? q[2] ?? q[3] ?? '';
       if (value) out.push({ value, index: m.index, tokens: value.split(/\s+/).filter(Boolean) });
@@ -277,12 +533,13 @@ function classAttrs(file) {
 function scanTags(file, names) {
   const out = [];
   const re = new RegExp(`<(${names.join('|')})\\b`, 'g');
-  for (const m of file.text.matchAll(re)) {
+  for (const m of file.lex.code.matchAll(re)) {
+    if (file.lex.insideString(m.index)) continue;
     let i = m.index + m[0].length;
     let depth = 0;
     let quote = null;
-    while (i < file.text.length) {
-      const ch = file.text[i];
+    while (i < file.lex.code.length) {
+      const ch = file.lex.code[i];
       if (quote) { if (ch === quote) quote = null; }
       else if (ch === '"' || ch === "'" || ch === '`') quote = ch;
       else if (ch === '{') depth++;
@@ -290,7 +547,7 @@ function scanTags(file, names) {
       else if (ch === '>' && depth === 0) break;
       i++;
     }
-    out.push({ name: m[1], attrs: file.text.slice(m.index + m[0].length, i), index: m.index, raw: file.text.slice(m.index, i + 1) });
+    out.push({ name: m[1], attrs: file.lex.code.slice(m.index + m[0].length, i), index: m.index, raw: file.lex.code.slice(m.index, i + 1) });
   }
   return out;
 }
@@ -352,7 +609,8 @@ function cssRules(file) {
 // Inline <style> blocks in HTML/Astro files get the same CSS treatment.
 function styleBlocks(file) {
   const out = [];
-  for (const m of file.text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+  for (const m of file.lex.code.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+    if (file.lex.insideString(m.index)) continue;
     out.push({ ...file, text: m[1], offset: m.index + m[0].indexOf(m[1]) });
   }
   return out;
@@ -381,41 +639,44 @@ try {
   pkgExpo = Boolean(pkg.dependencies?.expo || pkg.dependencies?.['expo-router']);
 } catch { /* no package.json in target */ }
 const isExpo = ['expo', 'react-native', 'react-native-expo'].includes(briefStack) || pkgExpo;
-const anchor = entryFiles[0] || files[0] || cssFiles[0] || { rel: '.', text: '', allow: new Map() };
+const anchor = entryFiles[0] || files[0] || cssFiles[0] || { rel: '.', text: '', lex: lexedText('') };
 
 // Project-wide guards ---------------------------------------------------------
-const allSourceText = files.map((f) => f.text).join('\n');
 const overflowGuarded = cssSources.some(({ rules }) => rules.some((r) =>
   /(^|[\s,])(html|body|:root)\b/.test(r.selector)
   && r.decls.some((d) => d.prop === 'overflow-x' && /^(clip|hidden)\b/.test(d.value))))
-  || /\boverflow-x-(clip|hidden)\b/.test(allSourceText);
+  || files.some((f) => classAttrs(f).some((a) =>
+    a.tokens.some((t) => /^overflow-x-(clip|hidden)$/.test(splitToken(t).utility))));
 const globalImgReset = cssSources.some(({ rules }) => rules.some((r) =>
   /(^|[\s,>+~])img\b/.test(r.selector)
   && r.decls.some((d) => d.prop === 'max-width' && d.value.replace(/\s/g, '') === '100%')));
 
 // --- viewport meta ------------------------------------------------------------
 {
-  const htmlEntries = files.filter((f) => /\.(html?|astro|vue|svelte)$/i.test(f.path) && /<html[\s>]/i.test(f.text));
+  const htmlEntries = files.filter((f) => /\.(html?|astro|vue|svelte)$/i.test(f.path) && /<html[\s>]/i.test(f.lex.masked));
   for (const f of htmlEntries) {
-    const meta = f.text.match(/<meta[^>]*name\s*=\s*["']viewport["'][^>]*>/i);
+    const metaAt = codeSearch(f, /<meta[^>]*name\s*=\s*["']viewport["'][^>]*>/i);
+    const meta = metaAt >= 0 ? f.lex.code.slice(metaAt).match(/<meta[^>]*name\s*=\s*["']viewport["'][^>]*>/i) : null;
     if (!meta) {
-      report(f, 'viewport-meta-missing', f.text.search(/<html[\s>]/i),
+      report(f, 'viewport-meta-missing', f.lex.masked.search(/<html[\s>]/i),
         'HTML entry has no viewport meta — phones will render a ~980px layout scaled down and no responsive rule can work; add <meta name="viewport" content="width=device-width, initial-scale=1">');
       continue;
     }
     const content = (meta[0].match(/content\s*=\s*["']([^"']*)["']/i)?.[1] || '').toLowerCase();
     if (!/width\s*=\s*device-width/.test(content)) {
-      report(f, 'viewport-meta-missing', f.text.indexOf(meta[0]),
+      report(f, 'viewport-meta-missing', metaAt,
         `viewport meta content "${content}" lacks width=device-width — the layout width will not match the device; use content="width=device-width, initial-scale=1"`);
     }
     const maxScale = content.match(/maximum-scale\s*=\s*([\d.]+)/);
     if (/user-scalable\s*=\s*(no|0)/.test(content) || (maxScale && Number(maxScale[1]) < 2)) {
-      report(f, 'viewport-zoom-disabled', f.text.indexOf(meta[0]),
+      report(f, 'viewport-zoom-disabled', metaAt,
         'viewport meta disables pinch zoom (user-scalable=no / maximum-scale < 2) — zoom is an accessibility requirement; remove it');
     }
   }
   if (projectShaped && !htmlEntries.length && !isExpo) {
-    const declared = /export\s+const\s+viewport\b|generateViewport|viewport\s*:\s*\{[^}]*width/.test(allSourceText);
+    const declared = files.some((f) =>
+      maskedTest(f, /export\s+const\s+viewport\b|generateViewport/)
+      || codeTest(f, /viewport\s*:\s*\{[^}]*width/));
     if (!declared) {
       report(anchor, 'viewport-meta-unverified', 0,
         'no HTML entry in target and no explicit viewport export found — framework default assumed; declare it (Next: export const viewport = { width: "device-width", initialScale: 1 }) or run check-responsive at the project root', 'warn');
@@ -434,23 +695,27 @@ let _scrollClasses = null;
 const scrollClasses = () => {
   if (_scrollClasses) return _scrollClasses;
   const names = new Set();
-  // Same-file <style> (vanilla twins) and sibling stylesheets (starters:
+  // Real CSS rules only (comments/strings masked by cssRules): same-file
+  // <style> (vanilla twins) and sibling stylesheets (starters:
   // .table-wrap in components.css wraps the table in index.html).
-  for (const f of allFiles) {
-    for (const m of f.text.matchAll(/\.([a-zA-Z][\w-]*)\s*\{[^}]*overflow-x\s*:\s*(auto|scroll)/g)) names.add(m[1]);
+  for (const { rules } of cssSources) {
+    for (const rule of rules) {
+      if (!rule.decls.some((d) => d.prop === 'overflow-x' && /^(auto|scroll)\b/.test(d.value))) continue;
+      for (const m of rule.selector.matchAll(/\.([a-zA-Z][\w-]*)/g)) names.add(m[1]);
+    }
   }
   _scrollClasses = names;
   return names;
 };
 const inScrollContainer = (file, index) => {
-  const before = file.text.slice(0, index);
-  if (/data-table-scroll/.test(before)) return true;
-  const windowText = before.slice(-SCROLL_WINDOW);
-  if (/overflow-x-auto|overflow-auto/.test(windowText)) return true;
-  for (const name of scrollClasses()) {
-    if (new RegExp(`class(Name)?=["'][^"']*\\b${name}\\b`).test(windowText)) return true;
-  }
-  return false;
+  const beforeMasked = file.lex.masked.slice(0, index);
+  if (/data-table-scroll/.test(beforeMasked)) return true;
+  const windowAttrs = classAttrs(file)
+    .filter((a) => a.index < index && a.index >= index - SCROLL_WINDOW);
+  if (windowAttrs.some((a) => a.tokens.some((t) =>
+    ['overflow-x-auto', 'overflow-auto'].includes(splitToken(t).utility)))) return true;
+  const names = scrollClasses();
+  return windowAttrs.some((a) => a.tokens.some((t) => names.has(t)));
 };
 
 for (const f of files) {
@@ -462,7 +727,7 @@ for (const f of files) {
     for (const token of attr.tokens) {
       const { variants, utility } = splitToken(token);
       const minW = tokenMinWidth(variants);
-      const at = f.text.indexOf(token, attr.index);
+      const at = f.lex.code.indexOf(token, attr.index);
 
       // vw trap
       if (/^(min-)?w-(screen|\[100[ds]?vw\])$/.test(utility)) {
@@ -526,7 +791,8 @@ for (const f of files) {
   // img) and media queries (matchMedia "(min-width: 768px)") are NOT inline
   // fixed widths — scanning bare width:/min-width: text false-positives both.
   const styleChunks = [];
-  for (const m of f.text.matchAll(/\b:?style\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\{([\s\S]*?)\}\})/g)) {
+  for (const m of f.lex.code.matchAll(/\b:?style\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\{([\s\S]*?)\}\})/g)) {
+    if (f.lex.insideString(m.index)) continue;
     styleChunks.push({ text: m[1] ?? m[2] ?? m[3] ?? '', index: m.index });
   }
   for (const chunk of styleChunks) {
@@ -539,7 +805,8 @@ for (const f of files) {
         `inline style ${m[1]} fixes width at ${Math.round(px)}px with no max-width:100% guard — it cannot reflow at 320/390px; use width:100% + max-width:${Math.round(px)}px`);
     }
   }
-  for (const m of f.text.matchAll(/\bstyle:(?:min-)?width\s*=\s*["'](\d+(?:\.\d+)?)px["']/g)) {
+  for (const m of f.lex.code.matchAll(/\bstyle:(?:min-)?width\s*=\s*["'](\d+(?:\.\d+)?)px["']/g)) {
+    if (f.lex.insideString(m.index)) continue;
     const px = Number(m[1]);
     if (px <= 390 || inScrollContainer(f, m.index)) continue;
     report(f, 'fixed-width-overflow', m.index,
@@ -691,8 +958,9 @@ for (const f of files) {
 
 // --- hover-only disclosure (classes) --------------------------------------------
 for (const f of files) {
-  const clickPath = /\bonClick\s*=|@click|onclick\s*=|on:click|addEventListener\(\s*['"]click['"]/.test(f.text)
-    && /aria-expanded/.test(f.text);
+  const clickPath = (maskedTest(f, /\bonClick\s*=|@click|onclick\s*=|on:click/)
+      || codeTest(f, /addEventListener\(\s*['"]click['"]/))
+    && maskedTest(f, /aria-expanded/);
   for (const attr of classAttrs(f)) {
     const utils = attr.tokens.map((t) => splitToken(t));
     const reveals = utils.some(({ variants, utility }) =>
@@ -707,9 +975,9 @@ for (const f of files) {
     if (focusTwin || clickPath) continue;
     // Decorative aria-hidden reveal (spotlight/glow overlay) discloses no
     // content — exempt. The owning tag is the last '<' before the class attr.
-    const ownerStart = f.text.lastIndexOf('<', attr.index);
+    const ownerStart = f.lex.code.lastIndexOf('<', attr.index);
     if (ownerStart >= 0 && attr.index - ownerStart < 300
-      && /aria-hidden/.test(f.text.slice(ownerStart, attr.index))) continue;
+      && /aria-hidden/.test(f.lex.masked.slice(ownerStart, attr.index))) continue;
     report(f, 'hover-only-disclosure', attr.index,
       'content is hidden until hover (group-hover/hover reveal from a hidden base) with no focus-within/focus-visible twin and no click path (handler + aria-expanded) — touch and keyboard users cannot reach it; add group-focus-within: twins and a tap/click toggle');
   }
@@ -753,21 +1021,23 @@ for (const f of files) {
 
 // --- mobile nav pattern ------------------------------------------------------------
 if (projectShaped) {
-  const hiddenNavFiles = files.filter((f) => /<nav[\s>]|role\s*=\s*["']navigation["']/.test(f.text)
+  const hiddenNavFiles = files.filter((f) => (maskedTest(f, /<nav[\s>]/)
+      || codeTest(f, /role\s*=\s*["']navigation["']/))
     && classAttrs(f).some((a) => {
       const utils = a.tokens.map((t) => splitToken(t));
       return utils.some(({ variants, utility }) => variants.length === 0 && utility === 'hidden')
         && utils.some(({ variants, utility }) => variants.some((v) => v === 'md' || v === 'lg')
           && /^(flex|block|grid)$/.test(utility));
     }));
-  const mobilePattern = /data-mobile-nav|aria-label\s*=\s*["'][^"']*[Mm]enu|<Sheet[\s>]|<Drawer[\s>]|data-nav-toggle/.test(allSourceText)
+  const mobilePattern = files.some((f) =>
+      maskedTest(f, /data-mobile-nav|data-nav-toggle|<Sheet[\s>]|<Drawer[\s>]|<details[\s>]/)
+      || codeTest(f, /aria-label\s*=\s*["'][^"']*[Mm]enu/))
     || files.some((f) => scanTags(f, ['button']).some((t) =>
       attrClass(t).some((tok) => /^(md|lg):(hidden)$/.test(tok))))
-    || /<details[\s>]/.test(allSourceText)
-    || files.some((f) => /<nav[\s>]/.test(f.text)
+    || files.some((f) => maskedTest(f, /<nav[\s>]/)
       && classAttrs(f).some((a) => a.tokens.includes('fixed') && a.tokens.some((t) => t.startsWith('bottom-'))));
   if (hiddenNavFiles.length && !mobilePattern) {
-    report(hiddenNavFiles[0], 'mobile-nav-missing', hiddenNavFiles[0].text.search(/<nav[\s>]/),
+    report(hiddenNavFiles[0], 'mobile-nav-missing', Math.max(0, maskedSearch(hiddenNavFiles[0], /<nav[\s>]/)),
       'nav links are hidden on mobile (hidden md:flex pattern) and no mobile nav pattern exists in the project (menu button + Sheet/Drawer, details disclosure, bottom nav, or wrapping links) — mobile users get no navigation; add the pattern and record it as brief responsive.nav_pattern');
   }
 }
@@ -792,16 +1062,23 @@ for (const f of files) {
 // --- parallax / pinning guards ---------------------------------------------------------
 function importersOf(file) {
   const base = basename(file.path).replace(/\.[^.]+$/, '');
+  const re = new RegExp(`from\\s+['"][^'"]*/${base}(\\.[a-z]+)?['"]|import\\(\\s*['"][^'"]*/${base}(\\.[a-z]+)?['"]`);
   return files.filter((other) => other !== file
     && dirname(other.path) === dirname(file.path)
-    && new RegExp(`from\\s+['"][^'"]*/${base}(\\.[a-z]+)?['"]|import\\(\\s*['"][^'"]*/${base}(\\.[a-z]+)?['"]`).test(other.text));
+    && codeTest(other, re));
 }
 for (const f of files) {
-  const trigger = f.text.search(/\bpin\s*:\s*true|data-parallax|data-pinned|<Parallax[\s>]/);
+  const trigger = maskedSearch(f, /\bpin\s*:\s*true|data-parallax|data-pinned|<Parallax[\s>]/);
   if (trigger < 0) continue;
-  const scope = [f, ...importersOf(f)].map((x) => x.text).join('\n');
-  const smallGuard = /matchMedia\s*\([^)]*(min-width|hover\s*:\s*hover|pointer\s*:\s*fine)|gsap\.matchMedia|ScrollTrigger\.matchMedia|innerWidth\s*[<>]=?\s*\d+/.test(scope);
-  const reducedGuard = /prefers-reduced-motion|useReducedMotion|reducedMotion|motion-reduce:/.test(scope);
+  const scopeFiles = [f, ...importersOf(f)];
+  const smallGuard = scopeFiles.some((x) =>
+    codeTest(x, /(?:matchMedia|\.add)\s*\(\s*['"][^'"]*(min-width|hover\s*:\s*hover|pointer\s*:\s*fine)/)
+    || maskedTest(x, /gsap\.matchMedia|ScrollTrigger\.matchMedia|innerWidth\s*[<>]=?\s*\d+/));
+  const reducedGuard = scopeFiles.some((x) =>
+    codeTest(x, /(?:matchMedia|\.add)\s*\(\s*['"][^'"]*prefers-reduced-motion/)
+    || codeTest(x, /@media[^{]*prefers-reduced-motion/)
+    || maskedTest(x, /useReducedMotion|reducedMotion/)
+    || classAttrs(x).some((a) => a.tokens.some((t) => t.includes('motion-reduce:'))));
   if (smallGuard && reducedGuard) continue;
   const missing = [!smallGuard && 'small-screen/touch guard (matchMedia "(min-width: 768px)" or "(hover: hover) and (pointer: fine)")',
     !reducedGuard && 'reduced-motion guard (prefers-reduced-motion / useReducedMotion)'].filter(Boolean);
@@ -811,14 +1088,19 @@ for (const f of files) {
 
 // --- fluid type presence + overflow mask (classes) ---------------------------------------
 if (projectShaped && !isExpo) {
-  const hasClamp = allFiles.some((f) => /clamp\(/.test(f.text));
+  const hasClamp = cssSources.some(({ rules }) => rules.some((r) =>
+      r.decls.some((d) => /clamp\(/.test(d.value))))
+    || files.some((f) => classAttrs(f).some((a) =>
+      a.tokens.some((t) => t.includes('clamp('))));
   if (!hasClamp) {
     report(anchor, 'fluid-type-missing', 0,
       'no clamp() anywhere in the target — type and section spacing must be fluid (tokens.css --text-*/--space-* clamp scale), not stepped fixed sizes; if tokens.css lives outside this target, run check-responsive at the project root', 'warn');
   }
   for (const f of entryFiles) {
-    if (/\boverflow-x-hidden\b/.test(f.text)) {
-      report(f, 'overflow-x-mask', f.text.indexOf('overflow-x-hidden'),
+    const maskAttr = classAttrs(f).find((a) =>
+      a.tokens.some((t) => splitToken(t).utility === 'overflow-x-hidden'));
+    if (maskAttr) {
+      report(f, 'overflow-x-mask', maskAttr.index,
         'shell masks horizontal overflow with overflow-x-hidden — that hides overflow bugs and can break position:sticky; fix the overflowing element and guard with overflow-x-clip', 'warn');
     }
   }
@@ -826,7 +1108,7 @@ if (projectShaped && !isExpo) {
 
 // --- brief responsive block ---------------------------------------------------------------
 if (briefName && brief) {
-  const briefFile = { rel: briefName, text: readFileSync(join(root, briefName), 'utf8'), allow: new Map() };
+  const briefFile = { rel: briefName, text: readFileSync(join(root, briefName), 'utf8') };
   const r = brief.responsive;
   if (!r || typeof r !== 'object') {
     report(briefFile, 'responsive-brief-missing', 0,
@@ -859,18 +1141,36 @@ if (briefName && brief) {
 }
 
 // --- report ---------------------------------------------------------------------------------
+for (const inv of suppressionStats.invalid) {
+  warnings.push({ rule: 'suppression-invalid', file: inv.file, line: inv.line, message: inv.message });
+}
+for (const exc of suppressionStats.excess) {
+  warnings.push({ rule: 'suppression-cap', file: exc.file, line: exc.line, message: exc.message });
+}
+if (scan.truncated) {
+  warnings.push({ rule: 'scan-truncated', file: '.', line: 1,
+    message: `scan truncated at ${MAX_FILES} files — files beyond the cap were not checked` });
+}
+for (const u of scan.unreadable) {
+  warnings.push({ rule: 'scan-unreadable', file: u.path, line: 1,
+    message: `unreadable during scan (${u.error}) — not checked` });
+}
 violations.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 warnings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 const ok = violations.length === 0;
 if (json) {
   console.log(JSON.stringify({
-    target: targets[0], ok, filesScanned: allFiles.length, violations, warnings,
+    target: targets[0], ok, filesScanned: allFiles.length,
+    scan, suppressions: suppressionStats, violations, warnings,
   }, null, 2));
 } else {
   for (const w of warnings) console.log(`WARN ${w.file}:${w.line}: ${w.rule}: ${w.message}`);
   for (const v of violations) console.log(`${v.file}:${v.line}: ${v.rule}: ${v.message}`);
+  const scanNote = (scan.skippedCount || scan.truncated || suppressionStats.used)
+    ? ` [scan skipped ${scan.skippedCount}${scan.truncated ? ', truncated' : ''}; suppressions used ${suppressionStats.used}/${SUPPRESSION_CAP} per file]`
+    : '';
   console.log(ok
-    ? `check-responsive: PASS (${allFiles.length} files, ${warnings.length} warnings)`
-    : `check-responsive: FAIL (${violations.length} violations, ${warnings.length} warnings, ${allFiles.length} files)`);
+    ? `check-responsive: PASS (${allFiles.length} files, ${warnings.length} warnings)${scanNote}`
+    : `check-responsive: FAIL (${violations.length} violations, ${warnings.length} warnings, ${allFiles.length} files)${scanNote}`);
 }
 process.exit(ok ? 0 : 1);

@@ -23,8 +23,12 @@ const call = async (path, { method = 'GET', body, key = KEY, headers = {} } = {}
 
 test('health no auth, version auth', async () => {
   const h = await call('/v1/health', { key: null });
-  assert.equal(h.status, 200); assert.equal(h.json.status, 'ok'); assert.ok(h.json.kit_version); assert.ok(h.json.request_id);
-  assert.equal(h.json.verify_tooling.axe_runnable, false);
+  assert.equal(h.status, 200); assert.equal(h.json.status, 'ok'); assert.ok(h.json.request_id);
+  // Minimal unauthenticated health (group C): no version/tooling disclosure.
+  assert.equal(h.json.kit_version, undefined); assert.equal(h.json.verify_tooling, undefined);
+  const hd = await call('/v1/health');
+  assert.equal(hd.status, 200); assert.ok(hd.json.kit_version);
+  assert.equal(hd.json.verify_tooling.axe_runnable, false);
   const v = await call('/v1/version');
   assert.equal(v.status, 200); assert.match(v.json.kit_sha, /^[0-9a-f]{64}$/); assert.ok(v.json.blueprints >= 33);
 });

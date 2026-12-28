@@ -1,11 +1,11 @@
 {
-  "_comment": "Optional. Core works without this. This only automates lint + verify.",
+  "_comment": "Optional. Core works without this. This only automates lint + verify. Playwright MCP is pinned to an exact version (never a floating tag); bump deliberately after review. UNKNOWN: the kit carries no package metadata proving this pin is current - verify upstream before bumping.",
   "servers": {
     "playwright": {
       "command": "npx",
       "args": [
         "-y",
-        "@playwright/mcp@latest"
+        "@playwright/mcp@0.0.56"
       ],
       "type": "stdio"
     }

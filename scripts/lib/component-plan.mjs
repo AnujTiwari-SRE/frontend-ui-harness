@@ -32,8 +32,9 @@
 //     unless an exception with a reason is recorded.
 //   - Source-mix quota (plan >= 3 ids): >= 40% of the coverable planned
 //     ids must come from vengeance | skiper | twentyfirst | watermelon | motion | scrolltide | threeui | smoothui (or vanilla
-//     ports whose lineage/derived_from names one of those, or a plan
-//     entry whose source field names one). "Coverable" = the planned
+//     ports whose CATALOGUE lineage/derived_from names one of those).
+//     Source/lineage/family are read from the catalogue ONLY — a plan
+//     entry claiming source:"skiper" proves nothing (security group D). "Coverable" = the planned
 //     family has at least one such component available for the resolved
 //     stack in the catalogue (frameworks availability); uncoverable
 //     families are excluded from the denominator and auto-recorded as
@@ -95,6 +96,168 @@ export const SOURCE_MIX_MIN_PLAN = 3;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const lower = (v) => String(v ?? '').trim().toLowerCase();
 const uniq = (arr) => [...new Set(arr)];
+
+// --- comment/string lexer (security group D) -------------------------------
+// Evidence must be real code/markup, never text inside a comment or a
+// string literal. maskCommentsAndStrings blanks comment (and optionally
+// string/regex/template) spans in place — same length, newlines kept, so
+// offsets and line numbers stay true — and reports the spans so callers
+// can reject a match that starts inside a string while still reading
+// legitimate attribute/specifier values from the comment-masked text.
+// Heuristic, no AST: a quote only opens a string after an operator /
+// keyword / attribute '=', so JSX-text apostrophes do not blank the file.
+const LEX_STRING_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'new',
+  'delete', 'void', 'yield', 'await', 'from', 'import', 'export', 'throw']);
+function lexPrevSignificant(text, i) {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(text[j])) j--;
+  if (j < 0) return { ch: '', word: '' };
+  let k = j;
+  while (k >= 0 && /[A-Za-z_$]/.test(text[k])) k--;
+  return { ch: text[j], word: text.slice(k + 1, j + 1) };
+}
+function lexOpensString(text, i) {
+  const { ch, word } = lexPrevSignificant(text, i);
+  if (!ch) return true;
+  if (LEX_STRING_KEYWORDS.has(word)) return true;
+  return '=({[,;:!&|?+-*%<>~^'.includes(ch);
+}
+export function maskCommentsAndStrings(text, { strings = true, lineComments = true } = {}) {
+  const src = String(text || '');
+  const out = src.split('');
+  const stringSpans = [];
+  const commentSpans = [];
+  const blank = (a, b) => {
+    for (let i = a; i < b && i < out.length; i++) if (out[i] !== '\n') out[i] = ' ';
+  };
+  // Stack frames: {type:'template'} or {type:'expr', depth} for ${...}.
+  const stack = [];
+  let i = 0;
+  while (i < src.length) {
+    const top = stack[stack.length - 1];
+    if (top?.type === 'template') {
+      if (src[i] === '\\') { i += 2; continue; }
+      if (src[i] === '`') {
+        top.segments.push([top.segStart, i + 1]);
+        stringSpans.push({ start: top.start, end: i + 1, quote: '`', markup: top.markup });
+        if (strings && !top.markup) for (const [a, b] of top.segments) blank(a, b);
+        stack.pop(); i++; continue;
+      }
+      if (src[i] === '$' && src[i + 1] === '{') {
+        // Keep ${...} as code; blank the template text around it later
+        // by recording segments.
+        top.segments.push([top.segStart, i]);
+        stack.push({ type: 'expr', depth: 1 });
+        i += 2; continue;
+      }
+      i++; continue;
+    }
+    const two = src.slice(i, i + 2);
+    if (src.startsWith('<!--', i)) {
+      const end = src.indexOf('-->', i + 4);
+      const stop = end < 0 ? src.length : end + 3;
+      commentSpans.push({ start: i, end: stop, text: src.slice(i, stop) });
+      blank(i, stop); i = stop; continue;
+    }
+    if (two === '/*') {
+      const end = src.indexOf('*/', i + 2);
+      const stop = end < 0 ? src.length : end + 2;
+      commentSpans.push({ start: i, end: stop, text: src.slice(i, stop) });
+      blank(i, stop); i = stop; continue;
+    }
+    if (lineComments && two === '//' && lexPrevSignificant(src, i).ch !== ':') {
+      let stop = src.indexOf('\n', i);
+      if (stop < 0) stop = src.length;
+      commentSpans.push({ start: i, end: stop, text: src.slice(i, stop) });
+      blank(i, stop); i = stop; continue;
+    }
+    const ch = src[i];
+    if (top?.type === 'expr') {
+      if (ch === '{') top.depth++;
+      else if (ch === '}') {
+        top.depth--;
+        if (top.depth === 0) {
+          stack.pop();
+          const tpl = stack[stack.length - 1];
+          if (tpl?.type === 'template') tpl.segStart = i + 1;
+          i++; continue;
+        }
+      }
+    }
+    if (ch === '`' && lexOpensString(src, i)) {
+      // Angular inline templates (template: `...`) and Lit html`...`
+      // are rendered markup, not string evidence: keep them unmasked.
+      const markup = /(?:^|[\s{,])template\s*:\s*$/.test(src.slice(Math.max(0, i - 40), i))
+        || /\bhtml\s*$/.test(src.slice(Math.max(0, i - 20), i));
+      stack.push({ type: 'template', start: i, segStart: i, segments: [], markup });
+      i++; continue;
+    }
+    if ((ch === '"' || ch === "'") && lexOpensString(src, i)) {
+      let j = i + 1;
+      while (j < src.length && src[j] !== ch && src[j] !== '\n') {
+        if (src[j] === '\\') j++;
+        j++;
+      }
+      const stop = Math.min(j + 1, src.length);
+      stringSpans.push({ start: i, end: stop, quote: ch });
+      if (strings) blank(i, stop);
+      i = stop; continue;
+    }
+    if (ch === '/' && src[i - 1] !== '<' && lexOpensString(src, i)) { // '</' is a closing tag, never a regex
+      // Regex literal (division has an operand before it, handled by
+      // lexOpensString): blank it so /data-component="x"/ cannot fake.
+      let j = i + 1;
+      let inClass = false;
+      let closed = false;
+      while (j < src.length && src[j] !== '\n') {
+        if (src[j] === '\\') { j += 2; continue; }
+        if (src[j] === '[') inClass = true;
+        else if (src[j] === ']') inClass = false;
+        else if (src[j] === '/' && !inClass) { closed = true; break; }
+        j++;
+      }
+      if (closed) {
+        stringSpans.push({ start: i, end: j + 1, quote: '/' });
+        if (strings) blank(i, j + 1);
+        i = j + 1; continue;
+      }
+    }
+    i++;
+  }
+  for (const frame of stack) {
+    if (frame.type !== 'template') continue;
+    frame.segments.push([frame.segStart, src.length]);
+    stringSpans.push({ start: frame.start, end: src.length, quote: '`', markup: frame.markup });
+    if (strings && !frame.markup) for (const [a, b] of frame.segments) blank(a, b);
+  }
+  return { masked: out.join(''), stringSpans, commentSpans };
+}
+export function lexedText(text) {
+  const full = maskCommentsAndStrings(text, { strings: true });
+  const code = maskCommentsAndStrings(text, { strings: false });
+  return {
+    text: String(text || ''),
+    code: code.masked,          // comments blanked, strings kept
+    masked: full.masked,        // comments + strings blanked
+    stringSpans: full.stringSpans,
+    commentSpans: full.commentSpans,
+    insideString: (index) => full.stringSpans.some((s) => !s.markup && index >= s.start && index < s.end),
+  };
+}
+
+// Evidence files: tests/docs/fixtures/stories never prove a build uses a
+// component (a test importing it, a doc quoting the marker). Build output
+// and dependencies are likewise not app source.
+export function isEvidencePath(path) {
+  const p = String(path || '').replace(/\\/g, '/');
+  if (/\.(md|markdown)$/i.test(p)) return false;
+  if (/\.(test|spec|stories|story)\.[a-z]+$/i.test(p)) return false;
+  const segments = p.split('/').filter(Boolean);
+  const banned = new Set(['__tests__', 'test', 'tests', 'spec', 'specs', 'fixtures',
+    'fixture', 'docs', 'doc', 'documentation', '__mocks__', 'node_modules', 'dist',
+    'build', 'out', '.next', 'coverage', 'vendor', '.git']);
+  return !segments.some((seg) => banned.has(seg.toLowerCase()));
+}
 
 export function slugify(value) {
   return lower(value)
@@ -263,16 +426,20 @@ export function planIdsFromBrief(brief) {
 }
 
 export function markersFromHtml(html) {
+  // A marker inside a comment or a string literal is not built markup.
+  const lex = lexedText(html);
   const ids = [];
   const re = /data-component\s*=\s*(?:"([^"]+)"|'([^']+)'|\{?\s*["'`]([^"'`]+)["'`]\s*\}?)/g;
   let m;
-  while ((m = re.exec(String(html || ''))) !== null) {
+  while ((m = re.exec(lex.code)) !== null) {
+    if (lex.insideString(m.index)) continue;
     const id = (m[1] || m[2] || m[3] || '').trim();
     if (id) ids.push(id);
   }
   // Native marker (expo): testID="component:<catalogue-id>" on the port root.
   const nativeRe = /testID\s*=\s*(?:"component:([^"]+)"|'component:([^']+)'|\{\s*["'`]component:([^"'`]+)["'`]\s*\})/g;
-  while ((m = nativeRe.exec(String(html || ''))) !== null) {
+  while ((m = nativeRe.exec(lex.code)) !== null) {
+    if (lex.insideString(m.index)) continue;
     const id = (m[1] || m[2] || m[3] || '').trim();
     if (id) ids.push(id);
   }
@@ -312,14 +479,14 @@ function lineageSources(...holders) {
   return out;
 }
 
-// Effective source of a planned entry: the plan entry's own source field
-// wins (contract), else the catalogue entry's source; lineage /
-// derived_from on either may name the originating library.
+// Effective source of a planned entry: the CATALOGUE entry's source and
+// catalogue lineage/derived_from only. The plan entry is author-supplied
+// data; its source/lineage fields are claims, not evidence, and are
+// ignored for quota/shadcn/vanilla decisions (security group D).
 export function entrySources(entry, comp) {
   const sources = [];
-  if (entry?.source) sources.push(lower(entry.source));
   if (comp?.source) sources.push(lower(comp.source));
-  sources.push(...lineageSources(comp, entry));
+  sources.push(...lineageSources(comp));
   return uniq(sources.filter(Boolean));
 }
 
@@ -327,23 +494,56 @@ const isNewLibrary = (entry, comp) =>
   entrySources(entry, comp).some((s) => NEW_LIBRARY_SOURCES.includes(s));
 const isShadcn = (entry, comp) => entrySources(entry, comp).includes('shadcn');
 
+// Exceptions are exact, reasoned and capped (security group D): the rule
+// must be one of the three canonical names verbatim ('all', 'quota' or a
+// substring waives nothing), the reason must be >= 20 chars, at most one
+// exception per rule and at most MAX_SOURCE_MIX_EXCEPTIONS in total.
+export const SOURCE_MIX_EXCEPTION_RULES = {
+  'source-mix-quota': 'quota',
+  'shadcn-interactive': 'shadcn',
+  'html-non-vanilla': 'html-non-vanilla',
+};
+export const MAX_SOURCE_MIX_EXCEPTIONS = 2;
+export const MIN_EXCEPTION_REASON = 20;
 function exceptionRuleKind(rule) {
-  const r = lower(rule);
-  if (!r) return null;
-  if (r.includes('shadcn')) return 'shadcn';
-  if (r.includes('html') || r.includes('vanilla') || r.includes('non-vanilla')) return 'html-non-vanilla';
-  if (r === 'all' || r.includes('quota') || r.includes('source') || r.includes('mix') ||
-      r.includes('new-library') || r.includes('new_library') || r.includes('library') || r.includes('40')) {
-    return 'quota';
-  }
-  return 'unknown';
+  return SOURCE_MIX_EXCEPTION_RULES[String(rule ?? '')] ?? null;
+}
+export function validateSourceMixExceptions(exceptions) {
+  const manual = [];
+  const waived = new Set();
+  const failures = [];
+  const list = Array.isArray(exceptions) ? exceptions : [];
+  list.forEach((ex, idx) => {
+    const rule = isObj(ex) ? ex.rule : null;
+    const reason = isObj(ex) && typeof ex.reason === 'string' && ex.reason.trim()
+      ? ex.reason.trim() : null;
+    const kind = exceptionRuleKind(rule);
+    manual.push({ rule: rule ?? null, reason, kind, auto: false });
+    if (idx >= MAX_SOURCE_MIX_EXCEPTIONS) {
+      failures.push('source-mix exception cap: more than ' + MAX_SOURCE_MIX_EXCEPTIONS +
+        ' manual exceptions recorded — exception for rule "' + (rule ?? '(missing)') +
+        '" waives nothing; fix the plan instead of stacking exceptions');
+    } else if (!kind) {
+      failures.push('source-mix exception rule "' + (rule ?? '(missing)') +
+        '" is not an exact rule name (source-mix-quota | shadcn-interactive | html-non-vanilla) — recorded but waives nothing');
+    } else if (!reason || reason.length < MIN_EXCEPTION_REASON) {
+      failures.push('source-mix exception for rule "' + rule + '" has no reason of at least ' +
+        MIN_EXCEPTION_REASON + ' characters — exceptions are never silent or perfunctory; ' +
+        'add {rule, reason:"<why this build cannot meet the rule>"} or remove the exception');
+    } else if (waived.has(kind)) {
+      failures.push('source-mix exception cap: duplicate exception for rule "' + rule +
+        '" — one exception per rule; the duplicate waives nothing');
+    } else {
+      waived.add(kind);
+    }
+  });
+  return { manual, waived, failures };
 }
 
 // Source-mix quota evaluation. Pure: caller supplies the plan entries,
 // the catalogue (Map | array | {components}), the resolved stack and the
-// brief's manual exceptions. `catalogueReadable: false` downgrades the
-// quota to a warning (strict mode in the validator turns that into a
-// FAIL) instead of failing on unverifiable data.
+// brief's manual exceptions. `catalogueReadable: false` FAILs: quota on
+// unverifiable data is not a pass (security group D).
 export function evaluateSourceMix({
   plan = [], catalogue = null, resolvedStack = DEFAULT_STACK,
   exceptions = [], catalogueReadable = true, surface = null, composition = null,
@@ -353,24 +553,9 @@ export function evaluateSourceMix({
   const map = catalogueMap(catalogue);
   const frameworkKey = STACK_FRAMEWORK[resolvedStack] || 'react';
 
-  const manual = [];
-  const waived = new Set();
-  for (const ex of Array.isArray(exceptions) ? exceptions : []) {
-    const rule = isObj(ex) ? ex.rule : null;
-    const reason = isObj(ex) && typeof ex.reason === 'string' && ex.reason.trim()
-      ? ex.reason.trim() : null;
-    const kind = exceptionRuleKind(rule);
-    manual.push({ rule: rule ?? null, reason, kind, auto: false });
-    if (!reason) {
-      failures.push('source-mix exception for rule "' + (rule ?? '(missing)') +
-        '" has no reason — exceptions are never silent; add {rule, reason} or remove the exception');
-    } else if (kind === 'unknown' || kind === null) {
-      warnings.push('source-mix exception rule "' + (rule ?? '(missing)') +
-        '" does not name a known rule (source-mix-quota | shadcn-interactive | html-non-vanilla); recorded but waives nothing');
-    } else {
-      waived.add(kind);
-    }
-  }
+  const { manual, waived, failures: exceptionFailures } =
+    validateSourceMixExceptions(exceptions);
+  failures.push(...exceptionFailures);
 
   // Unique planned ids (a duplicated id must not inflate the share).
   const seen = new Set();
@@ -386,15 +571,47 @@ export function evaluateSourceMix({
   // v20.6 family/source caps + bespoke-frameless quota exclusion.
   const marketing = ['landing', 'commerce', 'local-business', 'portfolio', 'editorial', 'devtools'].includes(lower(surface));
   const familyCounts = new Map(); const sourceCounts = new Map();
-  let watermelonSmoothui = 0; const bespokeFrameless = [];
+  let watermelonSmoothui = 0;
+  // Bespoke-frameless quota exclusion is capped and evidence-bound
+  // (security group D): at most min(2, ceil(plan/3)) entries, each with
+  // catalogue framing evidence (framing none|hairline, box_load <= 1) or
+  // a recorded bespoke_evidence string (>= 20 chars) naming its section.
+  // An unevidenced or over-cap claim FAILs and stays in the denominator.
+  const bespokeCap = Math.min(2, Math.ceil(total / 3));
+  const bespokeFrameless = [];
+  const bespokeClaimed = entries.filter((e) =>
+    e.bespoke_frameless === true || e.kind === 'bespoke-frameless');
+  for (const entry of bespokeClaimed) {
+    const comp = map.get(entry.catalogue_id) || null;
+    const catalogueEvidence = comp &&
+      ['none', 'hairline'].includes(lower(comp.framing)) &&
+      Number(comp.box_load ?? 99) <= 1;
+    const recordedEvidence =
+      typeof (entry.bespoke_evidence ?? entry.evidence) === 'string' &&
+      (entry.bespoke_evidence ?? entry.evidence).trim().length >= 20 &&
+      typeof entry.section === 'string' && entry.section.trim();
+    if (!catalogueReadable) continue; // unreadable catalogue FAILs below
+    if (!catalogueEvidence && !recordedEvidence) {
+      failures.push('bespoke-frameless claim for "' + entry.catalogue_id +
+        '" has no evidence — catalogue framing is "' + (comp?.framing ?? 'unknown') +
+        '" (box_load ' + (comp?.box_load ?? 'unknown') + ') and no bespoke_evidence ' +
+        '(>= 20 chars) + section is recorded; the entry stays in the quota denominator');
+    } else if (bespokeFrameless.length >= bespokeCap) {
+      failures.push('bespoke-frameless cap: "' + entry.catalogue_id + '" exceeds the cap of ' +
+        bespokeCap + ' excluded entr' + (bespokeCap === 1 ? 'y' : 'ies') + ' for a plan of ' +
+        total + ' — bespoke sections cannot swallow the quota denominator');
+    } else {
+      bespokeFrameless.push(entry.catalogue_id);
+    }
+  }
   for (const entry of entries) {
     const comp = map.get(entry.catalogue_id) || null;
-    const fam = lower(comp?.family || entry.family || '');
+    // Family/source from the catalogue only; plan-entry claims ignored.
+    const fam = lower(comp?.family || '');
     if (fam) familyCounts.set(fam, (familyCounts.get(fam) || 0) + 1);
-    const src = lower(comp?.source || entry.source || '');
+    const src = lower(comp?.source || '');
     if (src) sourceCounts.set(src, (sourceCounts.get(src) || 0) + 1);
     if (entrySources(entry, comp).some((x) => x === 'watermelon' || x === 'smoothui')) watermelonSmoothui++;
-    if (entry.bespoke_frameless === true || entry.kind === 'bespoke-frameless') bespokeFrameless.push(entry.catalogue_id);
   }
   const familyCaps = { hero: 1, cta: 1, 'animation-transition': 2 };
   if (marketing || composition) {
@@ -429,12 +646,17 @@ export function evaluateSourceMix({
 
   for (const entry of entries) {
     const comp = map.get(entry.catalogue_id) || null;
-    const family = lower(comp?.family || entry.family || '');
+    if (catalogueReadable && !comp && !bespokeFrameless.includes(entry.catalogue_id)) {
+      failures.push('source-mix: planned id "' + entry.catalogue_id +
+        '" is not in the catalogue — source/lineage/family cannot be verified from ' +
+        'plan-entry claims; pick a registered catalogue id');
+    }
+    const family = lower(comp?.family || '');
     if (INTERACTIVE_FAMILIES.includes(family)) interactiveFamilies.push(family);
     if (isShadcn(entry, comp)) shadcn += 1;
     if (isNewLibrary(entry, comp)) newLibraryTotal += 1;
     if (!catalogueReadable) continue;
-    if (entry.bespoke_frameless === true || entry.kind === 'bespoke-frameless') continue; // excluded from denominator, recorded below
+    if (bespokeFrameless.includes(entry.catalogue_id)) continue; // capped+evidenced exclusion, recorded below
     if (familyCoverable(family)) {
       coverable += 1;
       if (isNewLibrary(entry, comp)) newLibrary += 1;
@@ -463,10 +685,13 @@ export function evaluateSourceMix({
   let shadcnPass = null;
 
   if (!catalogueReadable) {
-    warnings.push('source-mix quota not verified: catalogue unreadable — quota, shadcn rule and ' +
-      'family coverage cannot be checked (strict mode fails on this)');
-    quotaPass = null;
-    shadcnPass = null;
+    // Fail closed by default (security group D): an unreadable catalogue
+    // means quota/shadcn/coverage are unverifiable, which is a FAIL, not
+    // a warning a non-strict run waves through.
+    failures.push('source-mix quota not verified: catalogue unreadable — quota, shadcn rule and ' +
+      'family coverage cannot be checked; restore core/components-library/catalogue.json');
+    quotaPass = false;
+    shadcnPass = false;
   } else if (applies) {
     quotaPass = coverable === 0 || share >= SOURCE_MIX_MIN_SHARE;
     if (!quotaPass && !waived.has('quota')) {
@@ -480,7 +705,7 @@ export function evaluateSourceMix({
       const comp = map.get(entry.catalogue_id) || null;
       if (!isShadcn(entry, comp)) continue;
       const jobs = SHADCN_PRIMITIVE_JOBS[entry.catalogue_id];
-      const fam = lower(comp?.family || entry.family || '');
+      const fam = lower(comp?.family || '');
       if (jobs && !jobs.includes(fam) && !interactiveFamilies.some((f) => jobs.includes(f))) {
         failures.push(`source-mix shadcn rule: "${entry.catalogue_id}" planned as family "${fam}" is plan pollution — this primitive serves ${jobs.join('|')}; use it as a primitive in a genuinely interactive section or drop it (v20.6)`);
       }
@@ -525,59 +750,102 @@ export function evaluateSourceMix({
     watermelon_smoothui: watermelonSmoothui,
     watermelon_smoothui_share: total ? Math.round(watermelonSmoothui / total * 1000) / 1000 : null,
     bespoke_frameless_excluded: bespokeFrameless,
+    bespoke_frameless_cap: bespokeCap,
     failures,
     warnings,
   };
 }
 
 // ---------- import / twin evidence ----------
+// An import inside a comment or a string literal is not an import.
 export function importsFromSource(text) {
-  const src = String(text || '')
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/^\s*\/\/.*$/gm, ' ');
-  const out = [];
-  const patterns = [
-    /\bimport\s+(?:type\s+)?(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]/g,
-    /\bexport\s+(?:type\s+)?[^'";]*?\s+from\s+['"]([^'"]+)['"]/g,
-    /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-    /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-  ];
-  for (const re of patterns) {
-    let m;
-    while ((m = re.exec(src)) !== null) out.push(m[1]);
-  }
-  return out;
+  return importStatementsFromSource(text).map((s) => s.specifier);
 }
 
-// Import statements with their local binding names (for Astro client:*
-// island association). Side-effect / dynamic imports have no bindings.
+// Import statements with local binding names. Kinds: 'import' (static),
+// 'dynamic' (import()/require with an assignment binding), 'reexport'
+// (export ... from — binds nothing locally, never usage evidence) and
+// 'side-effect' (no binding, never rendered usage).
 export function importStatementsFromSource(text) {
-  const src = String(text || '')
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/^\s*\/\/.*$/gm, ' ');
+  const lex = lexedText(text);
+  const src = lex.code;
   const out = [];
-  const re = /\bimport\s+(?:type\s+)?([^'";]*?)(?:\s+from\s+)?['"]([^'"]+)['"]/g;
-  let m;
-  while ((m = re.exec(src)) !== null) {
-    const clause = (m[1] || '').trim();
-    const bindings = [];
-    if (clause && !clause.startsWith('(')) {
-      const named = clause.match(/\{([^}]*)\}/);
-      if (named) {
-        for (const part of named[1].split(',')) {
-          const name = part.trim().split(/\s+as\s+/).pop()?.trim();
-          if (name && /^[A-Za-z_$][\w$]*$/.test(name)) bindings.push(name);
+  const push = (specifier, bindingDetails, kind) => {
+    out.push({
+      specifier,
+      bindings: bindingDetails.map((b) => b.name),
+      bindingDetails,
+      kind,
+    });
+  };
+  const parseClause = (clause) => {
+    const details = [];
+    const named = clause.match(/\{([^}]*)\}/);
+    if (named) {
+      for (const part of named[1].split(',')) {
+        const seg = part.trim().replace(/^type\s+/, '');
+        if (!seg) continue;
+        const [imported, local] = seg.split(/\s+as\s+/).map((x) => x.trim());
+        const name = local || imported;
+        if (name && /^[A-Za-z_$][\w$]*$/.test(name)) {
+          details.push({ name, imported, kind: 'named' });
         }
       }
-      const head = clause.replace(/\{[^}]*\}/, '').replace(/,/g, ' ').trim();
-      const ns = head.match(/\*\s+as\s+([A-Za-z_$][\w$]*)/);
-      if (ns) bindings.push(ns[1]);
-      else if (/^[A-Za-z_$][\w$]*$/.test(head)) bindings.push(head);
     }
-    out.push({ specifier: m[2], bindings });
+    const head = clause.replace(/\{[^}]*\}/, '').replace(/,/g, ' ').trim();
+    const ns = head.match(/\*\s+as\s+([A-Za-z_$][\w$]*)/);
+    if (ns) details.push({ name: ns[1], imported: '*', kind: 'namespace' });
+    else if (/^[A-Za-z_$][\w$]*$/.test(head)) {
+      details.push({ name: head, imported: 'default', kind: 'default' });
+    }
+    return details;
+  };
+  let m;
+  const staticRe = /\bimport\s+(?:type\s+)?([^'";]*?)(?:\s+from\s+)?['"]([^'"]+)['"]/g;
+  while ((m = staticRe.exec(src)) !== null) {
+    if (lex.insideString(m.index)) continue;
+    const clause = (m[1] || '').trim();
+    if (clause.startsWith('(')) continue; // dynamic, handled below
+    const details = clause ? parseClause(clause) : [];
+    push(m[2], details, details.length ? 'import' : 'side-effect');
   }
-  for (const spec of importsFromSource(text)) {
-    if (!out.some((s) => s.specifier === spec)) out.push({ specifier: spec, bindings: [] });
+  const reexportRe = /\bexport\s+(?:type\s+)?[^'";]*?\s+from\s+['"]([^'"]+)['"]/g;
+  while ((m = reexportRe.exec(src)) !== null) {
+    if (lex.insideString(m.index)) continue;
+    push(m[1], [], 'reexport');
+  }
+  // Dynamic import / require with an assignment binding:
+  //   const X = lazy(() => import('...'))   const X = await import('...')
+  //   const { default: X } = await import('...')   const X = require('...')
+  const dynamicRe = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*|\{[^}]*\})\s*=\s*(?:[A-Za-z_$][\w$.]*\s*\(\s*(?:\(\s*\)\s*=>\s*)?|\(\s*\)\s*=>\s*|await\s+)?(?:import\s*\(|require\s*\()\s*['"]([^'"]+)['"]/g;
+  const dynamicSpans = [];
+  while ((m = dynamicRe.exec(src)) !== null) {
+    if (lex.insideString(m.index)) continue;
+    dynamicSpans.push(m.index);
+    const target = m[1].trim();
+    const details = [];
+    if (target.startsWith('{')) {
+      for (const part of target.slice(1, -1).split(',')) {
+        const seg = part.trim();
+        if (!seg) continue;
+        const [imported, local] = seg.split(/\s*:\s*/).map((x) => x.trim());
+        const name = local || imported;
+        if (name && /^[A-Za-z_$][\w$]*$/.test(name)) {
+          details.push({ name, imported, kind: 'named' });
+        }
+      }
+    } else {
+      details.push({ name: target, imported: 'default', kind: 'default' });
+    }
+    push(m[2], details, 'dynamic');
+  }
+  // Bare dynamic import()/require() with no binding: recorded, but it is
+  // not rendered usage and cannot verify a planned component.
+  const bareRe = /\b(?:import|require)\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+  while ((m = bareRe.exec(src)) !== null) {
+    if (lex.insideString(m.index)) continue;
+    if (out.some((s) => s.specifier === m[1] && s.kind === 'dynamic')) continue;
+    push(m[1], [], 'side-effect');
   }
   return out;
 }
@@ -588,54 +856,157 @@ const specExt = (p) => {
   return m ? m[1].toLowerCase() : null;
 };
 
-// Does an import specifier resolve to this catalogue entry? Matches on
-// suite folder + basename (without extension), accepting relative paths,
-// the @/ alias, library paths (components/library/<suite>/<File>,
-// components-library/<suite>/<File>) and the core catalogue path. A bare
-// relative/@-aliased basename (a copied-in component file) also counts.
+// Does an import specifier resolve to this catalogue entry's LIBRARY
+// path? The specifier must end with the catalogue path below
+// components-library/ (suite + file, templates keep both segments) and
+// be rooted at components/library/, components-library/ or the core
+// catalogue path. A bare relative/@-aliased basename (./AuroraHero, a
+// hand-rolled namesake) does NOT match — copied-in files verify by
+// content instead (see importEvidence catalogueContents).
 export function specifierMatchesComponent(specifier, comp) {
   if (!specifier || !comp?.path) return false;
   const spec = String(specifier).split(/[?#]/)[0].replace(/\\/g, '/');
-  const specStem = stripExt(spec);
-  const pathParts = String(comp.path).replace(/\\/g, '/').split('/');
-  const base = stripExt(pathParts[pathParts.length - 1]);
-  const suite = pathParts.length >= 2 ? pathParts[pathParts.length - 2] : null;
-  const specParts = specStem.split('/').filter((p) => p && p !== '.');
-  const specBase = specParts[specParts.length - 1];
-  if (specBase !== base) return false;
-  if (suite && specParts.length >= 2 && specParts[specParts.length - 2] === suite) return true;
-  if (/^(\.\/|\.\.\/|@\/|~\/|\/)/.test(spec)) return true;
-  if (specParts.includes('components-library') || specParts.includes('library')) return true;
-  return false;
+  const specParts = stripExt(spec).split('/').filter((p) => p && p !== '.');
+  const compPath = String(comp.path).replace(/\\/g, '/');
+  const libIdx = compPath.indexOf('components-library/');
+  const rel = libIdx >= 0
+    ? compPath.slice(libIdx + 'components-library/'.length)
+    : compPath.split('/').slice(-2).join('/');
+  const relParts = stripExt(rel).split('/').filter(Boolean);
+  if (specParts.length <= relParts.length) return false;
+  const tail = specParts.slice(-relParts.length);
+  if (!tail.every((part, i) => part === relParts[i])) return false;
+  const before = specParts.slice(0, -relParts.length);
+  const last = before[before.length - 1];
+  const prev = before[before.length - 2];
+  return last === 'components-library' ||
+    (last === 'library' && prev === 'components');
+}
+
+const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const kebabName = (name) => name
+  .replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+// Rendered usage of an imported binding in the same file: a JSX/Vue/
+// Svelte/Astro tag (<Binding, <binding-kebab, namespace <Ns.Member where
+// Member is the catalogue file base), createElement/h/jsx(Binding), or a
+// component/element route slot. A mention in a string/comment (masked
+// away), a dead const, or a re-export is not rendered usage.
+export function bindingRendered(maskedText, detail, comp) {
+  const name = escapeRe(detail.name);
+  const base = comp?.path
+    ? stripExt(String(comp.path).replace(/\\/g, '/').split('/').pop())
+    : null;
+  if (detail.kind === 'namespace') {
+    if (!base) return false;
+    const member = escapeRe(base);
+    return new RegExp('<' + name + '\\.' + member + '\\b').test(maskedText) ||
+      new RegExp('\\b(?:createElement|h|jsx|jsxs)\\s*\\(\\s*' + name + '\\.' + member + '\\b').test(maskedText);
+  }
+  return new RegExp('<' + name + '(?=[\\s/>]|\\.)').test(maskedText) ||
+    new RegExp('<' + escapeRe(kebabName(detail.name)) + '(?=[\\s/>])').test(maskedText) ||
+    new RegExp('\\b(?:createElement|h|jsx|jsxs)\\s*\\(\\s*' + name + '\\b').test(maskedText) ||
+    new RegExp('\\b(?:component|element|Component|Element)\\s*(?::\\s*|=\\s*\\{\\s*)' + name + '\\b').test(maskedText);
+}
+
+// Token-multiset Dice similarity of two source texts (comments masked,
+// strings kept — class names are content). Used to verify a copied-in
+// component file really is the catalogue component, and that a library
+// file present in the scanned tree is not a dummy namesake.
+export function contentSimilarity(a, b) {
+  const tokens = (t) => {
+    const map = new Map();
+    for (const tok of lexedText(t).code.toLowerCase().match(/[a-z0-9]+/g) || []) {
+      map.set(tok, (map.get(tok) || 0) + 1);
+    }
+    return map;
+  };
+  const ma = tokens(a);
+  const mb = tokens(b);
+  let shared = 0;
+  let total = 0;
+  for (const [tok, n] of ma) { total += n; shared += Math.min(n, mb.get(tok) || 0); }
+  for (const n of mb.values()) total += n;
+  return total ? (2 * shared) / total : 0;
+}
+
+const RESOLVE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs',
+  '.vue', '.svelte', '.astro', '.html', '/index.tsx', '/index.ts',
+  '/index.jsx', '/index.js'];
+function normalisePath(p) {
+  const parts = [];
+  for (const seg of String(p).replace(/\\/g, '/').split('/')) {
+    if (!seg || seg === '.') continue;
+    if (seg === '..') parts.pop();
+    else parts.push(seg);
+  }
+  return parts.join('/');
+}
+// Resolve an import specifier to a file in the scanned tree, if present.
+function resolveSpecifierFile(fromPath, specifier, fileList) {
+  const spec = String(specifier).split(/[?#]/)[0].replace(/\\/g, '/');
+  const candidates = new Set();
+  if (spec.startsWith('./') || spec.startsWith('../')) {
+    const dir = String(fromPath || '').replace(/\\/g, '/').split('/').slice(0, -1).join('/');
+    candidates.add(normalisePath(dir + '/' + spec));
+  } else if (spec.startsWith('@/') || spec.startsWith('~/')) {
+    candidates.add(normalisePath(spec.slice(2)));
+  } else if (spec.startsWith('/')) {
+    candidates.add(normalisePath(spec));
+  } else {
+    candidates.add(normalisePath(spec));
+  }
+  const relative = spec.startsWith('./') || spec.startsWith('../');
+  for (const file of fileList) {
+    const fp = normalisePath(file.path);
+    for (const cand of candidates) {
+      for (const ext of RESOLVE_EXTS) {
+        if (fp === cand + ext) return file;
+        // Alias/bare specifiers resolve by path suffix; relative ones
+        // must land exactly where they point.
+        if (!relative && fp.endsWith('/' + cand + ext)) return file;
+      }
+    }
+  }
+  return null;
 }
 
 const hasUseClient = (text) =>
-  /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*['"]use client['"]\s*;?/.test(String(text || ''));
+  /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*['"]use client['"]\s*;?/
+    .test(lexedText(text).code);
 
 const isInteractiveEntry = (entry, comp) =>
-  INTERACTIVE_FAMILIES.includes(lower(comp?.family || entry?.family || ''));
+  INTERACTIVE_FAMILIES.includes(lower(comp?.family || ''));
 
 // Per-stack built evidence for the planned ids.
-//   files: [{path, text}] scanned source (target tree).
-//   twinSources: {catalogue_id: text} vanilla twin source (html stack),
-//     used for the behaviour check; omit when unreadable.
+//   files: [{path, text}] scanned source (target tree). Tests/docs/
+//     fixtures/stories and build output are excluded — they never prove
+//     the build renders a component.
+//   twinSources: {catalogue_id: text} vanilla twin source (html stack).
+//   catalogueContents: {catalogue_id: text} catalogue component source,
+//     used to verify copied-in files by content and to reject dummy
+//     namesakes sitting at a library path in the scanned tree. When
+//     omitted, only the library-path route verifies (a copied-in file
+//     outside the library path cannot be content-checked).
+// Evidence law (security group D): comments/strings prove nothing; the
+// import must resolve to the catalogue library path (or a content-
+// verified copy); the imported binding must be RENDERED in app source;
+// an unreadable catalogue FAILs by default.
 // Returns verified / missing ids plus failures and warnings. Marker
 // presence is evaluated separately by evaluateComponentPlan.
 export function importEvidence({
   plan = [], catalogue = null, resolvedStack = DEFAULT_STACK,
   files = [], exceptions = [], catalogueReadable = true, twinSources = {},
+  catalogueContents = {},
 } = {}) {
   const failures = [];
   const warnings = [];
   const verified = [];
   const missing = [];
   const map = catalogueMap(catalogue);
-  const waived = new Set(
-    (Array.isArray(exceptions) ? exceptions : [])
-      .filter((ex) => isObj(ex) && typeof ex.reason === 'string' && ex.reason.trim())
-      .map((ex) => exceptionRuleKind(ex.rule))
-      .filter(Boolean),
-  );
+  const { waived, failures: exceptionFailures } =
+    validateSourceMixExceptions(exceptions);
+  failures.push(...exceptionFailures);
 
   const seen = new Set();
   const entries = [];
@@ -647,19 +1018,29 @@ export function importEvidence({
   }
   if (!entries.length) return { verified, missing, failures, warnings, stack: resolvedStack };
 
-  if (!catalogueReadable) {
-    warnings.push('import verification skipped: catalogue unreadable — planned ids cannot be ' +
-      'resolved to component files (strict mode fails on this)');
-    return { verified, missing: entries.map((e) => e.catalogue_id), failures, warnings, stack: resolvedStack, skipped: true };
+  if (!catalogueReadable || map.size === 0) {
+    failures.push('import verification failed: catalogue unreadable or empty — planned ids ' +
+      'cannot be resolved to component files; restore core/components-library/catalogue.json ' +
+      '(an unreadable catalogue is a FAIL by default, not a marker-only pass)');
+    return {
+      verified, missing: entries.map((e) => e.catalogue_id),
+      failures, warnings, stack: resolvedStack, skipped: true,
+    };
   }
 
-  const fileList = (files || []).map((f) => ({
-    path: String(f.path || ''),
-    text: String(f.text || ''),
-    statements: importStatementsFromSource(f.text || ''),
-  }));
-  const allText = fileList.map((f) => f.text).join('\n');
-  const hasBehaviour = /<script[\s>]/i.test(allText) || /data-behaviour\s*=/i.test(allText);
+  const fileList = (files || [])
+    .filter((f) => isEvidencePath(f.path))
+    .map((f) => {
+      const text = String(f.text || '');
+      return {
+        path: String(f.path || ''),
+        text,
+        lex: lexedText(text),
+        statements: importStatementsFromSource(text),
+      };
+    });
+  const hasBehaviour = fileList.some((f) =>
+    /<script[\s>]/i.test(f.lex.masked) || /data-behaviour\s*=/i.test(f.lex.masked));
 
   for (const entry of entries) {
     const id = entry.catalogue_id;
@@ -672,8 +1053,7 @@ export function importEvidence({
     }
 
     if (resolvedStack === 'html-css-js') {
-      const isVanilla = entrySources(entry, comp).includes('vanilla') ||
-        lower(comp.source) === 'vanilla';
+      const isVanilla = lower(comp.source) === 'vanilla';
       if (!isVanilla) {
         if (waived.has('html-non-vanilla')) {
           verified.push(id);
@@ -683,22 +1063,34 @@ export function importEvidence({
           missing.push(id);
           failures.push('component-plan: planned id "' + id + '" (source "' + (comp.source || 'unknown') +
             '") is not a vanilla twin but the stack is html-css-js — plan the vanilla twin or record ' +
-            'source_mix_exceptions=[{rule:"html-non-vanilla", reason:"..."}]');
+            'source_mix_exceptions=[{rule:"html-non-vanilla", reason:"<at least 20 characters>"}]');
         }
         continue;
       }
       const twinFile = String(comp.path || '').split('/').pop();
-      const referenced = twinFile && fileList.some((f) =>
-        f.path.split('/').pop() === twinFile || f.text.includes(twinFile));
-      if (!referenced) {
+      const twinText = twinSources[id];
+      // Inclusion = a real href/src/include/fetch reference to the twin
+      // file in code/markup (not a comment/string mention), or a copy of
+      // the twin in the tree whose content matches the catalogue twin.
+      const refRe = new RegExp(
+        '\\b(?:href|src|data-include|include)\\s*=\\s*["\'][^"\']*' + escapeRe(twinFile) + '["\']' +
+        '|\\b(?:fetch|import)\\s*\\(\\s*["\'][^"\']*' + escapeRe(twinFile) + '["\']', 'i');
+      const referenced = twinFile && fileList.some((f) => {
+        const m = f.lex.code.match(refRe);
+        return m && !f.lex.insideString(m.index);
+      });
+      const copied = twinFile && typeof twinText === 'string' && fileList.some((f) =>
+        f.path.split('/').pop() === twinFile &&
+        contentSimilarity(f.text, twinText) >= 0.6);
+      if (!referenced && !copied) {
         missing.push(id);
         failures.push('component-plan: planned vanilla twin "' + id + '" (' + twinFile +
           ') is not included in the built tree — no link/script/iframe/include reference to ' +
-          twinFile + ' and no copy of it in the target tree (marker alone is not evidence)');
+          twinFile + ' and no content-matching copy of it in the target tree ' +
+          '(a filename mention in a comment/string, or a dummy namesake file, is not evidence)');
         continue;
       }
-      const twinText = twinSources[id];
-      if (typeof twinText === 'string' && /<script[\s>]/i.test(twinText) && !hasBehaviour) {
+      if (typeof twinText === 'string' && /<script[\s>]/i.test(lexedText(twinText).masked) && !hasBehaviour) {
         missing.push(id);
         failures.push('component-plan: vanilla twin "' + id + '" (' + twinFile + ') carries a ' +
           '<script> behaviour but the built page has no <script> tag or data-behaviour attribute — ' +
@@ -712,13 +1104,13 @@ export function importEvidence({
     if (resolvedStack === 'expo') {
       // Web != native: no catalogue component imports into React Native.
       // Evidence = clean-room native port in components/native/ carrying a
-      // `// catalogue-id: <id>` header, really imported (binding used) by
-      // app/screen source, plus testID="component:<id>" marker (checked
-      // as built marker by evaluateComponentPlan). Marker/comment alone,
-      // an unused port, or a web import all FAIL.
+      // real `// catalogue-id: <id>` header comment, imported by a screen
+      // and RENDERED there, plus testID="component:<id>" marker (checked
+      // as built marker by evaluateComponentPlan).
       const portFiles = fileList.filter((f) =>
-        /(^|\/)components\/native\//.test(f.path)
-        && new RegExp('catalogue-id:\\s*' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(f.text));
+        /(^|\/)components\/native\//.test(f.path.replace(/\\/g, '/'))
+        && f.lex.commentSpans.some((c) => c.start < 2000 &&
+          new RegExp('catalogue-id:\\s*' + escapeRe(id) + '\\b').test(c.text)));
       if (!portFiles.length) {
         missing.push(id);
         failures.push('component-plan: planned component "' + id + '" has no native port for stack "expo" — the catalogue is web code and cannot be imported into React Native; port the pattern clean-room into components/native/ with a "// catalogue-id: ' + id + '" header, import it from a screen, and mark its root testID="component:' + id + '"');
@@ -727,13 +1119,15 @@ export function importEvidence({
       const portNames = portFiles.map((f) => f.path.split('/').pop().replace(/\.[^.]+$/, ''));
       let imported = false;
       for (const file of fileList) {
-        if (/(^|\/)components\/native\//.test(file.path)) continue;
+        if (/(^|\/)components\/native\//.test(file.path.replace(/\\/g, '/'))) continue;
         for (const stmt of file.statements) {
+          if (stmt.kind === 'reexport' || stmt.kind === 'side-effect') continue;
           const base = stmt.specifier.split('/').pop().replace(/\.[^.]+$/, '');
           if (!portNames.includes(base)) continue;
           if (!/(^|\/)native\//.test(stmt.specifier) && !stmt.specifier.includes('components/native')) continue;
-          if (stmt.bindings.length && !stmt.bindings.some((name) =>
-            new RegExp('\\b' + name + '\\b').test(file.text.replace(/^\s*import[\s\S]*?['"][^'"]+['"];?/gm, '')))) continue;
+          const resolved = resolveSpecifierFile(file.path, stmt.specifier, fileList);
+          if (resolved && !portFiles.includes(resolved)) continue;
+          if (!stmt.bindingDetails.some((d) => bindingRendered(file.lex.masked, d, comp))) continue;
           imported = true;
           break;
         }
@@ -741,23 +1135,38 @@ export function importEvidence({
       }
       if (!imported) {
         missing.push(id);
-        failures.push('component-plan: native port for "' + id + '" exists in components/native/ but no screen imports and uses it — an unused port is not evidence');
+        failures.push('component-plan: native port for "' + id + '" exists in components/native/ but no screen imports and renders it — an unused or merely-mentioned port is not evidence');
         continue;
       }
       verified.push(id);
       continue;
     }
 
-    // Framework stacks: an actual import must resolve to the component.
-    // Evidence must come from APP source, not the library itself: a
-    // synced-but-unused library (barrel re-exports, sibling imports
-    // inside components/library or components-library) is not usage.
-    // The imported binding must also be used in that file.
+    // Framework stacks: an actual import must resolve to the catalogue
+    // library path (or a content-verified copy) AND its binding must be
+    // rendered in app source. Evidence must come from APP source, not
+    // the library itself: a synced-but-unused library (barrel
+    // re-exports, sibling imports inside components/library or
+    // components-library) is not usage.
     let found = null;
+    let sawImportNotRendered = false;
+    let sawNamesake = false;
     for (const file of fileList) {
-      if (/(^|\/)(components\/library|components-library)\//.test(file.path)) continue;
+      if (/(^|\/)(components\/library|components-library)\//.test(file.path.replace(/\\/g, '/'))) continue;
       for (const stmt of file.statements) {
-        if (!specifierMatchesComponent(stmt.specifier, comp)) continue;
+        if (stmt.kind === 'reexport' || stmt.kind === 'side-effect') continue;
+        const libraryPath = specifierMatchesComponent(stmt.specifier, comp);
+        const catalogueText = catalogueContents[id];
+        let contentVerified = false;
+        if (!libraryPath || typeof catalogueText === 'string') {
+          const resolved = resolveSpecifierFile(file.path, stmt.specifier, fileList);
+          if (resolved && typeof catalogueText === 'string') {
+            const sim = contentSimilarity(resolved.text, catalogueText);
+            if (libraryPath && sim < 0.45) { sawNamesake = true; continue; }
+            if (!libraryPath && sim >= 0.6) contentVerified = true;
+          }
+        }
+        if (!libraryPath && !contentVerified) continue;
         const ext = specExt(stmt.specifier);
         if (resolvedStack === 'vue' && ext !== 'vue') continue;
         if (resolvedStack === 'svelte' && ext !== 'svelte') continue;
@@ -766,17 +1175,16 @@ export function importEvidence({
         if (resolvedStack === 'astro') {
           const nativeAstro = ext === 'astro' || (!ext && /\.astro$/i.test(comp.path || ''));
           if (!nativeAstro) {
-            // React island: the imported binding must be used with a
-            // client:* directive in the same file.
-            const island = stmt.bindings.length
-              ? stmt.bindings.some((name) =>
-                  new RegExp('<' + name + '\\b[^>]*\\bclient:(load|idle|visible|media|only)\\b').test(file.text))
-              : /\bclient:(load|idle|visible|media|only)\b/.test(file.text);
+            const island = stmt.bindingDetails.some((d) =>
+              new RegExp('<' + escapeRe(d.name) + '\\b[^>]*\\bclient:(load|idle|visible|media|only)\\b')
+                .test(file.lex.masked));
             if (!island) continue;
           }
         }
-        if (stmt.bindings.length && !stmt.bindings.some((name) =>
-          new RegExp('\\b' + name + '\\b').test(file.text.replace(/^\s*import[\s\S]*?['\"][^'\"]+['\"];?/gm, '')))) continue;
+        if (!stmt.bindingDetails.some((d) => bindingRendered(file.lex.masked, d, comp))) {
+          sawImportNotRendered = true;
+          continue;
+        }
         found = { file, stmt };
         break;
       }
@@ -786,14 +1194,20 @@ export function importEvidence({
     if (!found) {
       missing.push(id);
       const hint = resolvedStack === 'vue'
-        ? 'import the .vue adapter/port file for it'
+        ? 'import the .vue adapter/port file for it from the library path and render it'
         : resolvedStack === 'svelte'
-          ? 'import the .svelte adapter/port file for it'
+          ? 'import the .svelte adapter/port file for it from the library path and render it'
           : resolvedStack === 'astro'
-            ? 'import it as a native .astro component or as a React island used with a client:* directive'
-            : 'import the component file (relative, @/ alias or library path)';
-      failures.push('component-plan: planned component "' + id + '" has no import in the scanned ' +
-        'source for stack "' + resolvedStack + '" — a data-component marker alone is not evidence; ' + hint);
+            ? 'import it as a native .astro component or as a React island rendered with a client:* directive'
+            : 'import it from its catalogue library path (components/library/<suite>/<File> or components-library/<suite>/<File>) and render the binding';
+      failures.push('component-plan: planned component "' + id + '" has no import rendered in the scanned ' +
+        'source for stack "' + resolvedStack + '" — a data-component marker alone is not evidence' +
+        (sawNamesake
+          ? '; a file at the library path does not match the catalogue component content (dummy namesake)'
+          : sawImportNotRendered
+            ? '; it is imported but the binding is never rendered (dead import / mention in a string or comment)'
+            : '') +
+        '; ' + hint);
       continue;
     }
     verified.push(id);
@@ -819,7 +1233,7 @@ export function evaluateComponentPlan({
   // marker-only callers keep the v20.1 behaviour.
   planEntries = null, catalogue = null, catalogueReadable = true,
   resolvedStack = null, sourceFiles = null, exceptions = [],
-  twinSources = {}, concept = null, project = null, conceptBuilds = null,
+  twinSources = {}, catalogueContents = {}, concept = null, project = null, conceptBuilds = null,
 } = {}) {
   const plannedU = uniq(planned);
   const builtU = uniq(built);
@@ -852,6 +1266,11 @@ export function evaluateComponentPlan({
     warnings.push('component-plan overlap ' + maxOverlap + ' > 0.5 vs recent build "' + overlaps[0].project + '" (diversity baton threshold) — consider swapping a section variant');
   }
 
+  if (plannedU.length && catalogueReadable === false &&
+      (sourceFiles === null || sourceFiles === undefined)) {
+    failures.push('component-plan: catalogue unreadable — planned ids cannot be verified ' +
+      '(FAIL by default, not a marker-only pass)');
+  }
   let imports = null;
   if (sourceFiles !== null && sourceFiles !== undefined) {
     imports = importEvidence({
@@ -864,6 +1283,7 @@ export function evaluateComponentPlan({
       files: sourceFiles,
       exceptions,
       twinSources,
+      catalogueContents,
     });
     failures.push(...imports.failures);
     warnings.push(...imports.warnings);

@@ -16,8 +16,9 @@
 // sections.json (manifest, for layout), build.lock.json (maintained here).
 // Palette/type draws come from scripts/roll-brief.mjs (called, not edited).
 
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, dirname } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
+import { join, relative, dirname, resolve } from 'node:path';
+import { containedPath, childEnv } from './lib/safe-path.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,7 @@ import { parseOklch, formatOklch, contrastRatio, solveLightness, generateScale, 
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
-const PROJECT = opt('project', '.');
+const PROJECT = resolve(opt('project', '.'));
 const AXIS = opt('axis');
 const SECTION = opt('section');
 const INIT = args.includes('--init');
@@ -44,22 +45,24 @@ const readJson = (p, d) => { try { return JSON.parse(readFileSync(p, 'utf8')); }
 // has no tokens.css at all (never synced over a real tokens.css).
 const tokensPaths = (() => {
   const tokens = ['src/tokens.css', 'app/tokens.css', 'src/app/tokens.css', 'tokens.css']
-    .map((p) => join(PROJECT, p)).filter((p) => existsSync(p));
+    .map((p) => containedPath(PROJECT, p)).filter((p) => existsSync(p));
   if (tokens.length) return tokens;
-  return ['src/globals.css', 'globals.css'].map((p) => join(PROJECT, p)).filter((p) => existsSync(p)).slice(0, 1);
+  return ['src/globals.css', 'globals.css'].map((p) => containedPath(PROJECT, p)).filter((p) => existsSync(p)).slice(0, 1);
 })();
 const tokensPath = tokensPaths[0];
-const briefPath = join(PROJECT, 'design-brief.json');
-const manifestPath = ['sections.json', 'src/sections.json'].map((p) => join(PROJECT, p)).find((p) => existsSync(p)) || join(PROJECT, 'sections.json');
-const lockPath = join(PROJECT, 'build.lock.json');
+const briefPath = containedPath(PROJECT, 'design-brief.json');
+const manifestPath = ['sections.json', 'src/sections.json'].map((p) => containedPath(PROJECT, p)).find((p) => existsSync(p)) || containedPath(PROJECT, 'sections.json');
+const lockPath = containedPath(PROJECT, 'build.lock.json');
 
 function hashTree() {
   const files = {};
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       if (['node_modules', '.git', '.next', 'dist', 'build'].includes(name)) continue;
-      const p = join(dir, name);
-      if (statSync(p).isDirectory()) walk(p);
+      const p = containedPath(PROJECT, relative(PROJECT, join(dir, name)));
+      const st = lstatSync(p);
+      if (st.isSymbolicLink()) throw new Error(`reroll: refusing symlinked path inside project: ${relative(PROJECT, p)}`);
+      if (st.isDirectory()) walk(p);
       else if (p !== lockPath) files[relative(PROJECT, p)] = sha(readFileSync(p));
     }
   };
@@ -148,7 +151,7 @@ const VOICE_FONTS = {
 };
 function rollBrief(seed) {
   const here = dirname(fileURLToPath(import.meta.url));
-  const out = execFileSync(process.execPath, [join(here, 'roll-brief.mjs'), '--seed', String(seed)], { encoding: 'utf8' });
+  const out = execFileSync(process.execPath, [join(here, 'roll-brief.mjs'), '--seed', String(seed)], { encoding: 'utf8', env: childEnv(), timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
   return JSON.parse(out);
 }
 function replaceVars(css, updates /* {light:{},dark:{}} */) {
@@ -161,10 +164,10 @@ function replaceVars(css, updates /* {light:{},dark:{}} */) {
       let b = body;
       for (const [k, v] of Object.entries(vars)) {
         const re = new RegExp(`(${k.replace(/[-]/g, '\\-')}\\s*:\\s*)[^;]+;`);
-        if (re.test(b)) b = b.replace(re, `$1${v};`);
+        if (re.test(b)) b = b.replace(re, (_m, g1) => `${g1}${v};`);
         else if (first) b += `  ${k}: ${v};\n`; // append missing once, update everywhere it exists
       }
-      return whole.replace(body, b);
+      return whole.replace(body, () => b);
     });
     if (!done && Object.keys(vars).length) return out + `\n:root {\n${Object.entries(vars).map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n`;
     return out;
@@ -271,9 +274,11 @@ if (AXIS === 'layout') {
     swaps.push(`${s.id}: ${s.variant} -> ${next.id}`);
     s.variant = next.id;
     if (next.file && s.file) {
-      const src = join(PROJECT, next.file);
+      let src, dst;
+      try { src = containedPath(PROJECT, next.file); dst = containedPath(PROJECT, s.file); }
+      catch (e) { console.error(`layout re-roll refused: ${e.message}`); process.exit(1); }
       if (!existsSync(src)) { console.error(`Variant file missing: ${next.file}`); process.exit(1); }
-      writeFileSync(join(PROJECT, s.file), readFileSync(src));
+      writeFileSync(dst, readFileSync(src));
       changedFilesExpected.add(s.file);
     }
   }

@@ -10,15 +10,22 @@ $themes = @{
   rose   = @("oklch(0.55 0.19 15)",  "oklch(0.67 0.17 12)")
   amber  = @("oklch(0.60 0.15 70)",  "oklch(0.70 0.14 75)")
 }
-if (-not $themes.ContainsKey($Theme) -and -not (Test-Path (Join-Path $Dir "themes/$Theme.css")) -and -not (Test-Path (Join-Path $PSScriptRoot "../core/themes/$Theme.css"))) { Write-Error "apply-theme: unknown theme '$Theme' (indigo|teal|violet|rose|amber|vercel-mono|linear-indigo|geist-void|geist-porcelain)"; exit 2 }
+# Allowlist BEFORE the theme name touches any path (no ../ traversal).
+$allowedThemes = @("indigo","teal","violet","rose","amber","vercel-mono","linear-indigo","geist-void","geist-porcelain")
+if ($allowedThemes -notcontains $Theme) { Write-Error "apply-theme: unknown theme '$Theme' (indigo|teal|violet|rose|amber|vercel-mono|linear-indigo|geist-void|geist-porcelain)"; exit 2 }
 # Prefer the tokens.css the app actually imports (src/ or app/) over the root reference copy.
 $css = $null
 foreach ($candPath in @((Join-Path $Dir "src/tokens.css"), (Join-Path $Dir "app/tokens.css"))) { if (Test-Path $candPath) { $css = Get-Item $candPath; break } }
 if (-not $css) { $css = Get-ChildItem -Path $Dir -Filter tokens.css -Recurse | Where-Object { $_.FullName -notmatch "node_modules" } | Select-Object -First 1 }
 # Full presets (core/themes/<name>.css, or <project>/themes/<name>.css) replace tokens.css wholesale.
 foreach ($cand in @((Join-Path $Dir "themes/$Theme.css"), (Join-Path $PSScriptRoot "../core/themes/$Theme.css"))) {
-  if ((Test-Path $cand) -and $css) { Copy-Item $cand $css.FullName -Force; Write-Output "apply-theme: preset '$Theme' applied to $($css.FullName)"; exit 0 }
+  if ((Test-Path $cand) -and $css) {
+    if ((Get-Item $cand).Attributes -band [IO.FileAttributes]::ReparsePoint) { Write-Error "apply-theme: refusing symlinked preset"; exit 1 }
+    if ($css.Attributes -band [IO.FileAttributes]::ReparsePoint) { Write-Error "apply-theme: refusing symlinked tokens.css"; exit 1 }
+    Copy-Item $cand $css.FullName -Force; Write-Output "apply-theme: preset '$Theme' applied to $($css.FullName)"; exit 0
+  }
 }
+if ($css -and ($css.Attributes -band [IO.FileAttributes]::ReparsePoint)) { Write-Error "apply-theme: refusing symlinked tokens.css"; exit 1 }
 if (-not $css) { Write-Error "apply-theme: no tokens.css under $Dir"; exit 1 }
 $t = Get-Content $css.FullName -Raw
 $parts = $t -split [regex]::Escape('.dark,[data-theme="dark"]{'), 2

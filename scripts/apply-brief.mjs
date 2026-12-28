@@ -34,6 +34,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOklch, formatOklch, contrastRatio, solveLightness, hexToOklch, gamutMapOklch } from './lib/color.mjs'
 import { loadPaletteRegistry, characterFromBrief, combinationById, NEUTRAL_TEMPLATES, inBands, normHue } from './lib/palette-character.mjs'
+import { sanitizeFontFamily } from './lib/safe-path.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const round = (n, d = 3) => Math.round(n * 10 ** d) / 10 ** d
@@ -52,13 +53,31 @@ export const VOICES = {
   'Industrial Technical': { display: 'Archivo', body: 'IBM Plex Sans', mono: 'IBM Plex Mono' },
   'Geist Precision': { display: 'Geist', body: 'Geist', mono: 'Geist Mono' },
 }
-const fontStack = (family, kind) => kind === 'mono'
-  ? `"${family}",ui-monospace,SFMono-Regular,monospace`
-  : `${family.includes(' ') ? `"${family}"` : family},system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`
+// Font families are allowlisted (letters/digits/space/hyphen) before they
+// reach CSS or a URL — a brief font like `x";}body{display:none` or
+// `Inter&family=Evil` must never break out of its token/link.
+const fontStack = (family, kind) => {
+  const safe = sanitizeFontFamily(family)
+  if (!safe) throw new Error(`apply-brief: font family ${JSON.stringify(family)} is not an allowed family name (letters, digits, spaces, hyphens)`)
+  return kind === 'mono'
+    ? `"${safe}",ui-monospace,SFMono-Regular,monospace`
+    : `${safe.includes(' ') ? `"${safe}"` : safe},system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`
+}
 export function googleFontsHref({ display, body, mono }) {
-  const fams = [...new Set([display, body, mono].filter(Boolean))]
-  const parts = fams.map((f) => 'family=' + f.replace(/ /g, '+') + ':wght@400;500;600;700')
+  const fams = [...new Set([display, body, mono].map(sanitizeFontFamily).filter(Boolean))]
+  const parts = fams.map((f) => 'family=' + f.split(' ').map(encodeURIComponent).join('+') + ':wght@400;500;600;700')
   return 'https://fonts.googleapis.com/css2?' + parts.join('&') + '&display=swap'
+}
+// Token name/value allowlists: names are kebab-case; values may be colours,
+// color-mix/gradient/var() compositions, lengths, or font stacks — never
+// declaration/block breakouts (`;`, `{`, `}`), markup, or url()/expression().
+export const TOKEN_NAME_RE = /^[a-z][a-z0-9-]*$/
+export function assertTokenValue(name, value) {
+  const v = String(value)
+  if (!TOKEN_NAME_RE.test(name)) throw new Error(`apply-brief: token name ${JSON.stringify(name)} is not kebab-case — refused`)
+  if (v.length > 300 || /[;{}<>\\\n\r]/.test(v) || /url\s*\(|image-set\s*\(|expression\s*\(|javascript:|\/\*|\*\/|!important|['\"]/i.test(v))
+    throw new Error(`apply-brief: token --${name} value ${JSON.stringify(v.slice(0, 80))} is not an allowed token value — refused`)
+  return v
 }
 
 // ---------- palette matrix parsing ----------
@@ -321,7 +340,8 @@ export function expandExtracted(extracted) {
     const out = {}
     for (const [k, v] of Object.entries(obj || {})) {
       const key = k.replace(/^--/, '')
-      out[key] = typeof v === 'string' && v.trim().startsWith('#') ? fmt(hexToOklch(v.trim())) : String(v).trim()
+      const value = typeof v === 'string' && v.trim().startsWith('#') ? fmt(hexToOklch(v.trim())) : String(v).trim()
+      out[key] = assertTokenValue(key, value)
     }
     return out
   }
@@ -365,13 +385,14 @@ export function applyTokensToCss(css, light, dark) {
     let body = out.slice(span.start, span.end)
     for (const [name, value] of Object.entries(tokens)) {
       if (value === undefined || value === null) continue
+      assertTokenValue(name, value)
       const re = new RegExp(`(--${name}\\s*:\\s*)([^;]+)(;)`)
       const cur = re.exec(body)
       if (cur) {
-        if (cur[2].trim() !== value) { changes.push(`${label} --${name}: ${cur[2].trim()} -> ${value}`); body = body.replace(re, `$1${value}$3`) }
+        if (cur[2].trim() !== value) { changes.push(`${label} --${name}: ${cur[2].trim()} -> ${value}`); body = body.replace(re, (_m, g1, _g2, g3) => `${g1}${value}${g3}`) }
       } else {
         changes.push(`${label} --${name}: (new) ${value}`)
-        body = body.replace(/\s*$/, '') + `\n  --${name}:${value};\n`
+        body = body.replace(/\s*$/, () => '') + `\n  --${name}:${value};\n`
       }
     }
     out = out.slice(0, span.start) + body + out.slice(span.end)
@@ -448,6 +469,9 @@ function main() {
   // fonts from the voice (explicit brief.fonts wins)
   const voice = VOICES[brief.typographyVoice || brief.voice]
   const fonts = { ...(voice || {}), ...(brief.fonts || {}) }
+  for (const [slot, fam] of Object.entries(fonts)) {
+    if (fam !== undefined && !sanitizeFontFamily(fam)) { console.error(`apply-brief: brief.fonts.${slot} ${JSON.stringify(fam)} is not an allowed font family name`); process.exit(2) }
+  }
   const lightTokens = { ...themes.light }
   if (fonts.body) lightTokens['font-sans'] = fontStack(fonts.body, 'sans')
   if (fonts.display) lightTokens['font-display'] = fontStack(fonts.display, 'sans')
@@ -469,9 +493,9 @@ function main() {
     const href = googleFontsHref(fonts)
     const html = readFileSync(indexPath, 'utf8')
     if (/fonts\.googleapis\.com\/css2\?[^"']*/.test(html)) {
-      indexAfter = html.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"']*/, href)
+      indexAfter = html.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"']*/, () => href)
     } else if (html.includes('</head>')) {
-      indexAfter = html.replace('</head>', `    <link href="${href}" rel="stylesheet" />\n  </head>`)
+      indexAfter = html.replace('</head>', () => `    <link href="${href}" rel="stylesheet" />\n  </head>`)
     }
     if (indexAfter !== null && indexAfter !== html) fontChange = `${indexPath}: font link -> ${href}`
   }

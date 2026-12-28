@@ -33,7 +33,7 @@ services:
       # point it at the pinned kit checkout on the VM (see RUNBOOK.md).
       - /opt/frontend-ui-harness-kit:/kit:ro
     tmpfs:
-      - /tmp/harness-api:size=64m,mode=1777
+      - /tmp/harness-api:size=64m,mode=0700,uid=1000,gid=1000
     read_only: true
     cap_drop:
       - ALL

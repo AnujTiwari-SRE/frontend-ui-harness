@@ -97,9 +97,9 @@ test('tag scanner flags dead controls, passes spec-carrying ones', () => {
   assert.equal(scanMicroInteractions(
     '<style>.btn{transition:transform 150ms}</style><button class="btn">Save</button>').length, 0)
   assert.equal(scanMicroInteractions(
-    '<button data-micro-interaction="none">Save</button>').length, 0)
+    '<button data-micro-interaction="none" data-micro-reason="print-only static control, no state change">Save</button>').length, 0)
   assert.equal(scanMicroInteractions(
-    '{/* lint-ui-allow-micro: print stylesheet */}<button>Save</button>').length, 0)
+    '{/* lint-ui-allow-micro: print stylesheet has no interaction */}<button>Save</button>').length, 0)
   const clickDiv = scanMicroInteractions('<div onClick={open} className="cursor-pointer">Card</div>')
   assert.equal(clickDiv.length, 1)
 })

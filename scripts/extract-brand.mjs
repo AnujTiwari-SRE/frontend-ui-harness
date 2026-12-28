@@ -2,6 +2,8 @@
 // extract-brand.mjs — Frontend UI Harness v18: brand -> token system.
 // Inputs (one): --logo <file.svg|png|jpg> | --image <screenshot.png> |
 //               --url <https://…> | --seed <#hex|oklch(…)>  (chat fallback)
+// --url is https + public-host only by default; --allow-private is the
+// explicit opt-in for a localhost/LAN site you own (also allows http).
 // Options: --out <dir> (default ./brand-extract)  --primary <#hex|oklch(…)>
 //          force the primary swatch (ranked swatches are always printed).
 // Outputs in --out: tokens.css fragment (:root + .dark), design-brief
@@ -16,7 +18,8 @@
 // Purple band (hue 255-295): if the brand IS purple it is kept (the user's
 // brand wins) and noted; purple is never invented for accent/chart hues.
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { assertSafeUrl, chromeEnv, sanitizeFontFamily, collapseText, redactSecrets } from './lib/safe-path.mjs';
 import { join, extname, basename } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -28,6 +31,7 @@ import {
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
 const OUT = opt('out', 'brand-extract');
+const ALLOW_PRIVATE = args.includes('--allow-private');
 const assumed = [];
 const notes = [];
 
@@ -50,20 +54,25 @@ async function withChrome(fn) {
   const bin = findChrome();
   if (!bin) throw new Error('No Chromium found (set CHROME_BIN or install Playwright Chromium). SVG/--seed inputs need no browser.');
   const profile = join(tmpdir(), `harness-chrome-${process.pid}-${Date.now()}`);
-  const chrome = spawn(bin, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
-    '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  // Sandbox stays ON by default; HARNESS_CHROME_NO_SANDBOX=1 is the explicit
+  // opt-out for containers that cannot sandbox. Env is allowlisted so the
+  // (untrusted) page's browser never inherits API keys from the parent.
+  const chrome = spawn(bin, ['--headless=new', '--disable-gpu',
+    ...(process.env.HARNESS_CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
+    '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
+    { stdio: ['ignore', 'pipe', 'pipe'], env: chromeEnv() });
   try {
     const wsUrl = await new Promise((resolve, reject) => {
       let buf = '';
       const to = setTimeout(() => reject(new Error('Chromium DevTools did not start: ' + buf.slice(-300))), 30000);
-      chrome.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) { clearTimeout(to); resolve(m[1]); } });
+      chrome.stderr.on('data', (d) => { buf = (buf + d).slice(-4096); const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) { clearTimeout(to); resolve(m[1]); } });
       chrome.on('exit', (c) => { clearTimeout(to); reject(new Error(`Chromium exited (${c}): ` + buf.slice(-300))); });
     });
     const ws = new WebSocket(wsUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
     let id = 0; const pend = new Map(); const events = [];
     ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } else events.push(m); };
-    const send = (method, params = {}, sessionId) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method, params, ...(sessionId ? { sessionId } : {}) })); });
+    const send = (method, params = {}, sessionId) => new Promise((res, rej) => { const i = ++id; const to = setTimeout(() => { pend.delete(i); rej(new Error(`CDP ${method} timed out after 30s`)); }, 30000); pend.set(i, (m) => { clearTimeout(to); res(m); }); ws.send(JSON.stringify({ id: i, method, params, ...(sessionId ? { sessionId } : {}) })); });
     const t = await send('Target.createTarget', { url: 'about:blank' });
     const a = await send('Target.attachToTarget', { targetId: t.result.targetId, flatten: true });
     const sid = a.result.sessionId;
@@ -83,7 +92,9 @@ async function withChrome(fn) {
       },
       async screenshot() {
         const r = await send('Page.captureScreenshot', { format: 'png' }, sid);
-        return Buffer.from(r.result.data, 'base64');
+        const buf = Buffer.from(r.result.data, 'base64');
+        if (buf.length > 25 * 1024 * 1024) throw new Error('screenshot exceeds the 25MB cap');
+        return buf;
       },
     };
     return await fn(api);
@@ -211,6 +222,7 @@ async function rasterSamples(api, dataUrl) {
   const res = await api.evaluate(`(async () => {
     const img = new Image();
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = ${JSON.stringify(dataUrl)}; });
+    if (img.naturalWidth > 16384 || img.naturalHeight > 16384) throw new Error('image dimensions exceed cap');
     const scale = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -265,23 +277,34 @@ const CENSUS_JS = `(() => {
 })()`;
 
 async function urlSamples(api, url) {
-  await api.navigate(url);
+  const safe = assertSafeUrl(url, { allowPrivate: ALLOW_PRIVATE, label: '--url' });
+  await api.navigate(safe.href);
   const census = await api.evaluate(CENSUS_JS);
   const samples = [];
   for (const c of census.colors) { const o = parseCssColor(c.value); if (o && (o.alpha === undefined || o.alpha >= 0.5)) samples.push({ oklch: o, weight: c.weight }); }
   const extra = { census };
-  if (census.themeColor) { const o = parseCssColor(census.themeColor); if (o) { samples.push({ oklch: o, weight: Math.max(...samples.map((s) => s.weight), 1) * 2 }); notes.push(`theme-color meta ${census.themeColor} weighted as a strong brand signal.`); } }
+  if (census.themeColor) { const o = parseCssColor(census.themeColor); if (o) { samples.push({ oklch: o, weight: Math.max(...samples.map((s) => s.weight), 1) * 2 }); notes.push(`theme-color meta ${collapseText(census.themeColor, 40)} weighted as a strong brand signal.`); } }
   for (const [k, v] of Object.entries(census.rootVars)) {
-    if (/primary|brand|accent|main|theme/i.test(k)) { const o = parseCssColor(v); if (o) { samples.push({ oklch: o, weight: Math.max(...samples.map((s) => s.weight), 1) * 1.5 }); notes.push(`:root ${k}: ${v} weighted as a brand signal.`); } }
+    if (/primary|brand|accent|main|theme/i.test(k)) { const o = parseCssColor(v); if (o) { samples.push({ oklch: o, weight: Math.max(...samples.map((s) => s.weight), 1) * 1.5 }); notes.push(`:root ${collapseText(k, 60)}: ${collapseText(v, 80)} weighted as a brand signal.`); } }
   }
   // logo recursion: fetch candidate in-page (same-origin usually), decode
   for (const cand of census.logoCandidates.slice(0, 3)) {
     try {
+      // Logo candidate URLs come from the untrusted page: same https/public
+      // guard as --url, resolved against it, before any fetch happens.
+      const candUrl = assertSafeUrl(new URL(cand.src, safe.href).href, { allowPrivate: ALLOW_PRIVATE, label: 'logo candidate' });
       const dataUrl = await api.evaluate(`(async () => {
-        const r = await fetch(${JSON.stringify(cand.src)}); if (!r.ok) return null;
-        const blob = await r.blob();
-        return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(blob); });
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 15000);
+        try {
+          const r = await fetch(${JSON.stringify(candUrl.href)}, { signal: ctl.signal }); if (!r.ok) return null;
+          const declared = Number(r.headers.get('content-length'));
+          if (Number.isFinite(declared) && declared > 10 * 1024 * 1024) return null;
+          const blob = await r.blob();
+          if (blob.size > 10 * 1024 * 1024) return null;
+          return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(blob); });
+        } finally { clearTimeout(to); }
       })()`);
+      if (typeof dataUrl === 'string' && dataUrl.length > 14 * 1024 * 1024) continue;
       if (!dataUrl) continue;
       if (dataUrl.startsWith('data:image/svg')) {
         const svg = Buffer.from(dataUrl.split(',')[1], 'base64').toString('utf8');
@@ -297,13 +320,13 @@ async function urlSamples(api, url) {
         notes.push(`Logo recursion: ${cand.kind} raster decoded and weighted strongly.`);
       }
       break;
-    } catch (e) { assumed.push(`Logo recursion via ${cand.kind} failed (${e.message.slice(0, 120)}); census colours only.`); }
+    } catch (e) { assumed.push(`Logo recursion via ${cand.kind} failed (${redactSecrets(e.message).slice(0, 120)}); census colours only.`); }
   }
   // type / radius hints
-  const firstFamily = (f) => f ? f.split(',')[0].trim().replace(/["']/g, '') : null;
+  const firstFamily = (f) => (f ? sanitizeFontFamily(f.split(',')[0].trim().replace(/["']/g, '')) : null);
   extra.hints = {
     fontHeading: firstFamily(census.fonts.heading), fontBody: firstFamily(census.fonts.body),
-    googleFonts: census.googleFonts,
+    googleFonts: (census.googleFonts || []).filter((u) => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u)).slice(0, 8).map((u) => collapseText(u, 300)),
     radiusPx: census.radii.length ? census.radii.sort((a, b) => a - b)[Math.floor(census.radii.length / 2)] : null,
   };
   return { samples, extra };
@@ -405,10 +428,12 @@ if (seedArg) {
   samples = [{ oklch: o, weight: 1 }]; source = `seed ${seedArg}`;
   assumed.push('Seed mode (chat fallback): colour eyeballed by the agent, not measured from pixels.');
 } else if (logo && extname(logo).toLowerCase() === '.svg') {
+  if (statSync(logo).size > 5 * 1024 * 1024) { console.error('extract-brand: SVG logo exceeds the 5MB cap'); process.exit(1); }
   samples = svgSamples(readFileSync(logo, 'utf8')); source = `SVG logo ${basename(logo)} (exact fills)`;
   if (!samples.length) { console.error('No colours found in SVG.'); process.exit(1); }
 } else if (logo || image) {
   const file = logo || image;
+  if (statSync(file).size > 20 * 1024 * 1024) { console.error('extract-brand: image exceeds the 20MB cap'); process.exit(1); }
   const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' }[extname(file).toLowerCase()] || 'image/png';
   const dataUrl = `data:${mime};base64,${readFileSync(file).toString('base64')}`;
   const px = await withChrome((api) => rasterSamples(api, dataUrl));
@@ -416,9 +441,11 @@ if (seedArg) {
   source = `${image ? 'screenshot' : 'raster logo'} ${basename(file)} (${px.counted}/${px.total} opaque px sampled)`;
   if (px.counted < px.total * 0.5) notes.push('Over half the image is transparent — background treated as unknown, not white.');
 } else if (url) {
+  try { assertSafeUrl(url, { allowPrivate: ALLOW_PRIVATE, label: '--url' }); }
+  catch (e) { console.error(`extract-brand: ${e.message}`); process.exit(2); }
   const r = await withChrome((api) => urlSamples(api, url));
   samples = r.samples; hints = r.extra.hints; censusExtra = r.extra.census;
-  source = `URL census ${url}`;
+  source = `URL census ${collapseText(url, 300)}`;
   if (hints.fontBody) notes.push(`Type hints: body "${hints.fontBody}"${hints.fontHeading ? `, heading "${hints.fontHeading}"` : ''}${hints.googleFonts?.length ? ` (Google Fonts: ${hints.googleFonts.join(', ')})` : ''}.`);
   if (hints.radiusPx !== null && hints.radiusPx !== undefined) notes.push(`Radius hint: median control radius ${Math.round(hints.radiusPx)}px.`);
   assumed.push('Density not extracted from URL census; take it from the brief voice.');

@@ -823,9 +823,9 @@ test('missing stack warns (strict fails) and resolves to react-tailwind; html wi
   assert.equal(runWithHistory(html, [], ['--strict']).status, 1);
 });
 
-test('unreadable catalogue warns in the audit and fails strict, never silently passes', () => {
+test('unreadable catalogue fails by default, never silently passes (security)', () => {
   const relaxed = run(validBrief(), ['--catalogue', '/nonexistent/catalogue.json']);
-  assert.equal(relaxed.status, 0, JSON.stringify(relaxed.report.errors));
+  assert.equal(relaxed.status, 1, JSON.stringify(relaxed.report.errors));
   assert.ok(codes(relaxed.report.warnings).includes('catalogue-unreadable'));
   assert.equal(relaxed.report.brief_audit.source_mix.share, null);
   assert.equal(relaxed.report.brief_audit.catalogue.readable, false);

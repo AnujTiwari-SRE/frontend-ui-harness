@@ -4,6 +4,44 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [20.8.1] — 2026-12-28
+### Security — deep adversarial audit fixes (0 Critical, 18 High)
+- 8-angle audit (exec, path/symlink, secrets, SSRF, auth,
+  injection/DoS, dependencies, trust boundaries) + Round-2 attack
+  on the fixes; 2 further High found in Round 2, both fixed.
+  59 files. No real secrets found in 2,899 files scanned
+  (pattern scan; git history UNKNOWN).
+- Fixed: lint executing target-project tsc / checker substitution;
+  verify importing target Playwright/axe; installer/scaffold
+  symlink overwrite (+ missing security lib shipped); scaffold
+  name injection + auto `bun install`; MCP `@latest` pinned;
+  reroll path escape/hook planting; generate-visuals traversal,
+  SVG injection, ambient-key auto-spend, key-in-URL, credential
+  leak on redirect; brief font/token HTML/CSS injection;
+  extract-brand SSRF + `--no-sandbox`; API SSRF classifier/
+  rebinding/body cap, verify quadratic DoS, fail-open config,
+  empty/forged/secret brief validation, child-spawn DoS;
+  component-plan textual evidence + quota self-labelling;
+  AI_RULES digest forgery; catalogue licence relabel allowlist;
+  memory-poisoning provenance/caps/framing. Mediums: suppressions,
+  scan evasion, traversal/PNG bomb, .gitignore, env allowlists,
+  tmp perms, CI permissions/timeout, CDN pins, API headers.
+- Behaviour breaks (labelled, not hidden): lint no default
+  typecheck (opt-in trusted-only); verify needs kit-root
+  Playwright; installer/scaffold refuse symlinked parents;
+  scaffold names strict, no auto-install (`--install` uses
+  `--ignore-scripts`); paid visuals need `--provider --cost-ack`;
+  Chromium sandbox on by default; extract-brand localhost needs
+  `--allow-private`; AI_RULES format fenced (regenerate); API
+  health shape/key rotation/brief validation/logo port stricter;
+  unreadable catalogue FAILs; micro `none` needs a reason.
+- Proof: script tests 144/144 → 183/183, API 35/35 → 57/57;
+  sabotage checks FAIL when fixes broken, pass restored.
+- Honest limits: dependency audit **UNKNOWN** — no lockfiles
+  exist to audit; PowerShell twins mirrored, **UNTESTED**;
+  lockfiles, SHA/digest pinning, API key scopes, component-plan
+  reachability fakes remain open and labelled.
+
 ## [20.8.0] — 2026-12-21
 ### Added — parallax layer planning (Blueprint 39), micro-interaction default layer, Expo starter
 - **Blueprint 39** (opt-in, inside the 1–3 cap): transparent

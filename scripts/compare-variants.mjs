@@ -16,6 +16,7 @@ import { homedir, tmpdir } from 'node:os';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { formatOklch, contrastRatio, solveLightness, generateScale, gamutMapOklch } from './lib/color.mjs';
+import { childEnv, chromeEnv, escapeXml } from './lib/safe-path.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
@@ -42,7 +43,7 @@ if (!contentPath) console.log('NOTE: no --content given, using sample content (f
 // ---------- roll 3 briefs, enforce structural difference ----------
 const here = dirname(fileURLToPath(import.meta.url));
 function rollVariants(s) {
-  const out = execFileSync(process.execPath, [join(here, 'roll-brief.mjs'), '--variants', '3', '--seed', String(s)], { encoding: 'utf8' });
+  const out = execFileSync(process.execPath, [join(here, 'roll-brief.mjs'), '--variants', '3', '--seed', String(s)], { encoding: 'utf8', env: childEnv(), timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
   return JSON.parse(out);
 }
 const axesOf = (b) => ({ layout: b.layoutArchetype, palette: b.hueFamily, voice: b.typographyVoice, polarity: b.polarity });
@@ -111,7 +112,7 @@ function tokensFor(brief) {
     '--primary': prim, '--primary-foreground': pFg, '--border': N[5], '--accent': P[2],
   };
 }
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = escapeXml;
 
 // Hero structures per archetype — deliberately different skeletons, same slots.
 function heroHtml(brief, c) {
@@ -194,7 +195,7 @@ function findChrome() {
 const bin = findChrome();
 if (!bin) { console.error('No Chromium found — compare.html written, compare.png skipped (set CHROME_BIN).'); process.exit(0); }
 const profile = join(tmpdir(), `harness-chrome-${process.pid}-${Date.now()}`);
-const chrome = spawn(bin, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'pipe', 'pipe'] });
+const chrome = spawn(bin, ['--headless=new', '--disable-gpu', ...(process.env.HARNESS_CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []), '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'pipe', 'pipe'], env: chromeEnv() });
 try {
   const wsUrl = await new Promise((resolve, reject) => {
     let buf = ''; const to = setTimeout(() => reject(new Error(buf.slice(-200))), 30000);

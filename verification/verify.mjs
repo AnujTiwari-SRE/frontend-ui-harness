@@ -58,21 +58,40 @@
 // is warn-only (median still past budget there = animations are not
 // actually reduced). Fewer than 10 recorded frames (very short page)
 // warns as insufficient data instead of passing or failing.
-import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { join, basename, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync, realpathSync } from 'node:fs'
+import { join, basename, dirname, resolve, sep } from 'node:path'
+import { createRequire } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { homedir } from 'node:os'
 import { planIdsFromBrief, planEntriesFromBrief, evaluateComponentPlan, stackFromBrief, conceptFromBrief } from '../scripts/lib/component-plan.mjs'
+// Security: Playwright loads ONLY from the kit tree (the parent of this
+// verification/ dir). A playwright resolved from the target project, the
+// cwd, or any ancestor outside the kit is refused, never executed: the
+// target is untrusted input to this gate. Install Playwright in the kit
+// root, not in the project under test. (When the kit is installed into a
+// project, that project root IS the kit root for its copied verify.mjs.)
+const kitRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const isUnderKit = (path) => {
+  try {
+    const real = realpathSync(path)
+    const root = realpathSync(kitRoot)
+    return real === root || real.startsWith(root + sep)
+  } catch { return false }
+}
 let chromium
 try {
-  ;({ chromium } = await import('playwright'))
-} catch {
+  const resolved = createRequire(import.meta.url).resolve('playwright')
+  if (!isUnderKit(resolved)) {
+    throw new Error('refused Playwright resolved outside the kit dir: ' + String(resolved).slice(0, 200))
+  }
+  ;({ chromium } = await import(pathToFileURL(resolved).href))
+} catch (loadErr) {
   // Fallback (Mac, Windows, any OS): Playwright is not installed. Record the
   // skip in the report, print the manual checklist, exit 0 - never crash,
   // and never let a skipped gate read as a pass.
   try { mkdirSync('.verify-artifacts', { recursive: true }); writeFileSync('.verify-artifacts/verify-report.json', JSON.stringify({ status: 'skipped_no_playwright', startedAt: new Date().toISOString(), results: [], chartChecks: [], motionAudits: [], spatialChecks: [], framePerf: [], themeToggle: [{ status: 'built-not-run', detail: 'Playwright absent — theme-toggle probe not executed, not a pass' }], responsive: [{ status: 'built-not-run', detail: 'Playwright absent — responsive viewport matrix not executed, not a pass' }], failures: 0 }, null, 2)) } catch {}
-  console.warn('WARNING: Playwright is not installed, so the automated browser gate cannot run.')
-  console.warn('Install it with: bun add -d playwright && bun x playwright install chromium')
+  console.warn('WARNING: Playwright is not available from the kit dir (' + kitRoot + '), so the automated browser gate cannot run. ' + String(loadErr && loadErr.message || loadErr).slice(0, 240))
+  console.warn('Install it in the KIT root (never the target project; target-resolved Playwright is refused): cd ' + kitRoot + ' && bun add -d playwright && bun x playwright install chromium')
   console.warn('Until then, run this manual checklist instead:\n')
   try { console.log(readFileSync(new URL('./visual-checklist.md', import.meta.url), 'utf8')) } catch { console.log('(verification/visual-checklist.md not found next to verify.mjs)') }
   process.exit(0)
@@ -127,13 +146,23 @@ try {
     factsLedger = flat(raw)
   }
 } catch {}
-// v18 axe vendor: unmodified axe-core next to this script (verification/vendor/),
-// project node_modules as fallback. Missing vendor = hard failure, never a skip.
+// v18 axe vendor: unmodified axe-core next to this script (verification/vendor/)
+// ONLY. No target node_modules fallback: target code is never loaded by the
+// gate, and a vendor path resolving (via symlink) outside verification/vendor
+// is refused. Missing vendor = hard failure, never a skip.
 const verifyDir = dirname(fileURLToPath(import.meta.url))
-const axeVendorPath = [join(verifyDir, 'vendor', 'axe.min.js'), 'node_modules/axe-core/axe.min.js'].find((c) => existsSync(c)) || null
+const axeCandidate = join(verifyDir, 'vendor', 'axe.min.js')
+const axeVendorPath = (() => {
+  if (!existsSync(axeCandidate)) return null
+  try {
+    const real = realpathSync(axeCandidate)
+    const vendorRoot = realpathSync(join(verifyDir, 'vendor'))
+    return real.startsWith(vendorRoot + sep) ? axeCandidate : null
+  } catch { return null }
+})()
 if (!axeVendorPath) {
   failures++
-  report.a11y.push({ status: 'missing_vendor', detail: 'verification/vendor/axe.min.js not found and no node_modules/axe-core — the hard a11y gate cannot run; restore the vendored file (see verification/vendor/README.md)' })
+  report.a11y.push({ status: 'missing_vendor', detail: 'verification/vendor/axe.min.js not found inside the kit (target node_modules axe is refused) — the hard a11y gate cannot run; restore the vendored file (see verification/vendor/README.md)' })
   console.log('FAIL a11y: axe vendor missing (verification/vendor/axe.min.js) — hard a11y gate cannot run, not skipping')
 }
 // v18 token-pair contrast matrix: computed from the project's tokens.css in

@@ -43,7 +43,8 @@
 // Asset paths resolve relative to --assets, else the manifest's directory.
 // Exit: 0 pass · 1 violations · 2 usage / IO / parse error.
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { containedPath } from './lib/safe-path.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { validateParallaxPlan } from './lib/parallax-plan.mjs';
@@ -68,13 +69,14 @@ export function decodePng(buf) {
     off += 12 + len;
   }
   if (!width || !height) throw new Error('PNG has no IHDR');
+  if (width > 8192 || height > 8192 || width * height > 64 * 1024 * 1024) throw new Error(`PNG dimensions ${width}x${height} exceed the QA cap (8192px / 64Mpx)`);
   if (interlace !== 0) throw new Error('interlaced (Adam7) PNG not supported — export non-interlaced');
   if (![8, 16].includes(bitDepth)) throw new Error(`PNG bit depth ${bitDepth} not supported (8/16)`);
   const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[colorType];
   if (!channels) throw new Error(`PNG colour type ${colorType} not supported (0/2/3/4/6)`);
   const bpp = channels * (bitDepth / 8); // bytes per pixel
   const rowBytes = width * bpp;
-  const raw = inflateSync(Buffer.concat(idat));
+  const raw = inflateSync(Buffer.concat(idat), { maxOutputLength: height * (rowBytes + 1) + 1024 });
   if (raw.length < height * (rowBytes + 1)) throw new Error('PNG pixel data truncated');
   const rows = [];
   let prev = Buffer.alloc(rowBytes);
@@ -282,7 +284,12 @@ export function checkParallaxManifest(manifest, { assetDir, tokens = null } = {}
       const pat = `${at}.planes[${j}]`;
       const report = { role: plane.role ?? null, asset: plane.asset ?? null, format: plane.format ?? null, checked: 'declared' };
       sceneReport.planes.push(report);
-      const assetPath = typeof plane.asset === 'string' ? join(assetDir, plane.asset) : null;
+      // Manifest asset paths are untrusted: contained under assetDir, no symlinks.
+      let assetPath = null;
+      if (typeof plane.asset === 'string') {
+        try { assetPath = containedPath(assetDir, plane.asset); }
+        catch (e) { err('parallax-plane-asset-unsafe', `${pat}.asset`, `plane asset path refused: ${e.message}`); continue; }
+      }
       if (plane.format === 'canvas') {
         report.checked = 'declared-canvas';
         warn('parallax-plane-unchecked-pixels', pat,
@@ -294,6 +301,7 @@ export function checkParallaxManifest(manifest, { assetDir, tokens = null } = {}
         continue;
       }
       if (plane.format === 'svg') {
+        if (statSync(assetPath).size > 5 * 1024 * 1024) { err('parallax-plane-too-large', pat, 'SVG plane exceeds the 5MB QA cap'); continue; }
         const svg = readFileSync(assetPath, 'utf8');
         report.checked = 'svg-structural';
         const vb = /viewBox\s*=\s*"([\d.\s-]+)"/.exec(svg);
@@ -314,7 +322,10 @@ export function checkParallaxManifest(manifest, { assetDir, tokens = null } = {}
       }
       // png
       let img;
-      try { img = decodePng(readFileSync(assetPath)); }
+      try {
+        if (statSync(assetPath).size > 50 * 1024 * 1024) throw new Error('PNG plane exceeds the 50MB QA cap');
+        img = decodePng(readFileSync(assetPath));
+      }
       catch (e) { err('parallax-plane-decode', pat, `cannot decode plane PNG ${plane.asset}: ${e.message}`); continue; }
       report.checked = 'png-pixels';
       report.alpha = alphaBounds(img);

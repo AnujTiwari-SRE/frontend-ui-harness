@@ -1,40 +1,80 @@
 // Kit loading: read-only catalogue of blueprints, components, tokens.
 // Everything is indexed at startup; ids are validated against the
 // catalogue so path traversal is impossible by construction.
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, relative, extname, basename } from 'node:path';
+import { readFileSync, readdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';
+import { join, relative, extname, basename, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
-function walk(dir, out = []) {
-  for (const name of readdirSync(dir).sort()) {
+// Kit-walk budgets + symlink containment (group C): the kit is read-only
+// input, but a planted symlink or a pathological tree must not let the API
+// read outside KIT_DIR or exhaust memory at startup. Symlinked entries are
+// skipped (never followed); KIT_DIR itself may be a symlink/mount and is
+// resolved once, then every read must stay inside the resolved root.
+export const KIT_LIMITS = {
+  maxFiles: 20000, maxTotalBytes: 256 * 1024 * 1024, maxFileBytes: 32 * 1024 * 1024,
+  maxDepth: 24, maxDirEntries: 10000, maxRegistryEntries: 20000,
+};
+const insideRoot = (rootReal, p) => {
+  const r = resolve(p);
+  return r === rootReal || r.startsWith(rootReal + sep);
+};
+function walk(dir, rootReal, budget, out = [], depth = 0) {
+  if (depth > KIT_LIMITS.maxDepth) throw new Error('kit tree exceeds depth budget');
+  const names = readdirSync(dir).sort();
+  if (names.length > KIT_LIMITS.maxDirEntries) throw new Error('kit directory exceeds entry budget');
+  for (const name of names) {
     const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) walk(p, out);
-    else out.push(p);
+    const st = lstatSync(p);
+    if (st.isSymbolicLink()) { budget.skippedSymlinks++; continue; }
+    if (!insideRoot(rootReal, p)) { budget.skippedSymlinks++; continue; }
+    if (st.isDirectory()) walk(p, rootReal, budget, out, depth + 1);
+    else if (st.isFile()) {
+      budget.files++;
+      budget.bytes += st.size;
+      if (budget.files > KIT_LIMITS.maxFiles) throw new Error('kit tree exceeds file-count budget');
+      if (budget.bytes > KIT_LIMITS.maxTotalBytes) throw new Error('kit tree exceeds total-bytes budget');
+      if (st.size > KIT_LIMITS.maxFileBytes) throw new Error('kit file exceeds per-file budget');
+      out.push(p);
+    }
+    // sockets/fifos/devices are ignored, never read
   }
   return out;
 }
+const newBudget = () => ({ files: 0, bytes: 0, skippedSymlinks: 0 });
 
 export function loadKit(kitDir) {
-  if (!existsSync(join(kitDir, 'core', 'blueprints'))) {
-    throw new Error(`KIT_DIR ${kitDir} does not look like the Frontend UI Harness kit (core/blueprints missing)`);
+  let rootReal;
+  try { rootReal = realpathSync(kitDir); } catch { throw new Error('KIT_DIR does not exist or is not readable'); }
+  if (!lstatSync(rootReal).isDirectory() || !existsSync(join(rootReal, 'core', 'blueprints'))) {
+    throw new Error('KIT_DIR does not look like the Frontend UI Harness kit (core/blueprints missing)');
   }
+  kitDir = rootReal;
+  // Safe read: no symlinks, size-capped, contained in the resolved root.
+  const safeRead = (rel, maxBytes) => {
+    const p = join(kitDir, rel);
+    const st = lstatSync(p);
+    if (st.isSymbolicLink() || !st.isFile()) throw new Error(`${rel}: not a regular file`);
+    if (st.size > maxBytes) throw new Error(`${rel}: exceeds ${maxBytes} byte cap`);
+    if (!insideRoot(kitDir, realpathSync(p))) throw new Error(`${rel}: escapes KIT_DIR`);
+    return readFileSync(p, 'utf8');
+  };
   // Version: first "## [x.y.z]" in kit CHANGELOG.
   let kitVersion = 'unknown';
   try {
-    const m = readFileSync(join(kitDir, 'CHANGELOG.md'), 'utf8').match(/^## \[(\d+\.\d+\.\d+)\]/m);
+    const m = safeRead('CHANGELOG.md', 1024 * 1024).match(/^## \[(\d+\.\d+\.\d+)\]/m);
     if (m) kitVersion = m[1];
   } catch { /* keep unknown */ }
 
   // Kit SHA: hash over sorted (relpath, content-hash) of core/ + scripts/.
   const h = createHash('sha256');
   let fileCount = 0;
+  const budget = newBudget();
   for (const sub of ['core', 'scripts']) {
     const base = join(kitDir, sub);
-    if (!existsSync(base)) continue;
-    for (const f of walk(base)) {
+    if (!existsSync(base) || lstatSync(base).isSymbolicLink()) continue;
+    for (const f of walk(base, kitDir, budget)) {
       h.update(relative(kitDir, f) + '\0' + sha256(readFileSync(f)) + '\n');
       fileCount++;
     }
@@ -46,7 +86,8 @@ export function loadKit(kitDir) {
   for (const name of readdirSync(join(kitDir, 'core', 'blueprints')).sort()) {
     const m = name.match(/^(\d{2})-(.+)\.md$/);
     if (!m) continue;
-    const text = readFileSync(join(kitDir, 'core', 'blueprints', name), 'utf8');
+    let text;
+    try { text = safeRead(join('core', 'blueprints', name), 1024 * 1024); } catch { continue; }
     const title = (text.match(/^#\s+(.+)$/m) || [])[1] || m[2];
     blueprints.set(m[1], { id: m[1], slug: `${m[1]}-${m[2]}`, name: m[2], title, text, bytes: Buffer.byteLength(text) });
   }
@@ -54,29 +95,31 @@ export function loadKit(kitDir) {
   // Components: id = "<category>/<basename-no-ext>", from components-library.
   const components = new Map();
   const libDir = join(kitDir, 'core', 'components-library');
-  if (existsSync(libDir)) {
-    for (const f of walk(libDir)) {
+  if (existsSync(libDir) && !lstatSync(libDir).isSymbolicLink()) {
+    for (const f of walk(libDir, kitDir, newBudget())) {
       const rel = relative(libDir, f).split('\\').join('/');
       const ext = extname(rel);
       if (!['.tsx', '.ts', '.jsx', '.js', '.html', '.css'].includes(ext)) continue;
       const id = rel.slice(0, -ext.length);
       const category = rel.split('/')[0];
-      components.set(id, { id, category, name: basename(id), path: `core/components-library/${rel}`, ext, bytes: statSync(f).size, _file: f });
+      components.set(id, { id, category, name: basename(id), path: `core/components-library/${rel}`, ext, bytes: lstatSync(f).size, _file: f });
     }
   }
   let manifest = '';
-  try { manifest = readFileSync(join(kitDir, 'core', 'components-manifest.md'), 'utf8'); } catch { /* optional */ }
+  try { manifest = safeRead('core/components-manifest.md', 2 * 1024 * 1024); } catch { /* optional */ }
 
   // Tokens + themes.
   let tokens = null;
-  try { tokens = JSON.parse(readFileSync(join(kitDir, 'core', 'tokens.json'), 'utf8')); } catch { /* optional */ }
+  try { tokens = JSON.parse(safeRead('core/tokens.json', 2 * 1024 * 1024)); } catch { /* optional */ }
   let tokensCss = '';
-  try { tokensCss = readFileSync(join(kitDir, 'core', 'tokens.css'), 'utf8'); } catch { /* optional */ }
+  try { tokensCss = safeRead('core/tokens.css', 2 * 1024 * 1024); } catch { /* optional */ }
   const themes = [];
   const themesDir = join(kitDir, 'core', 'themes');
   if (existsSync(themesDir)) {
     for (const name of readdirSync(themesDir).sort()) {
-      if (name.endsWith('.css')) themes.push({ name: name.replace(/\.css$/, ''), file: `core/themes/${name}` });
+      if (!name.endsWith('.css')) continue;
+      try { if (lstatSync(join(themesDir, name)).isSymbolicLink()) continue; } catch { continue; }
+      themes.push({ name: name.replace(/\.css$/, ''), file: `core/themes/${name}` });
     }
   }
 
@@ -85,12 +128,14 @@ export function loadKit(kitDir) {
   // endpoints serving it return a structured 503 (see API.md).
   const loadRegistry = (rel, pick) => {
     try {
-      const raw = JSON.parse(readFileSync(join(kitDir, rel), 'utf8'));
+      const raw = JSON.parse(safeRead(rel, 16 * 1024 * 1024));
       const entries = pick(raw);
-      if (!Array.isArray(entries)) throw new Error(`${rel}: expected an entries array`);
+      if (!Array.isArray(entries)) throw new Error('expected an entries array');
+      if (entries.length > KIT_LIMITS.maxRegistryEntries) throw new Error('entries exceed budget');
       return { available: true, error: null, raw, entries };
-    } catch (err) {
-      return { available: false, error: `${rel} unavailable: ${String(err.message || err).slice(0, 200)}`, raw: null, entries: [] };
+    } catch {
+      // Generic error only: no filesystem paths or parser detail to clients.
+      return { available: false, error: `${rel} unavailable in mounted kit`, raw: null, entries: [] };
     }
   };
   const countBy = (entries, key) => {
@@ -100,7 +145,12 @@ export function loadKit(kitDir) {
   };
 
   const catReg = loadRegistry('core/components-library/catalogue.json', r => r.components);
-  const catalogueEntries = catReg.entries.filter(e => e && typeof e.id === 'string');
+  const seenCatIds = new Set();
+  const catalogueEntries = catReg.entries.filter(e => {
+    if (!e || typeof e.id !== 'string' || e.id.length > 256 || seenCatIds.has(e.id)) return false;
+    seenCatIds.add(e.id);
+    return true;
+  });
   const catalogue = {
     available: catReg.available && catalogueEntries.length > 0,
     error: catReg.error || (catalogueEntries.length ? null : 'core/components-library/catalogue.json: no components with ids'),
@@ -156,9 +206,14 @@ export function loadKit(kitDir) {
     blueprints, components, manifest, tokens, tokensCss, themes,
     catalogue, businessThemes, fontPairings, paletteCharacters,
     tooling: { verify_script_present: verifyScript, axe_vendored: axeVendored, axe_runnable: false, axe_reason: 'vendored axe needs a browser DOM (Playwright/Chromium); stdlib-only service reports axe as incomplete, never pass' },
+    skippedSymlinks: budget.skippedSymlinks,
     componentSource(id) {
       const c = components.get(id);
       if (!c) return null;
+      // Re-validate at read time (file could have been swapped since index).
+      const st = lstatSync(c._file);
+      if (st.isSymbolicLink() || !st.isFile() || st.size > 2 * 1024 * 1024) return null;
+      if (!insideRoot(kitDir, realpathSync(c._file))) return null;
       return readFileSync(c._file, 'utf8');
     },
   };
@@ -218,8 +273,9 @@ export const COMPONENT_ROUTES = [
 export const CONTRACT_BLUEPRINTS = ['33', '36'];
 export const COMPONENT_CAP = 3;
 
-export function routeBlueprints(kit, { business_type = '', screen = '', style_hint = '' }) {
-  const hay = `${business_type} ${screen} ${style_hint}`.toLowerCase();
+export function routeBlueprints(kit, { business_type = '', screen = '', style_hint = '' } = {}) {
+  const cap = (v) => (typeof v === 'string' ? v.slice(0, 1000) : '');
+  const hay = `${cap(business_type)} ${cap(screen)} ${cap(style_hint)}`.toLowerCase();
   const score = (row) => row.keywords.reduce((n, k) => n + (hay.includes(k) ? k.length : 0), 0);
   const pageRanked = PAGE_ROUTES.map(r => ({ r, s: score(r) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
   const reasons = ['00 visual-craft-baseline always applies (ROUTER.md Default-Unless-Overridden Law)'];

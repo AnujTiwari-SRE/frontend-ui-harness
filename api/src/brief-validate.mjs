@@ -124,17 +124,101 @@ const firstString = (brief, keys) => {
   return null;
 };
 
+export const BRIEF_LIMITS = {
+  maxDepth: 32, maxNodes: 10000, maxString: 50000, maxTotalStringBytes: 1000000,
+  maxArray: 500, maxObjectKeys: 200, maxErrors: 100, maxWarnings: 100,
+  maxPlanEntries: 100, maxCatalogueIds: 200, maxLedgerEntries: 500,
+  maxPrevious: 50, maxCandidates: 100, maxSectionMap: 100,
+};
+// Top-level allowlist (group C): unknown fields are rejected, not silently
+// carried — an unrecognised field can smuggle secrets or instructions past
+// every check below. Nested objects keep their own shape checks; secret-
+// named fields are denied at any depth (see scanBrief).
+export const BRIEF_FIELDS = new Set([
+  'schema_version', 'request', 'business_type', 'businessType', 'business_name', 'businessName',
+  'name', 'goal', 'objective', 'headline', 'subheadline', 'copy', 'body', 'cta', 'surface',
+  'density', 'mode', 'colour_mode', 'color_mode', 'polarity', 'stack', 'stack_reason', 'stackReason',
+  'business_theme', 'businessTheme', 'theme', 'theme_id', 'font_pairing', 'typography_pairing',
+  'pairing', 'pairing_id', 'fontPairing', 'typography', 'palette', 'palette_family', 'paletteFamily',
+  'palette_rationale', 'paletteRationale', 'typography_rationale', 'typographyRationale',
+  'palette_roles', 'palette_resolved', 'resolved_palette', 'palette_decision', 'colour_choice',
+  'color_choice', 'colour_override_reason', 'color_override_reason', 'override_reason',
+  'explicit_colour', 'explicit_color', 'allow_loud', 'preservationMode', 'character',
+  'palette_character', 'combination', 'bespoke_params', 'bespoke', 'primary', 'accent', 'background',
+  'seedHue', 'archetype_seed', 'layout_archetype', 'layoutArchetype', 'layout', 'archetype',
+  'hue_family', 'hueFamily', 'hue', 'typography_voice', 'typographyVoice', 'voice',
+  'facts_ledger', 'factsLedger', 'diversity_baton', 'diversityBaton', 'brief_audit', 'briefAudit',
+  'fallback', 'fallback_reason', 'fallbackReason', 'fallback_note', 'source', 'project',
+  'catalogue_ids', 'catalogueIds', 'component_ids', 'componentIds', 'components', 'catalogue',
+  'component_picks', 'picks', 'component_plan', 'componentPlan', 'sections', 'section_order',
+  'composition', 'concept', 'art_direction', 'imagery_direction', 'copy_voice', 'constraints',
+  'motion_presets', 'motion_choreography', 'scene_3d', 'contracts', 'parallax_plan',
+  'active_blueprints', 'blueprints', 'blueprint_ids', 'intent_blueprints', 'intent',
+  'motion_intent', 'scene_intent', 'source_mix_exceptions', 'responsive', 'user_instruction_boxed',
+]);
+const SECRET_FIELD = /(password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|id[_-]?token|private[_-]?key|credential|client[_-]?secret|session[_-]?cookie|authorization|^(token|cookie|cookies|database_url|db_url|dsn|connection_string)$)/i;
+const SECRET_VALUE = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\bBearer\s+[A-Za-z0-9._~+/=-]{16,}|\b(?:sk|ghp|gho|github_pat|xox[baprs]|glpat)[-_][A-Za-z0-9_-]{16,}\b|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{20,}\b|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b|\b[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:[^\s/@]+@/i;
+
+// Iterative structural pre-scan: complexity caps + secret-field deny +
+// unknown top-level fields. Values are never echoed in findings.
+function scanBrief(brief, err) {
+  let nodes = 0, stringBytes = 0, fatal = false;
+  const stack = [{ v: brief, field: '', depth: 0 }];
+  while (stack.length) {
+    const { v, field, depth } = stack.pop();
+    if (++nodes > BRIEF_LIMITS.maxNodes) { err('brief_too_complex', field || 'brief', `brief exceeds ${BRIEF_LIMITS.maxNodes} node cap`); fatal = true; break; }
+    if (depth > BRIEF_LIMITS.maxDepth) { err('brief_too_complex', field || 'brief', `brief exceeds ${BRIEF_LIMITS.maxDepth} nesting-depth cap`); fatal = true; break; }
+    if (typeof v === 'string') {
+      stringBytes += v.length;
+      if (v.length > BRIEF_LIMITS.maxString) err('brief_too_complex', field, `string exceeds ${BRIEF_LIMITS.maxString} char cap`);
+      else if (SECRET_VALUE.test(v)) err('secret_value', field, 'value looks like a credential/private key — briefs must never carry secrets; remove it (value not echoed)');
+      if (stringBytes > BRIEF_LIMITS.maxTotalStringBytes) { err('brief_too_complex', 'brief', 'brief string content exceeds cap'); fatal = true; break; }
+      continue;
+    }
+    if (Array.isArray(v)) {
+      if (v.length > BRIEF_LIMITS.maxArray) err('brief_too_complex', field, `array exceeds ${BRIEF_LIMITS.maxArray} entry cap`);
+      for (let i = Math.min(v.length, BRIEF_LIMITS.maxArray) - 1; i >= 0; i--) stack.push({ v: v[i], field: `${field}[${i}]`, depth: depth + 1 });
+      continue;
+    }
+    if (isObj(v)) {
+      const keys = Object.keys(v);
+      if (keys.length > BRIEF_LIMITS.maxObjectKeys) err('brief_too_complex', field || 'brief', `object exceeds ${BRIEF_LIMITS.maxObjectKeys} key cap`);
+      for (const k of keys.slice(0, BRIEF_LIMITS.maxObjectKeys)) {
+        const childField = field ? `${field}.${k}` : k;
+        if (SECRET_FIELD.test(k)) {
+          err('secret_field', field ? `${field}.[redacted-field]` : '[redacted-field]',
+            'secret-named field is denied in briefs — remove it; credentials never belong in a design brief (name/value not echoed)');
+          continue; // quarantine: do not descend into / scan the value
+        }
+        if (depth === 0 && !BRIEF_FIELDS.has(k)) {
+          const label = /^[A-Za-z0-9_.-]{1,64}$/.test(k) ? k : '[invalid-field]';
+          err('unknown_field', label, `unknown top-level brief field "${label}" is rejected — use the documented brief schema`);
+          continue; // quarantine unknown subtree from further checks
+        }
+        stack.push({ v: v[k], field: childField, depth: depth + 1 });
+      }
+    }
+  }
+  return fatal;
+}
+
 function catalogueIds(brief) {
   const ids = [];
-  const push = (v) => { if (typeof v === 'string' && v.trim()) ids.push(v.trim()); else if (isObj(v) && typeof v.id === 'string') ids.push(v.id.trim()); };
+  const push = (v) => { if (typeof v === 'string' && v.trim() && v.trim().length <= 256) ids.push(v.trim()); else if (isObj(v) && typeof v.id === 'string') ids.push(v.id.trim()); };
   for (const k of ['catalogue_ids', 'catalogueIds', 'component_ids', 'componentIds', 'components', 'catalogue', 'component_picks', 'picks']) {
-    if (Array.isArray(brief[k])) brief[k].forEach(push);
+    if (Array.isArray(brief[k])) brief[k].slice(0, BRIEF_LIMITS.maxPlanEntries).forEach(push);
   }
-  // Canonical component_plan: [{ catalogue_id, family, section }].
-  if (Array.isArray(brief.component_plan)) for (const e of brief.component_plan) if (isObj(e)) { push(e.catalogue_id); push(e.component_id); push(e.id); }
-  const sections = Array.isArray(brief.sections) ? brief.sections : [];
+  // Canonical component_plan: [{ catalogue_id, family, section }] — string
+  // entries are catalogue ids too and are validated the same way (group C:
+  // previously a string plan bypassed catalogue existence checks).
+  const plan = Array.isArray(brief.component_plan) ? brief.component_plan : Array.isArray(brief.componentPlan) ? brief.componentPlan : [];
+  for (const e of plan.slice(0, BRIEF_LIMITS.maxPlanEntries)) {
+    if (typeof e === 'string') push(e);
+    else if (isObj(e)) { push(e.catalogue_id); push(e.component_id); push(e.id); }
+  }
+  const sections = Array.isArray(brief.sections) ? brief.sections.slice(0, BRIEF_LIMITS.maxPlanEntries) : [];
   for (const s of sections) if (isObj(s)) { push(s.component_id); push(s.componentId); push(s.catalogue_id); }
-  return [...new Set(ids)];
+  return [...new Set(ids)].slice(0, BRIEF_LIMITS.maxCatalogueIds);
 }
 
 const AXES = [
@@ -231,6 +315,7 @@ function validateParallaxPlanMirror(plan, err, warn, sectionOrder = [], themeMod
 
     // planes: z-scene / z-mid / z-near, all transparent, depth ordered.
     const planes = Array.isArray(scene.planes) ? scene.planes : [];
+    if (planes.length > 16) fail('parallax-planes', `${at}.planes`, 'planes list exceeds 16-entry cap');
     audit.planes += planes.length;
     const byRole = { 'z-scene': [], 'z-mid': [], 'z-near': [] };
     planes.forEach((plane, j) => {
@@ -289,7 +374,8 @@ function validateParallaxPlanMirror(plan, err, warn, sectionOrder = [], themeMod
         'a scene carrying text must declare >=1 text-safe zone {id, text_role, rect, min_contrast, scrim, text_token|text_color, themes} ' +
         '(or has_text: false for a purely visual scene) — undeclared text over moving layers is unreadable by construction');
     }
-    (zones || []).forEach((zone, j) => {
+    if (zones && zones.length > 16) fail('parallax-text-safe-zones', `${at}.text_safe_zones`, 'text_safe_zones exceeds 16-entry cap');
+    (zones || []).slice(0, 16).forEach((zone, j) => {
       const zat = `${at}.text_safe_zones[${j}]`;
       if (!isObj(zone)) { fail('parallax-text-safe-zone', zat, 'each text-safe zone must be an object {id, text_role, rect, min_contrast, scrim, text_token|text_color, themes}'); return; }
       const textRole = lower(zone.text_role);
@@ -352,12 +438,53 @@ function validateParallaxPlanMirror(plan, err, warn, sectionOrder = [], themeMod
 export function validateBrief(brief, { strict = false, kit } = {}) {
   const errors = [];
   const warnings = [];
-  const err = (code, field, message) => errors.push({ code, field, message });
-  const warn = (code, field, message) => (strict ? errors : warnings).push({ code, field, message });
+  let errorsSuppressed = 0, warningsSuppressed = 0;
+  const pushCapped = (list, cap, item) => {
+    if (list.length >= cap) return false;
+    list.push({ code: item.code, field: String(item.field ?? '').slice(0, 200), message: String(item.message).slice(0, 600) });
+    return true;
+  };
+  const err = (code, field, message) => { if (!pushCapped(errors, BRIEF_LIMITS.maxErrors, { code, field, message })) errorsSuppressed++; };
+  const warn = (code, field, message) => {
+    if (strict) err(code, field, message);
+    else if (!pushCapped(warnings, BRIEF_LIMITS.maxWarnings, { code, field, message })) warningsSuppressed++;
+  };
+  // Required fields fail in BOTH modes (group C): the default is
+  // strict-equivalent for required fields — an empty brief must not pass
+  // non-strict. strict:true additionally promotes the remaining warnings.
+  const req = (code, field, message) => err(code, field, message);
+  if (!isObj(brief)) {
+    return { verdict: 'fail', strict, brief_audit: {}, errors: [{ code: 'invalid_type', field: 'brief', message: 'brief must be an object' }], warnings: [], validator: 'api-mirror' };
+  }
+  const scanFatal = scanBrief(brief, err);
+  if (scanFatal) {
+    return { verdict: 'fail', strict, brief_audit: { validation_limits: { errors_suppressed: errorsSuppressed, warnings_suppressed: warningsSuppressed } },
+      errors, warnings, validator: 'api-mirror',
+      canonical_validator: 'scripts/enhance-brief.mjs validate <brief.json> [--strict] (kit script is canonical; this endpoint mirrors its core checks)' };
+  }
+  // Plan-length caps (specific arrays, beyond the generic scan caps).
+  const capArray = (v, max, field) => { if (Array.isArray(v) && v.length > max) err('brief_too_complex', field, `${field} exceeds ${max} entry cap (got ${v.length})`); };
+  capArray(brief.component_plan, BRIEF_LIMITS.maxPlanEntries, 'component_plan');
+  capArray(brief.catalogue_ids, BRIEF_LIMITS.maxPlanEntries, 'catalogue_ids');
+  capArray(brief.sections, BRIEF_LIMITS.maxPlanEntries, 'sections');
+  capArray(brief.section_order, BRIEF_LIMITS.maxPlanEntries, 'section_order');
+  capArray(brief.facts_ledger, BRIEF_LIMITS.maxLedgerEntries, 'facts_ledger');
+  capArray(brief.source_mix_exceptions, 50, 'source_mix_exceptions');
+  capArray(isObj(brief.composition) ? brief.composition.section_map : null, BRIEF_LIMITS.maxSectionMap, 'composition.section_map');
+  capArray(isObj(brief.palette_decision) ? brief.palette_decision.candidates : null, BRIEF_LIMITS.maxCandidates, 'palette_decision.candidates');
+  // component_plan entry shapes: string id or object with an id; anything
+  // else is invalid (and string ids are catalogue-checked via catalogueIds).
+  const planEntries = Array.isArray(brief.component_plan) ? brief.component_plan : [];
+  planEntries.slice(0, BRIEF_LIMITS.maxPlanEntries).forEach((e, i) => {
+    const ok = (typeof e === 'string' && e.trim()) ||
+      (isObj(e) && [e.catalogue_id, e.component_id, e.id].some((v) => typeof v === 'string' && v.trim()));
+    if (!ok) err('invalid_type', `component_plan[${i}]`, 'component_plan entry must be a catalogue id string or {catalogue_id, family, section}');
+  });
 
   // Schema / enums for known fields (unknown fields are allowed).
   const surface = firstString(brief, ['surface']) || (isObj(brief.request) ? firstString(brief.request, ['surface']) : null);
-  if (surface && !SURFACES.includes(surface)) err('invalid_enum', 'surface', `surface must be one of ${SURFACES.join(', ')}`);
+  if (!surface) req('missing_field', 'surface', `brief.surface is required (one of ${SURFACES.join(', ')})`);
+  else if (!SURFACES.includes(surface)) err('invalid_enum', 'surface', `surface must be one of ${SURFACES.join(', ')}`);
   const density = firstString(brief, ['density']);
   if (density && !DENSITIES.includes(density)) err('invalid_enum', 'density', `density must be one of ${DENSITIES.join(', ')}`);
   const mode = firstString(brief, ['mode', 'colour_mode', 'color_mode']);
@@ -366,7 +493,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   if (!firstString(brief, ['business_type', 'businessType', 'business_name', 'businessName', 'name', 'goal', 'objective', 'headline', 'business_theme'])
       && !firstString(knownFacts, ['business_type', 'business_name', 'name'])
       && !(isObj(brief.request) && firstString(brief.request, ['raw']))) {
-    warn('missing_field', 'business_type', 'brief names no business_type, business_name, goal or headline');
+    req('missing_field', 'business_type', 'brief names no business_type, business_name, goal or headline');
   }
 
   const fallbackReason = firstString(brief, ['fallback_reason', 'fallbackReason']);
@@ -374,7 +501,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     err('invalid_enum', 'fallback_reason', `fallback_reason must be one of ${FALLBACK_REASONS.join(', ')}`);
   }
   if ((brief.fallback === true || brief.source === 'embedded') && !fallbackReason) {
-    warn('missing_field', 'fallback_reason', 'fallback brief should record a fallback_reason');
+    req('missing_field', 'fallback_reason', 'fallback brief must record a fallback_reason');
   }
 
   // Facts ledger + invented numbers.
@@ -388,7 +515,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       err('invalid_enum', `facts_ledger[${i}].status`, `fact status must be one of ${FACT_STATUSES.join(', ')}`);
     }
   }
-  if (ledgerRaw === undefined) warn('missing_field', 'facts_ledger', 'no facts_ledger: any claim-like number in copy will fail as invented');
+  if (ledgerRaw === undefined) req('missing_field', 'facts_ledger', 'no facts_ledger: claim-like numbers cannot be verified');
 
   const copy = [];
   walkCopy(brief, '', copy);
@@ -400,16 +527,18 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       if (!allowed.has(n.value)) unledgered.push({ field, value: n.value, text: n.text });
     }
   }
-  for (const u of unledgered) {
+  for (const u of unledgered.slice(0, BRIEF_LIMITS.maxErrors)) {
     err('invented_number', u.field, `number "${u.text}" in copy is not in facts_ledger — ledger it with a source or remove the claim`);
   }
 
   // Slop lexicon.
   const slopHits = [];
+  const normPhrases = SLOP_PHRASES.map((phrase) => [phrase, norm(phrase)]);
   for (const { field, text } of copy) {
+    if (slopHits.length >= BRIEF_LIMITS.maxErrors) break;
     const hay = ` ${norm(text)} `;
-    for (const phrase of SLOP_PHRASES) {
-      if (hay.includes(` ${norm(phrase)} `) || hay.includes(` ${norm(phrase)}`)) slopHits.push({ phrase, field });
+    for (const [phrase, np] of normPhrases) {
+      if (hay.includes(` ${np} `) || hay.includes(` ${np}`)) slopHits.push({ phrase, field });
     }
   }
   for (const h of slopHits) err('slop_phrase', h.field, `banned slop phrase "${h.phrase}" — replace with concrete, domain-specific copy`);
@@ -445,7 +574,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     if (!kit.fontPairings.available) err('themes_unavailable', 'font_pairing', `font pairings unavailable in mounted kit (${kit.fontPairings.error})`);
     else if (!p) err('unknown_pairing', 'font_pairing', `font pairing "${pairingId}" is not in core/font-pairings.json (GET /v1/themes)`);
   }
-  if (!themeId && !pairingId) warn('missing_field', 'theme', 'brief picks no business theme or font pairing');
+  if (!themeId && !pairingId) req('missing_field', 'theme', 'brief picks no business theme or font pairing');
 
   // Palette (v20.6 measured mirror of scripts/enhance-brief.mjs).
   const rawChar = brief.character ?? brief.palette_character ?? null;
@@ -486,10 +615,10 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   let paletteCharacter;
   if (!character) {
     paletteCharacter = { class: charClass, fit: 'unmeasured', accent_budget_pct: null, loud: null, loudness: null, selection: 'legacy-no-character', reasons: [] };
-    if (surface && !charClass) warn('palette-character-missing', 'character', 'no palette character classified for a surfaced brief (strict fails)');
+    if (surface && !charClass) req('palette-character-missing', 'character', 'no palette character classified for a surfaced brief');
   } else if (!resolved) {
     paletteCharacter = { class: charClass, fit: 'unmeasured', accent_budget_pct: character.accentAreaBudgetPct, loud: null, loudness: null, selection: 'character-constraint', reasons: ['palette not resolvable'] };
-    warn('palette-unresolved', 'palette', 'character classified but palette cannot be resolved — fit unmeasured (strict fails)');
+    req('palette-unresolved', 'palette', 'character classified but palette cannot be resolved — fit unmeasured');
   } else {
     const reasons = []; const pri = resolved.primary, acc = resolved.accent;
     const neutral = pri.c < 0.03;
@@ -518,7 +647,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   const marketingSurface = ['landing','commerce','local-business','portfolio','editorial','devtools'].includes(surface || '');
   let compositionAudit = { present: Boolean(comp), mode: comp?.mode || null, pass: false };
   if (!comp) {
-    if (marketingSurface) warn('composition-missing', 'composition', 'brief.composition {mode, product_object, section_map} required for marketing surfaces (strict fails)');
+    if (marketingSurface) req('composition-missing', 'composition', 'brief.composition {mode, product_object, section_map} required for marketing surfaces');
     compositionAudit.pass = !marketingSurface;
   } else {
     const map = Array.isArray(comp.section_map) ? comp.section_map : [];
@@ -546,7 +675,8 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   // Diversity vs previous baton.
   const baton = brief.diversity_baton ?? brief.diversityBaton;
   const previousRaw = isObj(baton) ? baton.previous : undefined;
-  const previousList = Array.isArray(previousRaw) ? previousRaw : isObj(previousRaw) ? [previousRaw] : [];
+  if (Array.isArray(previousRaw) && previousRaw.length > BRIEF_LIMITS.maxPrevious) err('brief_too_complex', 'diversity_baton.previous', `previous exceeds ${BRIEF_LIMITS.maxPrevious} entry cap`);
+  const previousList = (Array.isArray(previousRaw) ? previousRaw.slice(0, BRIEF_LIMITS.maxPrevious) : isObj(previousRaw) ? [previousRaw] : []);
   const current = axisValues(brief);
   const repeatedAxes = [];
   let diversityChecked = false;
@@ -572,16 +702,16 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   const stack = rawStack ? (ALIASES[rawStack.toLowerCase()] || rawStack.toLowerCase()) : 'not-specified';
   if (rawStack && !STACKS.includes(stack)) err('invalid_enum','stack',`stack must be one of ${STACKS.join(', ')}`);
   const resolvedStack = stack === 'not-specified' ? 'react-tailwind' : stack;
-  if (!rawStack) warn('stack_missing','stack','brief.stack missing; resolved to react-tailwind (not-specified default)');
+  if (!rawStack) req('stack_missing','stack','brief.stack missing; resolved to react-tailwind (not-specified default)');
   if (resolvedStack !== 'react-tailwind' && !firstString(brief,['stack_reason','stackReason']))
-    warn('stack_reason_missing','stack_reason','non-default stack requires stack_reason');
+    req('stack_reason_missing','stack_reason','non-default stack requires stack_reason');
   const rawConcept = brief.concept;
   const concept = isObj(rawConcept)
     ? { id: firstString(rawConcept,['id'])?.toLowerCase().replace(/[^a-z0-9]+/g,'-') || null,
         metaphor: firstString(rawConcept,['metaphor']), scene: firstString(rawConcept,['scene']) }
     : (typeof rawConcept === 'string' && rawConcept.trim()
         ? { id: rawConcept.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'), metaphor: rawConcept.trim(), scene: null } : null);
-  if (!concept || !concept.id) warn('concept_missing','concept','brief.concept {id,metaphor,scene} required (strict)');
+  if (!concept || !concept.id) req('concept_missing','concept','brief.concept {id,metaphor,scene} required');
   const NEW_LIBS = new Set(['vengeance','skiper','twentyfirst','watermelon','motion','scrolltide','threeui','smoothui']); // canvasui+unlumen excluded: restricted/contradictory licence, distilled only
   const planIds = [...new Set(ids)];
   let sourceMix = { total: planIds.length, new_library: 0, share: null, shadcn: 0, exceptions: [] };
@@ -592,7 +722,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     sourceMix.shadcn = entries.filter(e => e.source === 'shadcn').length;
     sourceMix.share = entries.length ? Math.round(sourceMix.new_library/entries.length*1000)/1000 : null;
     const exc = Array.isArray(brief.source_mix_exceptions) ? brief.source_mix_exceptions : [];
-    sourceMix.exceptions = exc;
+    sourceMix.exceptions = exc.slice(0, 50);
     const hasExc = rule => exc.some(e => isObj(e) && e.rule === rule && typeof e.reason === 'string' && e.reason.trim());
     if (exc.some(e => !isObj(e) || !e.reason)) err('source_mix_exception_reason','source_mix_exceptions','every source_mix exception needs a reason');
     if (planIds.length >= 3 && sourceMix.share !== null && sourceMix.share < 0.4 && !hasExc('source-mix-quota'))
@@ -614,7 +744,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   // art_direction mirror (v20.3): missing warns; generic/unplaced fails.
   const art = isObj(brief.art_direction) ? brief.art_direction : null;
   let artDirection = { present: Boolean(art), pass: false };
-  if (!art) warn('art_direction_missing','art_direction','brief.art_direction {rationale, anti_default, orchestrated_moment, type_layout_intent} required (strict)');
+  if (!art) req('art_direction_missing','art_direction','brief.art_direction {rationale, anti_default, orchestrated_moment, type_layout_intent} required');
   else {
     const rationale = typeof art.rationale === 'string' ? art.rationale.trim() : '';
     if (rationale.length < 60 || /\b(modern and clean|clean and modern|visually appealing|eye-catching|stunning design|polished digital experience|features and benefits|thoughtful layout|card grids throughout|nice website)\b/i.test(rationale) || new Set(rationale.toLowerCase().replace(/\s+/g,'')).size <= 4)
@@ -661,7 +791,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   if (brief.motion_choreography !== undefined && !mc)
     err('motion-choreography', 'motion_choreography', 'motion_choreography must be an object {engine, ownership, pin_budget, reduced_motion}');
   else if (!mc) {
-    if (trig34) warn('motion-choreography-missing', 'motion_choreography',
+    if (trig34) req('motion-choreography-missing', 'motion_choreography',
       'Blueprint 34 intent present but brief.motion_choreography {engine, ownership, pin_budget, reduced_motion} is missing — commit the choreography contract (strict mode fails on this; v20.5)');
     motionAudit.pass = !trig34;
   } else {
@@ -693,7 +823,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   if (brief.scene_3d !== undefined && !sc)
     err('scene-3d', 'scene_3d', 'scene_3d must be an object {route, fallback, poster, budget_kb}');
   else if (!sc) {
-    if (trig35 || trig37) warn('scene-3d-missing', 'scene_3d',
+    if (trig35 || trig37) req('scene-3d-missing', 'scene_3d',
       'Blueprint 35/37 intent present but brief.scene_3d {route: r3f|spline|distilled|none, fallback, poster, budget_kb} is missing — commit the scene route (strict mode fails on this; v20.5)');
     sceneAudit.pass = !(trig35 || trig37);
   } else {
@@ -721,7 +851,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   if (brief.contracts !== undefined && !ct)
     err('contracts', 'contracts', 'contracts must be an object {editor_hygiene: true, ai_rules_digest}');
   else if (!ct) {
-    if (trigContracts) warn('contracts-missing', 'contracts',
+    if (trigContracts) req('contracts-missing', 'contracts',
       'Blueprint 33/36 contract intent present but brief.contracts {editor_hygiene: true, ai_rules_digest} is missing (strict mode fails on this; v20.5)');
     contractsAudit.pass = !trigContracts;
   } else {
@@ -745,12 +875,12 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   const pd = isObj(brief.palette_decision) ? brief.palette_decision : null;
   let paletteDecisionAudit = { present: Boolean(pd), mode: pd?.mode || null,
     candidates: Array.isArray(pd?.candidates) ? pd.candidates.length : 0,
-    chosen: pd?.chosen || null, chosen_score: null, runner_ups: pd?.runner_ups || [],
+    chosen: pd?.chosen || null, chosen_score: null, runner_ups: Array.isArray(pd?.runner_ups) ? pd.runner_ups.slice(0, 20) : [],
     margin: typeof pd?.margin === 'number' ? pd.margin : null, floor: 68, pass: false };
   if (brief.palette_decision !== undefined && !pd) {
     err('palette-decision', 'palette_decision', 'palette_decision must be an object {candidates[>=6], scores, chosen, runner_ups, rationale}');
   } else if (!pd) {
-    if (charClass) warn('palette-decision-missing', 'palette_decision',
+    if (charClass) req('palette-decision-missing', 'palette_decision',
       'brief.palette_decision {candidates[>=6], scores, chosen, runner_ups, rationale} is missing — roll with roll-brief.mjs so the palette choice is scored and recorded (strict fails)');
     paletteDecisionAudit.pass = !charClass;
   } else if (['override', 'preservation'].includes(lower(pd.mode))) {
@@ -760,7 +890,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
         'override/preservation palette_decision requires a recorded reason >=20 chars');
     paletteDecisionAudit.pass = !errors.some((e) => String(e.field || '').startsWith('palette_decision'));
   } else {
-    const cands = Array.isArray(pd.candidates) ? pd.candidates : [];
+    const cands = Array.isArray(pd.candidates) ? pd.candidates.slice(0, BRIEF_LIMITS.maxCandidates) : [];
     if (cands.length < 6) err('palette-decision-candidates', 'palette_decision.candidates',
       `palette_decision needs >=6 scored candidates (got ${cands.length}) — generate candidates and score them, never a single uncompared palette`);
     const chosenCand = cands.find((c) => c && c.id === pd.chosen) || null;
@@ -800,7 +930,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   if (brief.theme !== undefined && typeof brief.theme !== 'string' && !themeBlock) {
     err('theme-mode', 'theme', 'brief.theme must be an object {mode: toggle|single-explicit, default_theme: light|dark|system, rationale} (business theme stays in business_theme)');
   } else if (!themeBlock) {
-    warn('theme-missing', 'theme',
+    req('theme-missing', 'theme',
       'brief.theme {mode:"toggle", default_theme:"system", rationale} is missing — the theme button is default law (v20.6.1); absent means a visible toggle with system default is required (strict fails)');
     themeToggleAudit.pass = true;
   } else {
@@ -829,7 +959,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   if (brief.responsive !== undefined && !respBlock) {
     err('responsive', 'responsive', 'brief.responsive must be an object {breakpoints_checked, nav_pattern, touch_targets, motion_small_screen, data_rule, rationale}');
   } else if (!respBlock) {
-    warn('responsive-missing', 'responsive',
+    req('responsive-missing', 'responsive',
       'brief.responsive {breakpoints_checked:[320,390,768,1024,1440,2560], nav_pattern, touch_targets:44, motion_small_screen, data_rule, rationale} is missing — responsiveness is a committed axis (v20.6.1; strict fails)');
   } else {
     const REQUIRED_BP = resolvedStack === 'expo' ? [320, 390, 768] : [320, 390, 768, 1024, 1440, 2560];
@@ -867,7 +997,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
   if (brief.parallax_plan !== undefined && !pp) {
     err('parallax-plan', 'parallax_plan', 'parallax_plan must be an object {asset_route, cost_ack?, scenes[], readability} (Blueprint 39)');
   } else if (!pp) {
-    if (trig39) warn('parallax-plan-missing', 'parallax_plan',
+    if (trig39) req('parallax-plan-missing', 'parallax_plan',
       'Blueprint 39 intent present but brief.parallax_plan {asset_route, scenes[] with z-scene/z-mid/z-near planes, text_safe_zones, readability} is missing — commit the scene/layer plan before generating assets (strict mode fails on this)');
     parallaxAudit.pass = !trig39;
   } else {
@@ -894,8 +1024,9 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
     verdict: errors.length ? 'fail' : 'pass',
     strict,
     brief_audit: {
-      facts: { ledger_entries: ledgerEntries.length, numbers_in_copy: numbersInCopy, unledgered_numbers: unledgered },
-      slop_hits: slopHits,
+      facts: { ledger_entries: ledgerEntries.length, numbers_in_copy: numbersInCopy, unledgered_numbers: unledgered.slice(0, 50) },
+      slop_hits: slopHits.slice(0, 50),
+      validation_limits: { errors_suppressed: errorsSuppressed, warnings_suppressed: warningsSuppressed },
       theme: { ...themeAudit, font_pairing: pairingAudit },
       palette_character: paletteCharacter,
       palette_rationale: paletteRationale,
@@ -904,7 +1035,7 @@ export function validateBrief(brief, { strict = false, kit } = {}) {
       stack, resolved_stack: resolvedStack, concept, concept_repeat: conceptRepeat, source_mix: sourceMix, art_direction: artDirection, composition: compositionAudit,
       motion_choreography: motionAudit, scene_3d: sceneAudit, contracts: contractsAudit,
       palette_decision: paletteDecisionAudit, theme_toggle: themeToggleAudit, responsive: responsiveAudit, parallax_plan: parallaxAudit,
-      catalogue: { available: kit ? kit.catalogue.available : null, checked_ids: ids, missing_ids: missingIds },
+      catalogue: { available: kit ? kit.catalogue.available : null, checked_ids: ids.slice(0, BRIEF_LIMITS.maxCatalogueIds), missing_ids: missingIds.slice(0, 50) },
     },
     errors,
     warnings,

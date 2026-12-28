@@ -35,18 +35,21 @@
 //        [--memory-dir <path>] [--catalogue <path>] [--strict]
 //        <file-or-dir> [more...]
 // Exit 1 on FAIL (missing markers, missing import/twin evidence,
-// overlap > 0.8, same-project concept repeat; with --strict also on
-// warnings, e.g. an unreadable catalogue), 0 otherwise, 2 on usage/IO.
+// overlap > 0.8, same-project concept repeat, unreadable catalogue —
+// FAIL by default, security group D; with --strict also on warnings),
+// 0 otherwise, 2 on usage/IO. Hidden directories are scanned (except
+// .git); tests/docs/fixtures never count as evidence; skipped and
+// truncated scan entries are reported in the JSON `scan` field.
 // A brief with no component_plan is a FAIL here: pipeline law says every
 // build carries a plan (enhance-brief authors it).
 
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { join, basename, dirname } from 'node:path';
+import { readFileSync, existsSync, readdirSync, statSync, lstatSync, realpathSync } from 'node:fs';
+import { join, basename, dirname, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import {
   planEntriesFromBrief, markersFromHtml, evaluateComponentPlan,
-  stackFromBrief, conceptFromBrief,
+  stackFromBrief, conceptFromBrief, isEvidencePath,
 } from './lib/component-plan.mjs';
 
 const KIT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -90,43 +93,106 @@ let catalogueReadable = true;
 let catalogueWarning = null;
 try {
   catalogue = JSON.parse(readFileSync(cataloguePath, 'utf8'));
+  if (!catalogue || !Array.isArray(catalogue.components) || !catalogue.components.length) {
+    throw new Error('catalogue has no components array');
+  }
 } catch (e) {
   catalogueReadable = false;
   catalogue = null;
   catalogueWarning = 'check-component-plan: catalogue unreadable at ' + cataloguePath +
-    ' (' + e.message + ') — import/twin verification skipped, markers only (strict mode fails on this)';
+    ' (' + e.message + ') — import/twin verification cannot run; FAIL by default';
 }
 const catalogueById = new Map((catalogue?.components || []).filter((c) => c?.id).map((c) => [c.id, c]));
 
-// Vanilla twin sources (html-css-js behaviour check), read from the kit
-// tree via the catalogue path. Missing twin file: behaviour unverified.
+// Catalogue component sources, read from the kit tree via the catalogue
+// path — with containment: a catalogue entry pointing outside the kit
+// (../../etc/passwd) is never read. Used for twin behaviour/content and
+// copied-in component content verification.
+const catalogueContents = {};
 const twinSources = {};
-if (stackInfo.resolved === 'html-css-js') {
-  for (const entry of planEntries) {
-    const comp = catalogueById.get(entry.catalogue_id);
-    if (!comp?.path) continue;
-    try { twinSources[entry.catalogue_id] = readFileSync(join(KIT_ROOT, comp.path), 'utf8'); }
-    catch { /* twin source unreadable; inclusion + marker still checked */ }
-  }
+const kitReal = (() => { try { return realpathSync(KIT_ROOT); } catch { return resolve(KIT_ROOT); } })();
+for (const entry of planEntries) {
+  const comp = catalogueById.get(entry.catalogue_id);
+  if (!comp?.path) continue;
+  const abs = resolve(KIT_ROOT, comp.path);
+  const rel = relative(kitReal, abs);
+  if (rel.startsWith('..' + sep) || rel === '..') continue;
+  try {
+    const real = realpathSync(abs);
+    const realRel = relative(kitReal, real);
+    if (realRel.startsWith('..' + sep) || realRel === '..') continue;
+    catalogueContents[entry.catalogue_id] = readFileSync(real, 'utf8');
+    if (stackInfo.resolved === 'html-css-js') {
+      twinSources[entry.catalogue_id] = catalogueContents[entry.catalogue_id];
+    }
+  } catch { /* catalogue source unreadable; library-path route still checked */ }
 }
 
-const TEXT_EXT = /\.(html?|jsx?|tsx?|mts|cts|mjs|cjs|vue|svelte|astro|mdx?)$/i;
-function collect(path, out) {
-  if (!existsSync(path)) { console.error('check-component-plan: target not found: ' + path); process.exit(2); }
+const TEXT_EXT = /\.(html?|jsx?|tsx?|mts|cts|mjs|cjs|vue|svelte|astro|mdx)$/i;
+const MAX_FILES = 5000;
+const MAX_BYTES = 1000000;
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', 'out',
+  '.next', 'coverage', 'vendor', '.verify-artifacts']);
+const scan = { skipped: [], skippedCount: 0, truncated: false, unreadable: [] };
+const noteSkipped = (path, why) => {
+  scan.skippedCount++;
+  if (scan.skipped.length < 50) scan.skipped.push({ path, why });
+};
+const visitedDirs = new Set();
+function collect(path, out, rootReal) {
+  if (out.length >= MAX_FILES) { scan.truncated = true; return; }
+  let lst;
+  try { lst = lstatSync(path); } catch (e) {
+    console.error('check-component-plan: target not found: ' + path);
+    process.exit(2);
+  }
+  if (lst.isSymbolicLink()) {
+    let real;
+    try { real = realpathSync(path); } catch { noteSkipped(path, 'broken symlink'); return; }
+    const rel = relative(rootReal, real);
+    if (rel.startsWith('..' + sep) || rel === '..') {
+      noteSkipped(path, 'symlink escapes scan root');
+      return;
+    }
+  }
   const st = statSync(path);
-  if (st.isFile()) { out.push(path); return; }
-  for (const e of readdirSync(path, { withFileTypes: true })) {
-    if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+  if (st.isFile()) {
+    if (st.size > MAX_BYTES) { noteSkipped(path, 'over ' + MAX_BYTES + ' bytes'); return; }
+    out.push(path);
+    return;
+  }
+  if (!st.isDirectory()) return;
+  let realDir;
+  try { realDir = realpathSync(path); } catch { realDir = resolve(path); }
+  if (visitedDirs.has(realDir)) { noteSkipped(path, 'directory cycle'); return; }
+  visitedDirs.add(realDir);
+  let entries;
+  try { entries = readdirSync(path, { withFileTypes: true }); }
+  catch (e) { scan.unreadable.push({ path, error: e.message }); return; }
+  for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     const p = join(path, e.name);
-    if (e.isDirectory()) collect(p, out);
-    else if (TEXT_EXT.test(e.name)) out.push(p);
+    if (e.isDirectory() && SKIP_DIRS.has(e.name)) { noteSkipped(p, 'skipped directory'); continue; }
+    if (e.isDirectory() || e.isSymbolicLink()) collect(p, out, rootReal);
+    else if (TEXT_EXT.test(e.name)) collect(p, out, rootReal);
+    if (out.length >= MAX_FILES) { scan.truncated = true; return; }
   }
 }
 const files = [];
-for (const t of targets) collect(t, files);
-const sourceFiles = files.map((f) => ({ path: f, text: readFileSync(f, 'utf8') }));
+for (const t of targets) {
+  let rootReal;
+  try { rootReal = realpathSync(t); } catch { rootReal = resolve(t); }
+  collect(t, files, rootReal);
+}
+const sourceFiles = [];
+for (const f of files) {
+  try { sourceFiles.push({ path: f, text: readFileSync(f, 'utf8') }); }
+  catch (e) { scan.unreadable.push({ path: f, error: e.message }); }
+}
+// Markers count only from evidence files (not tests/docs/fixtures).
 const built = [];
-for (const f of sourceFiles) built.push(...markersFromHtml(f.text));
+for (const f of sourceFiles) {
+  if (isEvidencePath(f.path)) built.push(...markersFromHtml(f.text));
+}
 
 // Diversity history (same resolution as roll-brief / verify).
 function resolveMemoryDir() {
@@ -162,11 +228,12 @@ const result = evaluateComponentPlan({
   sourceFiles,
   exceptions: Array.isArray(brief.source_mix_exceptions) ? brief.source_mix_exceptions : [],
   twinSources,
+  catalogueContents,
   concept,
   project,
   conceptBuilds: windowBuilds,
 });
-if (!catalogueReadable) result.warnings.unshift(catalogueWarning);
+if (!catalogueReadable) result.failures.unshift(catalogueWarning);
 if (stackInfo.missing) result.warnings.push('check-component-plan: brief.stack missing — resolved to react-tailwind default; commit the picker value (strict mode fails on this)');
 if (stackInfo.valid && stackInfo.resolved !== 'react-tailwind' && !stackInfo.stack_reason) {
   result.warnings.push('check-component-plan: stack "' + stackInfo.stack + '" has no stack_reason (strict mode fails on this)');
@@ -177,9 +244,12 @@ if (!stackInfo.valid) {
     '" is not a picker value (not-specified|html-css-js|react-tailwind|nextjs|vue|astro|svelte; aliases react/next/html accepted)');
 }
 const failed = result.failures.length > 0 || (strict && result.warnings.length > 0);
+if (scan.truncated) result.warnings.push('check-component-plan: scan truncated at ' + MAX_FILES + ' files — evidence beyond the cap was not checked');
+for (const u of scan.unreadable) result.warnings.push('check-component-plan: unreadable during scan: ' + u.path + ' (' + u.error + ')');
 console.log(JSON.stringify({
   brief: briefPath,
-  filesScanned: files.length,
+  filesScanned: sourceFiles.length,
+  scan,
   stack: stackInfo.stack,
   resolvedStack: stackInfo.resolved,
   concept: concept ? concept.id : null,

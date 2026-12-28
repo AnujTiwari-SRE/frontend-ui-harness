@@ -2,7 +2,7 @@
 // build-catalogue.mjs — deterministic catalogue of core/components-library.
 //
 // Scans every file under core/components-library/** and writes:
-//   core/components-library/catalogue.json  (machine index, kit 20.8.0)
+//   core/components-library/catalogue.json  (machine index, kit 20.8.1)
 //   core/components-library/catalogue.md    (human index + query help)
 // Excluded from the index (listed in catalogue.json "exclusions"):
 //   catalogue.json, catalogue.md, adapters/ADAPTERS.md, */index.ts|tsx
@@ -15,8 +15,8 @@
 //   --check  verify assertions + that catalogue.json on disk is current,
 //            without writing anything.
 
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs'
-import { join, dirname, resolve, relative, basename, extname } from 'node:path'
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, lstatSync, realpathSync } from 'node:fs'
+import { join, dirname, resolve, relative, basename, extname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { classifyMicroInteraction } from './lib/micro-interactions.mjs'
 
@@ -1445,10 +1445,41 @@ const REFINED_V20_4 = new Set([
   'vanilla/threeui-woven-cloth.html',
 ])
 
+// Path containment (security group D): the library tree must really live
+// inside the kit, and no entry inside it may symlink out of it. A symlink
+// escaping core/components-library would otherwise be indexed/read as a
+// catalogue component, and a symlinked catalogue.json/catalogue.md would
+// make the write land outside the kit.
+const KIT_REAL = realpathSync(KIT)
+const LIB_REAL = realpathSync(LIB)
+{
+  const rel = relative(KIT_REAL, LIB_REAL)
+  if (rel.startsWith('..' + sep) || rel === '..') {
+    console.error(`build-catalogue: path containment failure — library ${LIB} resolves outside the kit (${LIB_REAL})`)
+    process.exit(1)
+  }
+}
+function assertContained(path, what) {
+  const real = realpathSync(path)
+  const rel = relative(LIB_REAL, real)
+  if (rel.startsWith('..' + sep) || rel === '..') {
+    console.error(`build-catalogue: path containment failure — ${what} ${path} resolves outside core/components-library (${real}); refusing to read/write through an escaping symlink`)
+    process.exit(1)
+  }
+  return real
+}
+const visitedDirs = new Set()
 function walk(dir) {
   const out = []
+  const realDir = assertContained(dir, 'directory')
+  if (visitedDirs.has(realDir)) {
+    console.error(`build-catalogue: path containment failure — directory cycle at ${dir}`)
+    process.exit(1)
+  }
+  visitedDirs.add(realDir)
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name)
+    if (lstatSync(p).isSymbolicLink()) assertContained(p, 'symlink')
     if (statSync(p).isDirectory()) out.push(...walk(p))
     else out.push(p)
   }
@@ -1668,7 +1699,7 @@ const components = indexed.map((rel) => {
     info.licence = lineage.licence
     info.attribution = lineage.attribution
   }
-  const text = readFileSync(join(LIB, rel), 'utf8')
+  const text = readFileSync(assertContained(join(LIB, rel), 'component file'), 'utf8')
   const { variants, states } = variantsAndStates(text)
   const isReact = ext === '.tsx' || ext === '.ts'
   const hasAdapters = folder === 'sections' && adapterBases.has(base)
@@ -1744,7 +1775,7 @@ const countBy = (key) => {
 }
 
 const catalogue = {
-  kit_version: '20.8.0',
+  kit_version: '20.8.1',
   generated_from: 'core/components-library/** via scripts/build-catalogue.mjs (deterministic; no timestamp)',
   families: FAMILIES,
   exclusions: exclusions.map((rel) => `core/components-library/${rel}`),
@@ -1780,7 +1811,7 @@ function renderMd() {
     const vanilla = inFam.filter((c) => c.path.endsWith('.html')).length
     return `| ${f} | ${inFam.length} | ${react} | ${vanilla} |`
   }).join('\n')
-  return `# Component catalogue — Frontend UI Harness v20.8.0
+  return `# Component catalogue — Frontend UI Harness v20.8.1
 
 Machine index: \`catalogue.json\` (same folder). Regenerate both with
 \`node scripts/build-catalogue.mjs\`; verify without writing with
@@ -1860,12 +1891,17 @@ if (failures.length) {
 }
 
 if (checkOnly) {
-  if (!existsSync(jsonPath) || readFileSync(jsonPath, 'utf8') !== json) {
+  if (!existsSync(jsonPath) || readFileSync(assertContained(jsonPath, 'catalogue.json'), 'utf8') !== json) {
     console.error('build-catalogue: catalogue.json is stale — run node scripts/build-catalogue.mjs')
     process.exit(1)
   }
   console.log(`build-catalogue: check OK — ${components.length} components, ${FAMILIES.length} families, catalogue.json current`)
 } else {
+  for (const outPath of [jsonPath, join(LIB, 'catalogue.md')]) {
+    if (existsSync(outPath) && lstatSync(outPath).isSymbolicLink()) {
+      assertContained(outPath, 'output file')
+    }
+  }
   writeFileSync(jsonPath, json)
   writeFileSync(join(LIB, 'catalogue.md'), renderMd())
   console.log(`build-catalogue: wrote catalogue.json + catalogue.md — ${components.length} components, ${FAMILIES.length} families`)

@@ -239,8 +239,9 @@ The kit is data, not code: updating it is a directory swap + restart.
 
 Zero-downtime rotation — old and new hashes coexist during the handover:
 
-1. Generate the new key + hash (see above), same client name.
-2. Append it: `HARNESS_API_KEY_HASHES=<oldhex>:localcraft,<newhex>:localcraft`
+1. Generate the new key + hash (see above) under a **new** client name
+   (duplicate names/hashes now abort startup — names are unique identities).
+2. Append it: `HARNESS_API_KEY_HASHES=<oldhex>:localcraft,<newhex>:localcraft-2`
 3. Restart the service (`docker compose up -d` / `systemctl restart harness-api`).
 4. Give the raw new key to the client owner via a secure channel; have them
    deploy it and confirm a successful authenticated call.
@@ -279,7 +280,12 @@ Always finish a rollback with the neighbour checklist.
 | Rate limit | 120 req/min per key | `RATE_LIMIT_PER_MIN` |
 | Payload | 1 MiB (1048576 B) | `MAX_PAYLOAD_BYTES` |
 | Request timeout | 10 s; verify 65 s server (60 s client) | `REQUEST_TIMEOUT_MS`, `VERIFY_TIMEOUT_MS` |
-| Verify concurrency | 2, queue wait ≤ 2 s | `VERIFY_CONCURRENCY`, `VERIFY_QUEUE_TIMEOUT_MS` |
+| Verify concurrency | 2, queue wait ≤ 2 s, queue ≤ 8 | `VERIFY_CONCURRENCY`, `VERIFY_QUEUE_TIMEOUT_MS`, `VERIFY_QUEUE_MAX` |
+| Child scripts (roll/brand) | concurrency 2, queue ≤ 8 | `CHILD_CONCURRENCY`, `CHILD_QUEUE_TIMEOUT_MS`, `CHILD_QUEUE_MAX` |
+| Pre-auth IP rate | 300/min (health + 401s) | `PREAUTH_RATE_PER_MIN` |
+| Connections | 128 max | `MAX_CONNECTIONS` |
+| Config | malformed numeric env / key hashes abort startup | see `.env.example` |
+| Tmp dir | mode 0700, symlink refused | `TMP_DIR` (compose tmpfs `mode=0700,uid=1000,gid=1000`) |
 
 Raising any cap on this shared VM needs the owner's OK — the neighbours
 (CampusMeet, LocalCI, Jenkins, LocalCraft) share the same 2 OCPU / 12 GB.

@@ -18,7 +18,7 @@ STACK (locked, do not change it): Semantic HTML5, modern CSS (custom properties,
 
 COMPONENTS: Native <dialog> for modals, <details> for disclosure, native popover where supported. Never hand-roll a focus trap - use <dialog>.
 
-ICONS: Lucide via CDN: <script src="https://unpkg.com/lucide@latest"></script> then lucide.createIcons() and <i data-lucide="..."></i>. No other icons.
+ICONS: Lucide via CDN: <script src="https://unpkg.com/lucide@0.469.0"></script> then lucide.createIcons() and <i data-lucide="..."></i>. No other icons.
 
 TOKENS / STYLING: tokens.css with :root { --background, --foreground, --primary, ... } and [data-theme="dark"]. Use only var(--...) in components.css. Semantic classes: .btn, .btn-primary, .card, .input, .badge.
 

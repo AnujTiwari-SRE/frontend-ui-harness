@@ -201,8 +201,8 @@ test('checker react-tailwind: marker-only FAILs, real import PASSes', () => {
   const dynamic = runChecker({
     brief: checkerBrief('not-specified', plan),
     files: {
-      'App.tsx': "const AuroraHero = () => import('./components/vengeance/AuroraHero.tsx');\n" +
-        'export const App = () => <section data-component="vengeance-aurora-hero" />;',
+      'App.tsx': "import { lazy } from 'react';\nconst AuroraHero = lazy(() => import('@/components/library/vengeance/AuroraHero'));\n" +
+        'export const App = () => <AuroraHero data-component="vengeance-aurora-hero" />;',
     },
   });
   assert.equal(dynamic.status, 0, dynamic.stdout);
@@ -370,14 +370,14 @@ test('checker concept repeat: same project FAILs, different project WARNs', () =
   assert.ok(other.stdout.includes('WARN concept-repeat'), other.stdout);
 });
 
-test('checker unreadable catalogue warns and fails under --strict', () => {
+test('checker unreadable catalogue fails by default and under --strict (security)', () => {
   const plan = [{ catalogue_id: 'vengeance-aurora-hero', family: 'hero', section: 'hero' }];
   const files = { 'App.tsx': 'export const App = () => <section data-component="vengeance-aurora-hero" />;' };
   const relaxed = runChecker({
     brief: checkerBrief('react-tailwind', plan), files,
     args: ['--catalogue', '/nonexistent/catalogue.json'],
   });
-  assert.equal(relaxed.status, 0, relaxed.stdout);
+  assert.equal(relaxed.status, 1, relaxed.stdout);
   assert.equal(relaxed.report.catalogueReadable, false);
   assert.ok(relaxed.stdout.includes('catalogue unreadable'), relaxed.stdout);
   const strict = runChecker({

@@ -76,9 +76,13 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **Every starter** now ships the complete head (canonical + OG url + WebSite/Organization JSON-LD) and discovery files; Blueprint 03 (landing) and the Baseline carry the contract, and `DESIGN.md` documents it.
 - **After launch:** this layer ends at launch by design. For auditing the live site (technical crawls, Search Console, AI-search visibility), install [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) alongside the kit — `npx skills add AgriciDaniel/claude-seo`. It is a companion, not a component: it stays upstream-maintained instead of being vendored here.
 
+## v20.8.1 — security release
+
+Deep adversarial audit (8 angles + Round-2 attack on fixes): **0 Critical, 18 High found and fixed** — target-project code execution via lint/verify, symlink overwrite, scaffold injection/auto-install, paid-visual key spend/leak, SSRF, API fail-open/DoS/forged briefs, fake PASS evidence. Behaviour breaks: lint no default typecheck, scaffold strict names + no auto-install, paid visuals need explicit `--provider --cost-ack`, sandbox on by default, localhost brand extraction needs `--allow-private`, stricter API validation. Dependency audit **UNKNOWN** (no lockfiles to audit); PowerShell twins mirrored, untested. Tests: scripts 183/183, API 57/57.
+
 ## v20.8.0 — parallax layers, micro-interaction default layer, Expo starter
 
-Catalogue: **1,340 components / 26 families** (kit_version 20.8.0).
+Catalogue: **1,340 components / 26 families** (kit_version 20.8.1).
 Blueprints: **40 numbered (00–39) + ROUTER** (41 files).
 
 - **Blueprint 39 — parallax layer planning** (opt-in, inside the cap):

@@ -5,6 +5,15 @@
 // submitted HTML/CSS and reports axe as incomplete (never pass).
 export const CHECKS = ['contrast', 'labels', 'duplication', 'orphans', 'slop', 'geometry', 'axe'];
 const DEDUCT = { critical: 25, high: 15, medium: 8, low: 3 };
+// Resource caps (group C): hostile HTML/CSS must not turn the static
+// analyser quadratic or unbounded. Exceeding a hard cap is a 413, never a
+// silent pass; findings truncation marks the verdict incomplete.
+export const VERIFY_LIMITS = {
+  maxHtmlBytes: 1000000, maxCssBytes: 262144, maxNodes: 20000, maxDepth: 256,
+  maxFindings: 500, maxCssRules: 5000, maxAttrsPerTag: 200, maxAttrValue: 4096,
+  maxTextSample: 10000,
+};
+const tooComplex = (msg) => { const e = new Error(msg); e.code = 'too_large'; e.status = 413; return e; };
 
 const NAMED = { white: [255,255,255], black: [0,0,0], red: [255,0,0], green: [0,128,0], blue: [0,0,255], gray: [128,128,128], grey: [128,128,128], silver: [192,192,192], whitesmoke: [245,245,245], snow: [255,250,250], ivory: [255,255,240], beige: [245,245,220], lightgray: [211,211,211], lightgrey: [211,211,211], darkgray: [169,169,169], transparent: null };
 export function parseColor(raw, vars = {}) {
@@ -42,71 +51,178 @@ const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? 
   .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
 export const contrastRatio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-// --- tiny HTML tokenizer (tags, attrs, text; script/style bodies kept raw) ---
-export function tokenize(html) {
+// --- tiny HTML tokenizer (tags, attrs, text) ---
+// Linear indexOf scanner, NOT a global regex: the old regex was quadratic
+// on unterminated tags/comments ("<div" x 200k rescanned to EOF per '<').
+export function tokenize(html, limits = VERIFY_LIMITS) {
   const nodes = []; const stack = [];
-  const re = /<!--[\s\S]*?-->|<!doctype[^>]*>|<\/?[a-zA-Z][^>]*>|[^<]+/g;
-  let m;
-  while ((m = re.exec(html))) {
-    const tok = m[0];
-    if (tok.startsWith('<!--') || /^<!doctype/i.test(tok)) continue;
-    if (tok[0] !== '<') {
-      const text = tok.replace(/\s+/g, ' ').trim();
-      if (text) nodes.push({ type: 'text', text, parent: stack[stack.length - 1] || null, index: m.index });
+  let maxDepth = 0;
+  const voidTags = new Set(['img','input','br','hr','meta','link','source','area','base','col','embed','track','wbr']);
+  const pushText = (raw, index) => {
+    const text = raw.replace(/\s+/g, ' ').trim().slice(0, limits.maxTextSample);
+    if (!text) return;
+    if (nodes.length >= limits.maxNodes) throw tooComplex(`html exceeds ${limits.maxNodes} node cap`);
+    nodes.push({ type: 'text', text, parent: stack[stack.length - 1] || null, index, depth: stack.length });
+  };
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) { pushText(html.slice(i), i); break; }
+    if (lt > i) pushText(html.slice(i, lt), i);
+    if (html.startsWith('<!--', lt)) {
+      const end = html.indexOf('-->', lt + 4);
+      i = end === -1 ? html.length : end + 3;
       continue;
     }
+    const next = html[lt + 1] || '';
+    const isTag = /[a-zA-Z]/.test(next) || (next === '/' && /[a-zA-Z]/.test(html[lt + 2] || '')) || next === '!';
+    if (!isTag) { pushText('<', lt); i = lt + 1; continue; }
+    const gt = html.indexOf('>', lt + 1);
+    if (gt === -1) { pushText(html.slice(lt), lt); break; } // unterminated tail = text
+    if (gt - lt > 65536) throw tooComplex('html tag exceeds 65536 byte cap');
+    const tok = html.slice(lt, gt + 1);
+    i = gt + 1;
+    if (tok.startsWith('<!')) continue; // doctype / declarations
     const close = tok.startsWith('</');
     const name = (tok.match(/^<\/?([a-zA-Z][\w-]*)/) || [])[1]?.toLowerCase();
     if (!name) continue;
-    if (close) { for (let i = stack.length - 1; i >= 0; i--) if (stack[i].tag === name) { stack.length = i; break; } continue; }
+    if (close) { for (let j = stack.length - 1; j >= 0; j--) if (stack[j].tag === name) { stack.length = j; break; } continue; }
+    if (nodes.length >= limits.maxNodes) throw tooComplex(`html exceeds ${limits.maxNodes} node cap`);
     const attrs = {};
+    let attrCount = 0;
     for (const am of tok.matchAll(/([\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
-      if (am[1].toLowerCase() !== name) attrs[am[1].toLowerCase()] = am[2] ?? am[3] ?? am[4] ?? '';
+      if (++attrCount > limits.maxAttrsPerTag) throw tooComplex(`html tag exceeds ${limits.maxAttrsPerTag} attribute cap`);
+      if (am[1].toLowerCase() !== name) attrs[am[1].toLowerCase()] = String(am[2] ?? am[3] ?? am[4] ?? '').slice(0, limits.maxAttrValue);
     }
-    const node = { type: 'el', tag: name, attrs, parent: stack[stack.length - 1] || null, children: [], index: m.index };
+    const node = { type: 'el', tag: name, attrs, parent: stack[stack.length - 1] || null, children: [], index: lt, depth: stack.length };
     if (node.parent) node.parent.children.push(node);
     nodes.push(node);
-    const voidTags = new Set(['img','input','br','hr','meta','link','source','area','base','col','embed','track','wbr']);
-    if (!voidTags.has(name) && !tok.endsWith('/>')) stack.push(node);
+    if (!voidTags.has(name) && !tok.endsWith('/>')) {
+      stack.push(node);
+      if (stack.length > limits.maxDepth) throw tooComplex(`html exceeds ${limits.maxDepth} nesting-depth cap`);
+      if (stack.length > maxDepth) maxDepth = stack.length;
+    }
   }
+  nodes.maxDepth = maxDepth;
   return nodes;
 }
 const styleDecls = (s = '') => Object.fromEntries(s.split(';').map(d => d.split(':').map(x => x?.trim().toLowerCase())).filter(p => p.length === 2 && p[0]));
-const loc = (n) => n.attrs?.id ? `${n.tag}#${n.attrs.id}` : n.attrs?.class ? `${n.tag}.${n.attrs.class.split(/\s+/)[0]}` : n.tag;
+const locPart = (v) => String(v).replace(/[^\w-]/g, '').slice(0, 64);
+const loc = (n) => n.attrs?.id ? `${n.tag}#${locPart(n.attrs.id)}` : n.attrs?.class ? `${n.tag}.${locPart(n.attrs.class.split(/\s+/)[0])}` : n.tag;
 
 function cssRules(css) {
+  // Linear scan (the regex form is quadratic on brace-free CSS).
   const vars = {}; const rules = [];
-  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const sel = m[1].trim(), decls = styleDecls(m[2]);
-    if (sel === ':root' || sel === 'html') for (const [k, v] of Object.entries(decls)) if (k.startsWith('--')) vars[k] = v;
-    rules.push({ sel, decls });
+  let i = 0;
+  while (i < css.length && rules.length < VERIFY_LIMITS.maxCssRules) {
+    const open = css.indexOf('{', i);
+    if (open === -1) break;
+    const close = css.indexOf('}', open + 1);
+    if (close === -1) break;
+    const nested = css.indexOf('{', open + 1);
+    if (nested !== -1 && nested < close) { i = nested; continue; } // skip outer wrapper (@media)
+    const sel = css.slice(i, open).trim().slice(0, 512);
+    const decls = styleDecls(css.slice(open + 1, close).slice(0, 65536));
+    if (sel === ':root' || sel === 'html') {
+      for (const [k, v] of Object.entries(decls)) if (k.startsWith('--') && Object.keys(vars).length < 1000) vars[k] = v;
+    }
+    if (sel) rules.push({ sel, decls });
+    i = close + 1;
   }
   return { vars, rules };
 }
 
 export function verifyHtml({ html, css = '', checks }) {
-  const requested = checks?.length ? checks : [...CHECKS];
-  const unknown = requested.filter(c => !CHECKS.includes(c));
-  if (unknown.length) { const e = new Error(`unknown check(s): ${unknown.join(', ')}; valid: ${CHECKS.join(', ')}`); e.code = 'validation'; e.status = 400; throw e; }
+  if (typeof html !== 'string') { const e = new Error('html (string) is required'); e.code = 'validation'; e.status = 400; throw e; }
+  if (typeof css !== 'string') { const e = new Error('css must be a string'); e.code = 'validation'; e.status = 400; throw e; }
+  if (Buffer.byteLength(html) > VERIFY_LIMITS.maxHtmlBytes) throw tooComplex(`html exceeds ${VERIFY_LIMITS.maxHtmlBytes} byte cap`);
+  if (Buffer.byteLength(css) > VERIFY_LIMITS.maxCssBytes) throw tooComplex(`css exceeds ${VERIFY_LIMITS.maxCssBytes} byte cap`);
+  if (checks !== undefined && !Array.isArray(checks)) { const e = new Error('checks must be an array'); e.code = 'validation'; e.status = 400; throw e; }
+  if (checks && checks.length > CHECKS.length * 4) { const e = new Error('checks list too long'); e.code = 'validation'; e.status = 400; throw e; }
+  // Dedupe requested checks (duplicates must not double-count findings).
+  const requested = checks?.length ? [...new Set(checks)] : [...CHECKS];
+  const unknown = requested.filter(c => typeof c !== 'string' || !CHECKS.includes(c));
+  if (unknown.length) { const e = new Error(`unknown check(s); valid: ${CHECKS.join(', ')}`); e.code = 'validation'; e.status = 400; throw e; }
   const findings = []; const incomplete = [];
-  const add = (rule, severity, location, message, fix_hint) => findings.push({ rule, severity, location, message, fix_hint });
+  const findingByKey = new Map();
+  let findingsTruncated = false;
+  const add = (rule, severity, location, message, fix_hint) => {
+    const key = rule + '|' + severity + '|' + location + '|' + message;
+    const existing = findingByKey.get(key);
+    if (existing) { existing.count++; return; }
+    if (findings.length >= VERIFY_LIMITS.maxFindings) { findingsTruncated = true; return; }
+    const finding = { rule, severity, location, message: String(message).slice(0, 500), fix_hint, count: 1 };
+    findingByKey.set(key, finding);
+    findings.push(finding);
+  };
 
-  const styleText = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n') + '\n' + css;
+  const styleParts = [];
+  {
+    const lowerHtml = html.toLowerCase();
+    let pos = 0, total = 0;
+    while (total < VERIFY_LIMITS.maxCssBytes) {
+      const open = lowerHtml.indexOf('<style', pos);
+      if (open === -1) break;
+      const gt = lowerHtml.indexOf('>', open);
+      if (gt === -1) break;
+      const close = lowerHtml.indexOf('</style', gt + 1);
+      if (close === -1) break;
+      const part = html.slice(gt + 1, close);
+      styleParts.push(part.slice(0, VERIFY_LIMITS.maxCssBytes - total));
+      total += part.length;
+      pos = close + 8;
+    }
+  }
+  const styleText = styleParts.join('\n') + '\n' + css;
   const { vars, rules } = cssRules(styleText);
   const nodes = tokenize(html);
   const els = nodes.filter(n => n.type === 'el');
   const texts = nodes.filter(n => n.type === 'text');
   const classDecls = {};
   for (const r of rules) { const cm = r.sel.match(/^\.([\w-]+)$/); if (cm) classDecls[cm[1]] = { ...classDecls[cm[1]], ...r.decls }; }
-  const innerText = new Map();
-  for (const t of texts) for (let c = t.parent; c; c = c.parent) innerText.set(c, (innerText.get(c) || '') + ' ' + t.text);
+  // Linear inner-text: one reverse pass propagating a capped sample and a
+  // has-text flag from each node to its parent (children precede parents in
+  // reverse document order). The old ancestor-walk per text node was
+  // O(texts x depth) with unbounded string copying.
+  const innerText = new Map(); const hasText = new Map();
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i];
+    const own = n.type === 'text' ? n.text : (innerText.get(n) || '');
+    if (!n.parent) continue;
+    if (own) {
+      hasText.set(n.parent, true);
+      const prev = innerText.get(n.parent) || '';
+      if (prev.length < 200) innerText.set(n.parent, (prev + ' ' + own).slice(0, 200));
+    }
+  }
+  const declsCache = new Map();
+  const EMPTY_DECLS = Object.freeze({});
   const declsOf = (n) => {
-    let d = {};
-    for (const c of (n.attrs.class || '').split(/\s+/)) if (classDecls[c]) d = { ...d, ...classDecls[c] };
-    return { ...d, ...styleDecls(n.attrs.style) };
+    let d = declsCache.get(n);
+    if (d) return d;
+    if (!n.attrs.class && !n.attrs.style) { declsCache.set(n, EMPTY_DECLS); return EMPTY_DECLS; }
+    d = {};
+    for (const c of (n.attrs.class || '').split(/\s+/).slice(0, 64)) if (classDecls[c]) d = { ...d, ...classDecls[c] };
+    if (n.attrs.style) d = { ...d, ...styleDecls(n.attrs.style) };
+    declsCache.set(n, d);
+    return d;
   };
-  const bgOf = (n) => { for (let cur = n; cur; cur = cur.parent) { const d = declsOf(cur); const c = parseColor(d['background-color'] || (d.background || '').split(/\s+/)[0], vars); if (c) return c; } return [255, 255, 255]; };
-  const fgOf = (n) => { for (let cur = n; cur; cur = cur.parent) { const c = parseColor(declsOf(cur).color, vars); if (c) return c; } return [0, 0, 0]; };
+  const inherited = (cache, pick, fallback) => (n) => {
+    if (cache.has(n)) return cache.get(n);
+    const path = [];
+    let cur = n, result = fallback;
+    while (cur) {
+      if (cache.has(cur)) { result = cache.get(cur); break; }
+      path.push(cur);
+      const c = pick(cur);
+      if (c) { result = c; break; }
+      cur = cur.parent;
+    }
+    for (const p of path) cache.set(p, result);
+    return result;
+  };
+  const bgOf = inherited(new Map(), (cur) => { const d = declsOf(cur); return parseColor(d['background-color'] || (d.background || '').split(/\s+/)[0], vars); }, [255, 255, 255]);
+  const fgOf = inherited(new Map(), (cur) => parseColor(declsOf(cur).color, vars), [0, 0, 0]);
 
   if (requested.includes('contrast')) {
     const seen = new Set(); let pairs = 0;
@@ -135,8 +251,7 @@ export function verifyHtml({ html, css = '', checks }) {
         if (!labelled) add('labels', 'high', loc(e), `${e.tag} has no associated label (placeholder is not a label)`, 'Pair a <label for> with the control id, or add aria-label.');
       }
       if (e.tag === 'button' || (e.tag === 'a' && e.attrs.href)) {
-        const inner = innerText.get(e) || '';
-        if (!inner.trim() && !e.attrs['aria-label'] && !e.attrs.title) add('labels', 'medium', loc(e), `${e.tag} has no accessible name (no text, aria-label or title)`, 'Give it visible text or an aria-label naming the action.');
+        if (!hasText.get(e) && !e.attrs['aria-label'] && !e.attrs.title) add('labels', 'medium', loc(e), `${e.tag} has no accessible name (no text, aria-label or title)`, 'Give it visible text or an aria-label naming the action.');
       }
     }
     if (!els.some(e => e.attrs.lang) && els.some(e => e.tag === 'html')) add('labels', 'low', 'html', 'html element has no lang attribute', 'Add lang="en" (or the page language).');
@@ -146,8 +261,14 @@ export function verifyHtml({ html, css = '', checks }) {
     for (const t of texts) if (t.text.length >= 40) counts.set(t.text, (counts.get(t.text) || 0) + 1);
     for (const [text, n] of counts) if (n >= 3) add('duplication', 'medium', 'document', `identical text block repeated ${n} times: "${text.slice(0, 60)}…"`, 'Replace repeated filler with distinct, real content per item (content packs / facts ledger).');
     const blockCounts = new Map();
+    const directText = new Map(); // one pass: parent -> capped direct text
+    for (const t of texts) {
+      if (!t.parent) continue;
+      const prev = directText.get(t.parent) || '';
+      if (prev.length < 1000) directText.set(t.parent, (prev + ' ' + t.text).slice(0, 1000));
+    }
     for (const e of els) {
-      const inner = texts.filter(t => t.parent === e).map(t => t.text).join(' '); // direct text only
+      const inner = (directText.get(e) || '').trim();
       if (inner.length >= 25) { const k = e.tag + '|' + inner; blockCounts.set(k, (blockCounts.get(k) || 0) + 1); }
     }
     for (const [k, n] of blockCounts) if (n >= 4) add('duplication', 'low', k.split('|')[0], `${n} identical <${k.split('|')[0]}> blocks with the same text`, 'Vary card/row content; identical blocks read as placeholder data.');
@@ -195,6 +316,7 @@ export function verifyHtml({ html, css = '', checks }) {
   }
   if (requested.includes('axe')) incomplete.push('axe');
 
+  if (findingsTruncated) incomplete.push('findings-truncated');
   const subscores = {};
   for (const c of requested) {
     if (c === 'axe') { subscores[c] = null; continue; }
@@ -204,7 +326,8 @@ export function verifyHtml({ html, css = '', checks }) {
   const score = completed.length ? Math.round(completed.reduce((a, b) => a + b, 0) / completed.length) : null;
   const blocking = findings.some(f => f.severity === 'critical' || f.severity === 'high');
   return {
-    score, subscores, findings, incomplete,
+    score, subscores, findings, incomplete, checks: requested,
+    audit: { nodes: nodes.length, max_depth: nodes.maxDepth ?? 0, findings_truncated: findingsTruncated },
     verdict: incomplete.length ? 'incomplete' : (blocking || score < 80 ? 'fail' : 'pass'),
     note: 'Static deterministic checks only; incomplete checks never count as pass. Full gate = kit verification/verify.mjs (Playwright + vendored axe) against a live URL.',
   };

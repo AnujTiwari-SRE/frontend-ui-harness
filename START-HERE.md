@@ -34,6 +34,9 @@ Optional direct bridge: `bunx @react-grab/cli` connects the browser selection di
 - **29 stack & domain rulebooks** in `core/prompts/stacks/` (01-29), including 23 TanStack Start, 24 Motion Graphics, 25 Three.js/R3F, 26 Charts, 27 Mantine, 28 DaisyUI, 29 Base UI. The scaffolder copies only the one matching rulebook as `prompts/stack-rules.md`.
 - verify.mjs now also audits chart rendering and stuck-opacity motion failures (normal + reduced motion), recorded in verify-report.json.
 
+## v20.8.1 — security release
+- 0 Critical, 18 High fixed (audit + Round-2). Breaks: lint no default typecheck; scaffold strict names, no auto-install; paid visuals need `--provider --cost-ack`; sandbox default on; `--allow-private` for localhost brand extraction. Dependency audit UNKNOWN (no lockfiles); PowerShell twins untested.
+
 ## v20.8.0 — parallax, micro-interactions, Expo
 - **Blueprint 39 (parallax layer planning):** opt-in inside the cap;
   brief `parallax_plan` (transparent z-scene/z-mid/z-near planes,

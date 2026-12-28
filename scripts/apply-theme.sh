@@ -6,6 +6,12 @@
 set -u
 THEME="indigo"; DIR="."
 while [ $# -gt 0 ]; do case "$1" in --theme) THEME="$2"; shift 2;; --dir) DIR="$2"; shift 2;; *) echo "apply-theme: unknown argument $1" >&2; exit 2;; esac; done
+# Allowlist BEFORE the theme name touches any path (no ../ traversal into
+# arbitrary .css files via --theme ../../etc/whatever).
+case "$THEME" in
+  indigo|teal|violet|rose|amber|vercel-mono|linear-indigo|geist-void|geist-porcelain) ;;
+  *) echo "apply-theme: unknown theme '$THEME' (indigo|teal|violet|rose|amber|vercel-mono|linear-indigo|geist-void|geist-porcelain)" >&2; exit 2;;
+esac
 # Prefer the tokens.css the app actually imports (src/ or app/) over the root reference copy.
 CSS=""
 for CAND in "$DIR/src/tokens.css" "$DIR/app/tokens.css"; do [ -f "$CAND" ] && CSS="$CAND" && break; done
@@ -13,8 +19,10 @@ for CAND in "$DIR/src/tokens.css" "$DIR/app/tokens.css"; do [ -f "$CAND" ] && CS
 # Full presets (core/themes/<name>.css, or <project>/themes/<name>.css) replace tokens.css wholesale.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 for CAND in "$DIR/themes/$THEME.css" "$SCRIPT_DIR/../core/themes/$THEME.css"; do
+  if [ -L "$CAND" ] || [ -L "$CSS" ]; then echo "apply-theme: refusing symlinked preset/tokens.css" >&2; exit 1; fi
   if [ -f "$CAND" ] && [ -n "$CSS" ]; then cp "$CAND" "$CSS"; echo "apply-theme: preset '$THEME' applied to $CSS"; exit 0; fi
 done
+[ -n "$CSS" ] && [ -L "$CSS" ] && { echo "apply-theme: refusing symlinked tokens.css" >&2; exit 1; }
 case "$THEME" in
   indigo) L="oklch(0.54 0.19 258)"; D="oklch(0.66 0.17 255)";;
   teal)   L="oklch(0.55 0.12 185)"; D="oklch(0.68 0.11 185)";;

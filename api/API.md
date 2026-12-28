@@ -19,9 +19,15 @@ readability; inside a container substitute `harness-api` for `127.0.0.1`.
     "request_id": "…uuid…", "kit_version": "18.0.0" }
   ```
 
-- **Limits:** 120 requests/min per key (`RATE_LIMIT_PER_MIN`), 1 MiB max body
-  (`MAX_PAYLOAD_BYTES`), server deadlines 10 s (`REQUEST_TIMEOUT_MS`) and
-  65 s for `/v1/verify` (`VERIFY_TIMEOUT_MS`).
+- **Limits:** 120 requests/min per key (`RATE_LIMIT_PER_MIN`), 300/min per IP
+  for unauthenticated traffic — health + 401s (`PREAUTH_RATE_PER_MIN`), 1 MiB
+  max body (`MAX_PAYLOAD_BYTES`), server deadlines 10 s (`REQUEST_TIMEOUT_MS`)
+  and 65 s for `/v1/verify` (`VERIFY_TIMEOUT_MS`), bounded verify/child-script
+  concurrency + queues, `MAX_CONNECTIONS` (128). Malformed numeric env or key
+  config aborts startup (fail-closed). POST bodies must be
+  `Content-Type: application/json` (else 415); wrong method on a known path is
+  405 with `Allow`; 401 carries `WWW-Authenticate`, 429 carries `Retry-After`.
+  All responses carry `X-Content-Type-Options: nosniff` + `Cache-Control: no-store`.
 
 ## Shared client contract
 
@@ -52,9 +58,14 @@ Reference client: [`examples/client.mjs`](examples/client.mjs).
 curl -s http://127.0.0.1:8791/v1/health
 ```
 
+Unauthenticated health is minimal (liveness only — no version/tooling):
+
 ```json
-{ "status": "ok", "request_id": "…uuid…", "kit_version": "18.0.0" }
+{ "status": "ok", "request_id": "…uuid…" }
 ```
+
+With a valid Bearer key it additionally returns `kit_version`, `kit_sha`,
+`uptime_s`, `verify_tooling`, `verify_active`.
 
 ### GET /v1/version
 
@@ -66,7 +77,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/ver
 ```
 
 ```json
-{ "api_version": "0.2.0", "kit_version": "20.8.0", "kit_sha": "…", "catalogue_hash": "…",
+{ "api_version": "0.2.0", "kit_version": "20.8.1", "kit_sha": "…", "catalogue_hash": "…",
   "blueprints": 40, "components": 0, "catalogue_total": 1340, "catalogue_families": 26,
   "business_themes": 12, "font_pairings": 21, "request_id": "…uuid…" }
 ```
@@ -86,7 +97,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/ca
 ```
 
 ```json
-{ "total": 1340, "catalogue_kit_version": "20.8.0",
+{ "total": 1340, "catalogue_kit_version": "20.8.1",
   "families": { "hero": 18, "nav": 26 }, "sources": { "shadcn": 13 },
   "routes": { "adapted": 102, "clean-room": 131 },
   "filters": { "family": "hero", "source": null, "route": null },
@@ -94,7 +105,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/ca
   "components": [ { "id": "…", "family": "hero", "source": "…", "licence": "…",
                     "route": "adapted", "path": "core/components-library/…",
                     "frameworks": { "react": true } } ],
-  "request_id": "…uuid…", "kit_version": "20.8.0" }
+  "request_id": "…uuid…", "kit_version": "20.8.1" }
 ```
 
 If the mounted kit has no readable catalogue, this (and the by-id route)
@@ -115,7 +126,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" http://127.0.0.1:8791/v1/cat
     "family": "animation-transition", "source": "aceternity", "licence": "…",
     "attribution": "…", "route": "remix", "path": "core/components-library/…",
     "frameworks": { "react": true }, "tokens_only": true, "variants": [], "states": ["hover"] },
-  "request_id": "…uuid…", "kit_version": "20.8.0" }
+  "request_id": "…uuid…", "kit_version": "20.8.1" }
 ```
 
 ### GET /v1/themes
@@ -146,7 +157,7 @@ curl -s -H "Authorization: Bearer $HARNESS_API_KEY" 'http://127.0.0.1:8791/v1/th
   "business_themes": [ { "id": "salon", "label": "…", "aliases": ["beauty"] } ],
   "font_pairings": [ { "id": "fraunces-jakarta", "label": "Fraunces / Plus Jakarta Sans",
                        "display": "Fraunces", "body": "Plus Jakarta Sans", "mono": "…", "voices": [] } ],
-  "request_id": "…uuid…", "kit_version": "20.8.0" }
+  "request_id": "…uuid…", "kit_version": "20.8.1" }
 ```
 
 ### POST /v1/brief/validate
@@ -157,7 +168,14 @@ Deterministic brief validation. **Canonical validator:
 in-API (it never imports or spawns the script, so it works whether or not
 the script is in the mounted kit); if the two disagree, the script wins.
 
-Body: `{ "brief": { … }, "strict": false }`. Checks: schema/enums for
+Body: `{ "brief": { … }, "strict": false }`. Required fields (surface,
+business identity, facts_ledger, theme/pairing, stack, concept,
+art_direction, theme toggle, responsive, triggered plan fields) fail in
+**both** modes — an empty brief never passes; `strict: true` additionally
+promotes the remaining warnings. Unknown top-level brief fields are
+rejected, secret-named fields are denied at any depth (values never
+echoed), string `component_plan` entries are catalogue-checked like object
+entries, and errors/plan lengths are capped. Checks: schema/enums for
 known fields (`surface`, `density`, `mode`, fact `status`,
 `fallback_reason` ∈ the canonical CLI enum `none, missing-facts,
 missing-catalogue-match, contrast-repair, diversity-repair,
@@ -211,7 +229,7 @@ curl -s -X POST http://127.0.0.1:8791/v1/brief/validate \
     "catalogue": { "available": true, "checked_ids": [], "missing_ids": [] } },
   "errors": [], "warnings": [], "validator": "api-mirror",
   "canonical_validator": "scripts/enhance-brief.mjs validate <brief.json> [--strict] …",
-  "request_id": "…uuid…", "kit_version": "20.8.0" }
+  "request_id": "…uuid…", "kit_version": "20.8.1" }
 ```
 
 On failure `errors[]` carries `{code, field, message}` entries
@@ -237,7 +255,7 @@ curl -s -X POST http://127.0.0.1:8791/v1/blueprints/route \
     { "id": "33", "slug": "33-…", "title": "…", "ref": "/v1/blueprints/33", "bytes": 12345 },
     { "id": "36", "slug": "36-…", "title": "…", "ref": "/v1/blueprints/36", "bytes": 12345 } ],
   "routing_reason": "00 baseline always applies; page blueprint 03 matched …; contracts 33, 36 beside the cap …",
-  "runner_up_page": null, "request_id": "…uuid…", "kit_version": "20.8.0" }
+  "runner_up_page": null, "request_id": "…uuid…", "kit_version": "20.8.1" }
 ```
 
 **Routing mapping (summary):** the router maps `business_type` + `screen`
@@ -355,6 +373,11 @@ curl -s -X POST http://127.0.0.1:8791/v1/brand/extract \
 
 Raster logo → `422` with a plain message saying raster logos are unsupported
 (needs Chromium, phase 2). Send exactly one of `seed_colour` / `logo_url`.
+`logo_url` is SSRF-guarded: https + port 443 only, no URL credentials, host
+must resolve entirely to public IPs (private/loopback/link-local/CGNAT and
+mapped/NAT64/6to4 wrappers of non-public addresses are rejected), the
+connection is pinned to a validated address, redirects are re-validated,
+and the body is streamed under a hard 2 MB cap. Fetch errors are generic.
 
 ### POST /v1/verify
 
@@ -417,6 +440,8 @@ not as a transient failure to retry.
 | 401 | `unauthorized` | Missing or invalid `Authorization: Bearer <key>` (health is the only unauthenticated endpoint) |
 | 404 | `not_found` | Unknown route, blueprint id, or component id |
 | 413 | `too_large` | Body over `MAX_PAYLOAD_BYTES` (1 MiB default) |
-| 429 | `rate_limited` | Over `RATE_LIMIT_PER_MIN` (120/min per key), or verify queue full — back off |
+| 405 | `method_not_allowed` | Wrong method on a known path; see `Allow` header |
+| 415 | `unsupported_media_type` | POST body without `Content-Type: application/json` |
+| 429 | `rate_limited` / `busy` | Over per-key or pre-auth IP rate, or verify/child queue full — back off per `Retry-After` |
 | 501 | `phase2` | Feature not built yet (`/v1/screenshot`) |
 | 500 | `internal` | Unexpected server error; quote `request_id` when reporting |
