@@ -42,13 +42,15 @@ jobs:
       - name: API tests (v20 catalogue/themes/brief-validate)
         run: cd api && node --test test/*.test.mjs
 
-  # SonarQube: ONE shared Ciago server for all projects — never an
-  # second server in CI. Gated: the shared server is
-  # loopback-only, the tunnel is pending Anuj, hosted CI cannot reach
-  # it, and the harness project/token are not created yet (proposed
-  # key ciago-frontend-ui-harness; see sonar-project.properties and
-  # docs/CI-SECURITY-SCANS.md). Until SONAR_HOST_URL + SONAR_TOKEN
-  # secrets are set this job reports UNKNOWN (never PASS) and exits 0.
+  # SonarQube Route 1 (Anuj, 2026-12-30): ONE shared Ciago server,
+  # never a second server in CI. Project ciago-frontend-ui-harness
+  # exists (private). Real scan is VM-local on main/schedule only
+  # (scripts/sonar-vm-local.sh, 127.0.0.1:19001); fork/PR code
+  # never runs on the VM. Hosted CI cannot reach the loopback
+  # server and Cloudflare Access OTP cannot work for a CI scanner,
+  # so this job is gated/UNKNOWN-neutral (never PASS) unless
+  # SONAR_HOST_URL + SONAR_TOKEN secrets point at a reachable
+  # server. Sonar becomes required only after one real VM scan.
   # Report-only: qualitygate.wait=false, findings do not block.
   # A scanner failure DOES fail this job; continue-on-error keeps the
   # pipeline green until Anuj removes it to make Sonar blocking.
@@ -67,11 +69,11 @@ jobs:
         run: |
           set -uo pipefail
           if [ -z "${SONAR_HOST_URL:-}" ] || [ -z "${SONAR_TOKEN:-}" ]; then
-            echo "UNKNOWN: SonarQube scan did not run. SONAR_HOST_URL and/or SONAR_TOKEN are not set. The one shared Ciago SonarQube server is loopback-only, the tunnel is pending Anuj, hosted CI cannot reach it, and the harness project/token are not created yet (proposed key ciago-frontend-ui-harness). UNKNOWN is never PASS." | tee sonar-scanner.log
+            echo "UNKNOWN: SonarQube scan did not run. SONAR_HOST_URL and/or SONAR_TOKEN are not set. The one shared Ciago SonarQube server is loopback-only, the tunnel is pending Anuj, hosted CI cannot reach it, and project ciago-frontend-ui-harness exists but Route 1 is VM-local main/schedule scan (scripts/sonar-vm-local.sh); Cloudflare Access OTP cannot work for a CI scanner. UNKNOWN is never PASS." | tee sonar-scanner.log
             {
               echo "## SonarQube — UNKNOWN (gated)"
               echo ""
-              echo "UNKNOWN: SonarQube scan did not run. SONAR_HOST_URL and/or SONAR_TOKEN are not set. The one shared Ciago SonarQube server is loopback-only, the tunnel is pending Anuj, hosted CI cannot reach it, and the harness project/token are not created yet (proposed key ciago-frontend-ui-harness). UNKNOWN is never PASS."
+              echo "UNKNOWN: SonarQube scan did not run. SONAR_HOST_URL and/or SONAR_TOKEN are not set. The one shared Ciago SonarQube server is loopback-only, the tunnel is pending Anuj, hosted CI cannot reach it, and project ciago-frontend-ui-harness exists but Route 1 is VM-local main/schedule scan (scripts/sonar-vm-local.sh); Cloudflare Access OTP cannot work for a CI scanner. UNKNOWN is never PASS."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

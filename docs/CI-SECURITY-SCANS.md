@@ -20,53 +20,46 @@ Cost is **$0**. No SonarCloud, no paid plan. Every scanner image is
 pinned by digest, so CI always runs the exact same scanner versions
 until someone deliberately updates the digest.
 
-## SonarQube: one shared server, gated for now
+## SonarQube: Route 1 — VM-local scan on main
 
-There is **one shared Ciago SonarQube server for all Ciago
-projects**. This repo never starts its own SonarQube server in CI —
-no second server, ever. CI only runs the small scanner, which sends
-results to the shared server. Scanner settings live in
-`sonar-project.properties` (sources: `scripts`, `api/src`,
-`core/components-library`; tests and `node_modules` excluded).
+**Route 1, approved by Anuj 2026-12-30.** There is **one shared
+Ciago SonarQube server for all Ciago projects**, private and
+loopback-only on its VM (`127.0.0.1:19001`). This repo never
+starts its own SonarQube server — no second server, ever.
 
-Why gated? Three things are not done yet:
+Project **`ciago-frontend-ui-harness`** exists on the shared
+server (private). Its analysis token lives root-only on the VM at
+`/opt/sonarqube/tokens/ciago-frontend-ui-harness.token`. The token
+value is never in this repo, chat, or CI logs.
 
-1. **The harness project is not in the shared server's project
-   table.** The proposed project key is
-   `ciago-frontend-ui-harness`, but the project and its token have
-   **not** been created. Anuj confirms the key first.
-2. **The shared server is loopback-only** (private, reachable only
-   from its own VM). That is on purpose: a public SonarQube
-   dashboard would leak the bug/security list to the world.
-3. **The tunnel is pending Anuj.** Hosted CI (GitHub/GitLab/
-   Bitbucket runners) cannot reach a loopback-only server. Until
-   Anuj sets up the tunnel, there is no address CI can scan to.
+Why hosted CI does not scan: GitHub/GitLab/Bitbucket runners
+cannot reach a loopback-only server, and Cloudflare Access OTP
+login cannot work for a CI scanner. So hosted Sonar jobs are
+**gated/UNKNOWN-neutral**: they print UNKNOWN plainly (never
+PASS), save `sonar-scanner.log`, and do not block. Exit 0 there
+means "no scan ran here", not "code is clean".
 
-So every Sonar job first checks two CI variables,
-`SONAR_HOST_URL` and `SONAR_TOKEN`. If either is missing, the job
-prints **UNKNOWN** plainly (with the reasons above), saves that
-message as `sonar-scanner.log`, and exits 0. Exit 0 here does
-**not** mean the code passed a scan — no scan ran. UNKNOWN is
-never PASS.
+The real scan runs **on the VM, on `main` or schedule only** —
+never fork/PR code on the VM. PRs get the hosted ZAP check
+instead. On the VM, in a `main` checkout:
 
-If both variables are set, the scanner runs against the shared
-server with `qualitygate.wait=false` (report-only: findings are
-reported, they do not block). The token is passed to the scanner
-and never printed. A scanner failure **fails the job** — only the
-gates below keep the pipeline green for now:
+```bash
+sudo -E bash scripts/sonar-vm-local.sh
+```
 
-- **GitHub** (`.github/workflows/ci.yml`, job `sonarqube`):
-  `continue-on-error: true`, labelled in the file. The job can go
-  red; the pipeline stays green until Anuj removes that line.
-- **GitLab** (`.gitlab-ci.yml`, stage `security`, job
-  `sonarqube`): manual (`rules: - when: manual`) plus
-  `allow_failure: true`. It never runs on its own yet.
-- **Bitbucket** (`bitbucket-pipelines.yml`): not in the default
-  pipeline at all. It is a manual custom pipeline named
-  `sonarqube`. (Bitbucket Pipelines for this repo is 2FA-blocked
-  and the repo is private: the file is config only, it has not
-  run, and nobody should claim Bitbucket CI is green until a real
-  run proves it.)
+The script refuses non-main branches, checks the server is UP,
+reads the token file into a variable (never prints it), and runs
+the pinned scanner against `127.0.0.1:19001` with
+`qualitygate.wait=false` (report-only). Scanner settings:
+`sonar-project.properties`.
+
+Sonar becomes a **required** check only after one real VM scan
+is proven and Anuj accepts the baseline; until then its status
+is UNKNOWN. If a reachable `SONAR_HOST_URL` ever exists for CI,
+set masked `SONAR_HOST_URL` + `SONAR_TOKEN` CI secrets (token
+value copied by Anuj from the VM file, never via chat) and remove
+`continue-on-error` (GitHub) / manual+`allow_failure` (GitLab)
+to make it blocking.
 
 ## OWASP ZAP: report-only, unchanged targets
 
