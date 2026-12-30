@@ -2,14 +2,25 @@
 # Same commands as CONTRIBUTING.md: lint the four runnable starters and
 # confirm the blueprint mirror is identical. verify.mjs stays a local gate
 # (it needs a browser + a running server).
+#
+# Security scans (stage: security) are REPORT-ONLY for now: findings are
+# printed and saved as artifacts, they do not fail the pipeline yet.
+# A scan that cannot run or cannot be read FAILS the job and is UNKNOWN,
+# never PASS. See docs/CI-SECURITY-SCANS.md.
+# All images are pinned by digest (verified on Docker Hub 2026-12-30).
+# Cost: $0 — SonarQube Community runs as a throwaway service container,
+# no SonarCloud, no stored tokens (a token is made inside the job and
+# dies with it).
 
-image: debian:bookworm-slim
+image: "debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c"
 
 stages:
   - gate
+  - security
 
 lint:
   stage: gate
+  timeout: 20m
   before_script:
     - apt-get update -qq && apt-get install -y -qq bash grep diffutils nodejs python3 > /dev/null
   script:
@@ -27,3 +38,217 @@ lint:
     - node scripts/check-catalogue.mjs
     - node --test scripts/enhance-brief.test.mjs scripts/component-plan.test.mjs scripts/readme-prompts.test.mjs scripts/check-contracts.test.mjs scripts/palette-scoring.test.mjs scripts/check-responsive.test.mjs scripts/check-parallax-layers.test.mjs scripts/micro-interactions.test.mjs scripts/security-group-*.test.mjs scripts/security-round2.test.mjs
     - cd api && node --test test/*.test.mjs
+
+# SonarQube (code scan) — REPORT-ONLY.
+# A fresh SonarQube Community server starts as a service container for
+# this job only, with its embedded database. Nothing is kept after the
+# job: no history, no trend. That is fine for a first baseline and is
+# NOT a production SonarQube setup (see docs/CI-SECURITY-SCANS.md).
+# Findings never fail this job. A server/scan/API error DOES fail it,
+# because then the result is UNKNOWN, not PASS.
+sonarqube:
+  stage: security
+  timeout: 25m
+  image:
+    name: "sonarsource/sonar-scanner-cli@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84"
+    entrypoint: [""]
+  services:
+    - name: "sonarqube:community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc"
+      alias: sonarqube
+      variables:
+        SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+  script:
+    - |
+      set -eu
+      echo "SonarQube scan: REPORT-ONLY (findings do not fail this job; scan/API errors do — UNKNOWN is never PASS)"
+      # The scanner image is Alpine-based and may lack curl/jq. Install
+      # them if missing; if that is impossible, fail as UNKNOWN.
+      if ! command -v curl >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+        if command -v apk >/dev/null 2>&1; then
+          apk add --no-cache curl jq
+        elif command -v apt-get >/dev/null 2>&1; then
+          apt-get update -qq && apt-get install -y -qq curl jq > /dev/null
+        fi
+      fi
+      command -v curl >/dev/null 2>&1 || { echo "UNKNOWN: curl unavailable in scanner image"; exit 1; }
+      command -v jq >/dev/null 2>&1 || { echo "UNKNOWN: jq unavailable in scanner image"; exit 1; }
+      SONAR_URL="http://sonarqube:9000"
+      echo "Waiting for SonarQube to come UP (up to ~8 minutes)..."
+      UP=0
+      i=0
+      while [ "$i" -lt 96 ]; do
+        STATUS="$(curl -fsS --max-time 5 "$SONAR_URL/api/system/status" 2>/dev/null | jq -r '.status // empty' 2>/dev/null || true)"
+        if [ "$STATUS" = "UP" ]; then UP=1; break; fi
+        i=$((i + 1))
+        sleep 5
+      done
+      [ "$UP" = "1" ] || { echo "UNKNOWN: SonarQube did not reach UP in ~8 minutes"; exit 1; }
+      echo "SonarQube is UP."
+      # Throwaway admin password + token, made here, never printed,
+      # never stored. They die with this job's containers.
+      ADMIN_PASS="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+      curl -fsS -u "admin:admin" -X POST \
+        --data-urlencode "login=admin" \
+        --data-urlencode "previousPassword=admin" \
+        --data-urlencode "password=$ADMIN_PASS" \
+        "$SONAR_URL/api/users/change_password" > /dev/null
+      TOKEN="$(curl -fsS -u "admin:$ADMIN_PASS" -X POST \
+        --data-urlencode "name=ci-ephemeral" \
+        "$SONAR_URL/api/user_tokens/generate" | jq -er '.token')"
+      [ -n "$TOKEN" ] || { echo "UNKNOWN: could not create ephemeral SonarQube token"; exit 1; }
+      sonar-scanner \
+        -Dsonar.host.url="$SONAR_URL" \
+        -Dsonar.token="$TOKEN" \
+        -Dsonar.projectKey=frontend-ui-harness \
+        -Dsonar.projectName="Frontend UI Harness" \
+        -Dsonar.sources=scripts,api/src,core/components-library \
+        -Dsonar.exclusions="**/*.test.*,**/node_modules/**" \
+        -Dsonar.sourceEncoding=UTF-8 \
+        -Dsonar.scm.disabled=true \
+        -Dsonar.qualitygate.wait=false
+      # The scanner only submits; wait for the server-side analysis to
+      # finish before reading results, or the counts would be a false 0.
+      CE_TASK_ID="$(sed -n 's/^ceTaskId=//p' .scannerwork/report-task.txt 2>/dev/null | head -n 1)"
+      [ -n "$CE_TASK_ID" ] || { echo "UNKNOWN: scanner wrote no ceTaskId"; exit 1; }
+      CE_STATUS=""
+      i=0
+      while [ "$i" -lt 60 ]; do
+        CE_STATUS="$(curl -fsS -u "admin:$ADMIN_PASS" "$SONAR_URL/api/ce/task?id=$CE_TASK_ID" | jq -er '.task.status')"
+        case "$CE_STATUS" in
+          SUCCESS) break ;;
+          FAILED|CANCELED) echo "UNKNOWN: SonarQube analysis task ended as $CE_STATUS"; exit 1 ;;
+        esac
+        i=$((i + 1))
+        sleep 5
+      done
+      [ "$CE_STATUS" = "SUCCESS" ] || { echo "UNKNOWN: SonarQube analysis did not finish in ~5 minutes"; exit 1; }
+      ISSUES_JSON="$(curl -fsS -u "admin:$ADMIN_PASS" "$SONAR_URL/api/issues/search?componentKeys=frontend-ui-harness&severities=BLOCKER,CRITICAL&resolved=false&ps=1")"
+      BLOCKER_CRITICAL_TOTAL="$(printf '%s' "$ISSUES_JSON" | jq -er '.total')"
+      GATE_JSON="$(curl -fsS -u "admin:$ADMIN_PASS" "$SONAR_URL/api/qualitygates/project_status?projectKey=frontend-ui-harness")"
+      GATE_STATUS="$(printf '%s' "$GATE_JSON" | jq -er '.projectStatus.status')"
+      jq -n \
+        --arg mode "report-only" \
+        --arg project "frontend-ui-harness" \
+        --argjson blocker_critical_total "$BLOCKER_CRITICAL_TOTAL" \
+        --arg quality_gate "$GATE_STATUS" \
+        --arg note "Ephemeral SonarQube Community in CI. Findings do not fail the pipeline yet. UNKNOWN is never PASS." \
+        '{mode: $mode, project: $project, blocker_critical_total: $blocker_critical_total, quality_gate: $quality_gate, note: $note}' \
+        | tee sonar-report.json
+      echo "REPORT-ONLY: BLOCKER+CRITICAL issues = $BLOCKER_CRITICAL_TOTAL, quality gate = $GATE_STATUS (findings do not fail this job yet)"
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - sonar-report.json
+
+# OWASP ZAP (web/API scan) — REPORT-ONLY.
+# The real API is started on 127.0.0.1:8791 with a throwaway key (only
+# its SHA-256 hash is given to the server, in the exact
+# "<64-hex-sha256>:<name>" format api/src/security.mjs requires).
+# ZAP itself comes from the official 2.17.1 Linux tarball, checked
+# against its published SHA-256 before use. Note: zap-baseline.py only
+# ships inside the ZAP Docker image, not in this tarball, so the same
+# baseline work (spider + passive scan, no attacks) is done with an
+# official ZAP Automation Framework plan. The scan is unauthenticated:
+# it sees the public surface (health + 401 responses), not logged-in
+# API data. Findings never fail this job; a ZAP/download/report error
+# DOES fail it, because then the result is UNKNOWN, not PASS.
+zap-baseline:
+  stage: security
+  timeout: 20m
+  image:
+    name: "node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e"
+    entrypoint: [""]
+  script:
+    - |
+      set -eu
+      echo "ZAP baseline scan: REPORT-ONLY (findings do not fail this job; scan errors do — UNKNOWN is never PASS)"
+      apt-get update -qq && apt-get install -y -qq default-jre-headless curl ca-certificates > /dev/null
+      java -version
+      ZAP_VERSION="2.17.1"
+      ZAP_TARBALL="ZAP_${ZAP_VERSION}_Linux.tar.gz"
+      ZAP_SHA256="422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58"
+      curl -fsSL -o "/tmp/$ZAP_TARBALL" \
+        "https://github.com/zaproxy/zaproxy/releases/download/v${ZAP_VERSION}/${ZAP_TARBALL}"
+      echo "$ZAP_SHA256  /tmp/$ZAP_TARBALL" | sha256sum -c -
+      mkdir -p /tmp/zap
+      tar -xzf "/tmp/$ZAP_TARBALL" -C /tmp/zap --strip-components=1
+      # Start the real API with a throwaway key. The key itself is
+      # never printed; only its hash is passed to the server.
+      API_KEY="$(node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))")"
+      API_KEY_HASH="$(printf '%s' "$API_KEY" | sha256sum | cut -d' ' -f1)"
+      HOST=127.0.0.1 PORT=8791 HARNESS_API_KEY_HASHES="$API_KEY_HASH:ci-zap" \
+        node api/src/server.mjs > zap-api.log 2>&1 &
+      API_PID=$!
+      trap 'kill "$API_PID" 2>/dev/null || true' EXIT
+      HEALTHY=0
+      i=0
+      while [ "$i" -lt 30 ]; do
+        if curl -fsS --max-time 2 http://127.0.0.1:8791/v1/health > /dev/null 2>&1; then
+          HEALTHY=1
+          break
+        fi
+        i=$((i + 1))
+        sleep 1
+      done
+      if [ "$HEALTHY" != "1" ]; then
+        echo "UNKNOWN: API did not become healthy on 127.0.0.1:8791"
+        cat zap-api.log || true
+        exit 1
+      fi
+      mkdir -p zap-reports
+      cat > zap-plan.yaml <<EOF
+      env:
+        contexts:
+          - name: harness-api
+            urls:
+              - http://127.0.0.1:8791/v1/health
+              - http://127.0.0.1:8791/v1/version
+              - http://127.0.0.1:8791/v1/catalogue
+              - http://127.0.0.1:8791/v1/themes
+              - http://127.0.0.1:8791/v1/components
+              - http://127.0.0.1:8791/v1/tokens
+            includePaths:
+              - http://127.0.0.1:8791/.*
+        parameters:
+          failOnError: true
+          failOnWarning: false
+          progressToStdout: true
+      jobs:
+        - type: spider
+          parameters:
+            context: harness-api
+            maxDuration: 2
+        - type: passiveScan-wait
+          parameters:
+            maxDuration: 5
+        - type: report
+          parameters:
+            template: traditional-html
+            reportDir: $PWD/zap-reports
+            reportFile: zap-report
+        - type: report
+          parameters:
+            template: traditional-json
+            reportDir: $PWD/zap-reports
+            reportFile: zap-report
+      EOF
+      # No exitStatus job in the plan = report-only. A non-zero exit
+      # here means ZAP itself failed, which is UNKNOWN, so fail.
+      HOME=/tmp /tmp/zap/zap.sh -cmd -dir /tmp/zap-home \
+        -config start.checkForUpdates=false \
+        -autorun zap-plan.yaml
+      test -s zap-reports/zap-report.html || { echo "UNKNOWN: ZAP HTML report missing or empty"; exit 1; }
+      test -s zap-reports/zap-report.json || { echo "UNKNOWN: ZAP JSON report missing or empty"; exit 1; }
+      node -e "
+        const fs = require('node:fs');
+        const report = JSON.parse(fs.readFileSync('zap-reports/zap-report.json', 'utf8'));
+        let alerts = 0;
+        for (const site of report.site || []) alerts += (site.alerts || []).length;
+        console.log('REPORT-ONLY: ZAP alerts = ' + alerts + ' (findings do not fail this job yet)');
+      "
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - zap-reports/

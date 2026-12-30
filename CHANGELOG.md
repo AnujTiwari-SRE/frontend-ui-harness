@@ -4,6 +4,16 @@ All notable changes to Frontend UI Harness. Versions follow semver and are
 tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
+## [Unreleased]
+### CI — SonarQube + OWASP ZAP (report-only baseline)
+- GitHub/GitLab/Bitbucket pipelines gain ephemeral self-hosted
+  SonarQube Community scan (no SonarCloud, no stored tokens) and
+  OWASP ZAP baseline DAST against the harness API / catalogue
+  gallery started in CI. Findings report-only with artifacts until
+  a baseline exists; scan/infra errors fail. Images/actions pinned
+  by digest/SHA. See `docs/CI-SECURITY-SCANS.md`. CI-only change,
+  no version bump.
+
 ## [20.8.1] — 2026-12-28
 ### Security — deep adversarial audit fixes (0 Critical, 18 High)
 - 8-angle audit (exec, path/symlink, secrets, SSRF, auth,

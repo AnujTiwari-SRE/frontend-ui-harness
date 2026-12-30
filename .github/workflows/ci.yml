@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Lint all runnable starters
         run: |
           set -e
@@ -41,3 +41,307 @@ jobs:
         run: node --test scripts/enhance-brief.test.mjs scripts/component-plan.test.mjs scripts/readme-prompts.test.mjs scripts/check-contracts.test.mjs scripts/palette-scoring.test.mjs scripts/check-responsive.test.mjs scripts/check-parallax-layers.test.mjs scripts/micro-interactions.test.mjs scripts/security-group-*.test.mjs scripts/security-round2.test.mjs
       - name: API tests (v20 catalogue/themes/brief-validate)
         run: cd api && node --test test/*.test.mjs
+
+  # Report-only baseline: self-hosted SonarQube Community in an ephemeral
+  # service container ($0, no SonarCloud, no stored secrets — admin password
+  # and token are generated inside the job, masked, and die with the runner).
+  # Embedded database = evaluation only, nothing persists between runs.
+  # Findings do NOT fail the job yet (no accepted baseline); a broken scan or
+  # API error DOES fail. Coverage is UNKNOWN (not measured), never PASS.
+  sonarqube:
+    name: sonarqube (report-only baseline)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      sonarqube:
+        image: sonarqube:community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc
+        ports:
+          - 9000:9000
+        env:
+          # Service containers start before steps, so sysctl
+          # vm.max_map_count cannot be raised first; disabling the ES
+          # bootstrap checks is what lets the embedded ES start here.
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Wait for SonarQube, bootstrap, scan, report (report-only)
+        run: |
+          set -euo pipefail
+          base=http://localhost:9000
+
+          echo "Waiting for SonarQube at $base (max ~8 min)..."
+          up=0
+          for i in $(seq 1 96); do
+            status=$(curl -fsS "$base/api/system/status" 2>/dev/null \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))' 2>/dev/null || true)
+            if [ "$status" = "UP" ]; then up=1; echo "SonarQube UP after ~$((i * 5))s"; break; fi
+            sleep 5
+          done
+          if [ "$up" -ne 1 ]; then
+            echo "::error::SonarQube did not reach UP within ~8 minutes (last status: ${status:-none})"
+            exit 1
+          fi
+
+          # Bootstrap: rotate the default admin/admin to an ephemeral
+          # password, then mint a token. Both masked, never printed.
+          # Any failure here fails the job — no fake pass.
+          admin_pw=$(openssl rand -hex 24)
+          echo "::add-mask::$admin_pw"
+          curl -fsS -u admin:admin -X POST \
+            --data-urlencode "login=admin" \
+            --data-urlencode "previousPassword=admin" \
+            --data-urlencode "password=$admin_pw" \
+            "$base/api/users/change_password" > /dev/null
+          token_resp=$(curl -fsS -u "admin:$admin_pw" -X POST \
+            --data-urlencode "name=ci" \
+            "$base/api/user_tokens/generate")
+          sonar_token=$(printf '%s' "$token_resp" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+          echo "::add-mask::$sonar_token"
+          unset token_resp admin_pw
+
+          docker run --rm --network host \
+            -v "$PWD:/usr/src" \
+            -e SONAR_SCANNER_OPTS="-Xmx2048m" \
+            sonarsource/sonar-scanner-cli@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84 \
+            -Dsonar.host.url="$base" \
+            -Dsonar.token="$sonar_token" \
+            -Dsonar.projectKey=frontend-ui-harness \
+            -Dsonar.projectName="Frontend UI Harness" \
+            -Dsonar.sources=scripts,api/src,core/components-library \
+            -Dsonar.exclusions="**/*.test.mjs,**/node_modules/**" \
+            -Dsonar.sourceEncoding=UTF-8 \
+            -Dsonar.scm.disabled=true
+
+          # Wait for the Compute Engine task the scanner submitted.
+          ce_task_id=$(sed -n 's/^ceTaskId=//p' .scannerwork/report-task.txt)
+          if [ -z "$ce_task_id" ]; then
+            echo "::error::No ceTaskId in .scannerwork/report-task.txt — scan did not submit"
+            exit 1
+          fi
+          ce_status=""
+          for i in $(seq 1 60); do
+            ce_status=$(curl -fsS -u "$sonar_token:" -G \
+              --data-urlencode "id=$ce_task_id" \
+              "$base/api/ce/task" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["task"]["status"])')
+            case "$ce_status" in
+              SUCCESS) break ;;
+              FAILED|CANCELED)
+                echo "::error::SonarQube CE task $ce_status"
+                exit 1 ;;
+            esac
+            sleep 5
+          done
+          if [ "$ce_status" != "SUCCESS" ]; then
+            echo "::error::SonarQube CE task did not finish (last status: ${ce_status:-none})"
+            exit 1
+          fi
+
+          # Report-only: print counts plainly, never fail on findings.
+          curl -fsS -u "$sonar_token:" -G \
+            --data-urlencode "componentKeys=frontend-ui-harness" \
+            --data-urlencode "severities=BLOCKER,CRITICAL" \
+            --data-urlencode "ps=1" \
+            "$base/api/issues/search" > sonar-issues.json
+          curl -fsS -u "$sonar_token:" -G \
+            --data-urlencode "projectKey=frontend-ui-harness" \
+            "$base/api/qualitygates/project_status" > sonar-qualitygate.json
+
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+
+          with open("sonar-issues.json") as f:
+              issues = json.load(f)
+          with open("sonar-qualitygate.json") as f:
+              gate = json.load(f)["projectStatus"]
+
+          report = {
+              "projectKey": "frontend-ui-harness",
+              "reportOnly": True,
+              "baseline": "not yet accepted — findings do not fail CI",
+              "blockerCriticalTotal": issues.get("total"),
+              "qualityGateStatus": gate.get("status"),
+              "qualityGateConditions": gate.get("conditions", []),
+              "coverage": "UNKNOWN (not measured)",
+              "generatedAt": datetime.now(timezone.utc).isoformat(),
+          }
+          with open("sonar-report.json", "w") as f:
+              json.dump(report, f, indent=2)
+
+          lines = [
+              "## SonarQube (report-only baseline)",
+              "",
+              f"- BLOCKER + CRITICAL issues: **{report['blockerCriticalTotal']}**",
+              f"- Quality gate status (as reported by SonarQube): **{report['qualityGateStatus']}**",
+              "- Coverage: UNKNOWN (not measured)",
+              "- Report-only: findings do not fail this job until a baseline is accepted.",
+          ]
+          summary = "\n".join(lines)
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(summary + "\n")
+          PY
+      - name: Upload SonarQube report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sonar-report
+          path: sonar-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Report-only: OWASP ZAP baseline scan ($0, pinned image, no secrets —
+  # the API key is generated inside the job and dies with the runner).
+  # zap-baseline.py exit codes: 0 pass, 1 FAIL alerts, 2 warnings,
+  # 3+ ZAP itself errored. With -I warnings are ignored; exit 1 is also
+  # treated report-only here (counts printed) until thresholds are
+  # accepted. Only exit >= 3 (ZAP error) fails the job.
+  zap-baseline:
+    name: zap-baseline (report-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Start harness API and static gallery
+        run: |
+          set -euo pipefail
+          # Ephemeral key; server stores only its sha256 hex.
+          # Format per api/src/security.mjs parseKeyHashes: <64-hex>:<name>
+          ci_key=$(openssl rand -hex 32)
+          echo "::add-mask::$ci_key"
+          ci_key_hash=$(printf '%s' "$ci_key" | sha256sum | cut -d' ' -f1)
+          HOST=127.0.0.1 PORT=8791 \
+            HARNESS_API_KEY_HASHES="$ci_key_hash:ci-zap" \
+            nohup node api/src/server.mjs > zap-api-server.log 2>&1 &
+          unset ci_key ci_key_hash
+
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8791/v1/health > /dev/null 2>&1; then ok=1; break; fi
+            sleep 1
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Harness API did not answer /v1/health within 30s"
+            cat zap-api-server.log || true
+            exit 1
+          fi
+          echo "Harness API up on 127.0.0.1:8791"
+
+          if [ -d examples/catalogue-gallery ]; then
+            (cd examples/catalogue-gallery \
+              && nohup python3 -m http.server 8080 --bind 127.0.0.1 \
+                   > ../../zap-static-server.log 2>&1 &)
+            ok=0
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8080/ > /dev/null 2>&1; then ok=1; break; fi
+              sleep 1
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "::error::Static gallery did not answer on 127.0.0.1:8080 within 30s"
+              cat zap-static-server.log || true
+              exit 1
+            fi
+            echo "Static gallery up on 127.0.0.1:8080"
+          else
+            echo "examples/catalogue-gallery absent — static target will be skipped (UNKNOWN, not scanned)"
+          fi
+      - name: Run ZAP baseline scans (report-only)
+        run: |
+          set -uo pipefail
+          # ZAP container user must write reports into the workspace.
+          chmod 777 "$PWD"
+          zap_image="zaproxy/zap-stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c"
+          zap_error=0
+
+          run_zap() {
+            label="$1"; target="$2"; report_base="$3"
+            echo "== ZAP baseline: $label ($target)"
+            code=0
+            docker run --rm --network host \
+              -v "$PWD:/zap/wrk:rw" \
+              "$zap_image" \
+              zap-baseline.py -t "$target" \
+                -r "$report_base.html" -J "$report_base.json" -I || code=$?
+            echo "zap-baseline.py exit code ($label): $code"
+
+            if [ -f "$report_base.json" ]; then
+              LABEL="$label" REPORT="$report_base.json" python3 - <<'PY'
+          import json, os
+          from collections import Counter
+
+          with open(os.environ["REPORT"]) as f:
+              data = json.load(f)
+          counts = Counter()
+          instances = Counter()
+          for site in data.get("site", []):
+              for alert in site.get("alerts", []):
+                  risk = (alert.get("riskdesc") or "Unknown").split(" ")[0]
+                  counts[risk] += 1
+                  try:
+                      instances[risk] += int(alert.get("count", 1))
+                  except (TypeError, ValueError):
+                      instances[risk] += 1
+          label = os.environ["LABEL"]
+          lines = [f"### ZAP baseline — {label} (report-only)", ""]
+          if counts:
+              for risk in ("High", "Medium", "Low", "Informational"):
+                  if counts.get(risk):
+                      lines.append(f"- {risk}: {counts[risk]} alert type(s), {instances[risk]} instance(s)")
+              for risk in sorted(set(counts) - {"High", "Medium", "Low", "Informational"}):
+                  lines.append(f"- {risk}: {counts[risk]} alert type(s), {instances[risk]} instance(s)")
+          else:
+              lines.append("- No alerts reported by ZAP for this target.")
+          lines.append("- Report-only: alerts do not fail this job until thresholds are accepted.")
+          summary = "\n".join(lines)
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(summary + "\n")
+          PY
+            else
+              echo "::warning::No ZAP JSON report produced for $label"
+            fi
+
+            if [ "$code" -ge 3 ]; then
+              echo "::error::ZAP itself errored on $label (exit $code)"
+              zap_error=1
+            elif [ "$code" -eq 1 ]; then
+              echo "FAIL alerts present on $label — report-only, not failing the job"
+            elif [ "$code" -eq 2 ]; then
+              echo "Warnings on $label — report-only, not failing the job"
+            fi
+          }
+
+          {
+            echo "## OWASP ZAP baseline (report-only)"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          run_zap "harness API" "http://127.0.0.1:8791/v1/health" "zap-api-report"
+          if [ -d examples/catalogue-gallery ]; then
+            run_zap "static catalogue gallery" "http://127.0.0.1:8080/" "zap-static-report"
+          else
+            echo "Static target skipped: examples/catalogue-gallery absent (UNKNOWN, not scanned)" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$zap_error" -ne 0 ]; then
+            echo "::error::ZAP errored on at least one target — failing the job"
+            exit 1
+          fi
+          echo "ZAP baseline finished (report-only; see step summary and artifacts)"
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zap-reports
+          path: |
+            zap-api-report.html
+            zap-api-report.json
+            zap-static-report.html
+            zap-static-report.json
+            zap-api-server.log
+            zap-static-server.log
+          if-no-files-found: ignore
+          retention-days: 14
