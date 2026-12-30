@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Wait for SonarQube, bootstrap, scan, report (report-only)
         run: |
-          set -euox pipefail
+          set -euo pipefail
           base=http://localhost:9000
 
           echo "Waiting for SonarQube at $base (max ~8 min)..."
@@ -115,7 +115,8 @@ jobs:
             -Dsonar.sources=scripts,api/src,core/components-library \
             -Dsonar.exclusions="**/*.test.mjs,**/node_modules/**" \
             -Dsonar.sourceEncoding=UTF-8 \
-            -Dsonar.scm.disabled=true 2>&1 | tee sonar-scanner.log
+            -Dsonar.scm.disabled=true \
+            -Dsonar.working.directory=/usr/src/.scannerwork 2>&1 | tee sonar-scanner.log
           scan_rc=${PIPESTATUS[0]}
           set -e
           if [ "$scan_rc" -ne 0 ]; then
