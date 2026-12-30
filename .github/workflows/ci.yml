@@ -103,6 +103,7 @@ jobs:
           echo "::add-mask::$sonar_token"
           unset token_resp admin_pw
 
+          set +e
           docker run --rm --network host \
             -v "$PWD:/usr/src" \
             -e SONAR_SCANNER_OPTS="-Xmx2048m" \
@@ -114,7 +115,14 @@ jobs:
             -Dsonar.sources=scripts,api/src,core/components-library \
             -Dsonar.exclusions="**/*.test.mjs,**/node_modules/**" \
             -Dsonar.sourceEncoding=UTF-8 \
-            -Dsonar.scm.disabled=true
+            -Dsonar.scm.disabled=true 2>&1 | tee sonar-scanner.log
+          scan_rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$scan_rc" -ne 0 ]; then
+            echo "::error::sonar-scanner exited $scan_rc — last log lines:"
+            tail -40 sonar-scanner.log
+            exit "$scan_rc"
+          fi
 
           # Wait for the Compute Engine task the scanner submitted.
           ce_task_id=$(sed -n 's/^ceTaskId=//p' .scannerwork/report-task.txt)
@@ -191,7 +199,10 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sonar-report
-          path: sonar-report.json
+          path: |
+            sonar-report.json
+            sonar-scanner.log
+          if-no-files-found: ignore
           if-no-files-found: ignore
           retention-days: 14
 
@@ -262,7 +273,8 @@ jobs:
             label="$1"; target="$2"; report_base="$3"
             echo "== ZAP baseline: $label ($target)"
             code=0
-            docker run --rm --network host \
+            set +e
+          docker run --rm --network host \
               -v "$PWD:/zap/wrk:rw" \
               "$zap_image" \
               zap-baseline.py -t "$target" \
