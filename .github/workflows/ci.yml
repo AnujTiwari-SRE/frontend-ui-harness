@@ -203,7 +203,6 @@ jobs:
             sonar-report.json
             sonar-scanner.log
           if-no-files-found: ignore
-          if-no-files-found: ignore
           retention-days: 14
 
   # Report-only: OWASP ZAP baseline scan ($0, pinned image, no secrets —
