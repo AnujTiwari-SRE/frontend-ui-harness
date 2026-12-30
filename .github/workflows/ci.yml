@@ -103,6 +103,7 @@ jobs:
           echo "::add-mask::$sonar_token"
           unset token_resp admin_pw
 
+          chmod 777 "$PWD"
           set +e
           docker run --rm --network host \
             -v "$PWD:/usr/src" \
