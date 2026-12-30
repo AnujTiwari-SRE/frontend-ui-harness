@@ -85,16 +85,19 @@ jobs:
           # Bootstrap: rotate the default admin/admin to an ephemeral
           # password, then mint a token. Both masked, never printed.
           # Any failure here fails the job — no fake pass.
-          admin_pw=$(openssl rand -hex 24)
+          admin_pw="Aa1!$(openssl rand -hex 24)"
           echo "::add-mask::$admin_pw"
-          curl -fsS -u admin:admin -X POST \
+          code=$(curl -sS -o /tmp/sonar-bootstrap.json -w '%{http_code}' -u admin:admin -X POST \
             --data-urlencode "login=admin" \
             --data-urlencode "previousPassword=admin" \
             --data-urlencode "password=$admin_pw" \
-            "$base/api/users/change_password" > /dev/null
-          token_resp=$(curl -fsS -u "admin:$admin_pw" -X POST \
+            "$base/api/users/change_password")
+          if [ "$code" -ge 300 ]; then echo "::error::change_password HTTP $code: $(cat /tmp/sonar-bootstrap.json)"; exit 1; fi
+          code=$(curl -sS -o /tmp/sonar-token.json -w '%{http_code}' -u "admin:$admin_pw" -X POST \
             --data-urlencode "name=ci" \
             "$base/api/user_tokens/generate")
+          if [ "$code" -ge 300 ]; then echo "::error::user_tokens/generate HTTP $code: $(cat /tmp/sonar-token.json)"; exit 1; fi
+          token_resp=$(cat /tmp/sonar-token.json)
           sonar_token=$(printf '%s' "$token_resp" \
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
           echo "::add-mask::$sonar_token"
