@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Wait for SonarQube, bootstrap, scan, report (report-only)
         run: |
-          set -euo pipefail
+          set -euox pipefail
           base=http://localhost:9000
 
           echo "Waiting for SonarQube at $base (max ~8 min)..."
