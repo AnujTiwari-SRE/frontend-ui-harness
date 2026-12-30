@@ -3,14 +3,18 @@
 # confirm the blueprint mirror is identical. verify.mjs stays a local gate
 # (it needs a browser + a running server).
 #
-# Security scans (stage: security) are REPORT-ONLY for now: findings are
-# printed and saved as artifacts, they do not fail the pipeline yet.
-# A scan that cannot run or cannot be read FAILS the job and is UNKNOWN,
-# never PASS. See docs/CI-SECURITY-SCANS.md.
+# Security scans (stage: security): ZAP is REPORT-ONLY; SonarQube is
+# GATED (manual + allow_failure) and report-only. Findings do not fail
+# the pipeline yet. A scan that did not run is UNKNOWN, never PASS.
+# See docs/CI-SECURITY-SCANS.md.
 # All images are pinned by digest (verified on Docker Hub 2026-12-30).
-# Cost: $0 — SonarQube Community runs as a throwaway service container,
-# no SonarCloud, no stored tokens (a token is made inside the job and
-# dies with it).
+# SonarQube: ONE shared Ciago server for all projects — never an
+# second server in CI. It is loopback-only, the tunnel is
+# pending Anuj, hosted CI cannot reach it, and the harness
+# project/token are not created yet (proposed key
+# ciago-frontend-ui-harness). Until masked SONAR_HOST_URL +
+# SONAR_TOKEN variables are set, the manual sonarqube job reports
+# UNKNOWN and exits 0.
 
 image: "debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c"
 
@@ -39,97 +43,49 @@ lint:
     - node --test scripts/enhance-brief.test.mjs scripts/component-plan.test.mjs scripts/readme-prompts.test.mjs scripts/check-contracts.test.mjs scripts/palette-scoring.test.mjs scripts/check-responsive.test.mjs scripts/check-parallax-layers.test.mjs scripts/micro-interactions.test.mjs scripts/security-group-*.test.mjs scripts/security-round2.test.mjs
     - cd api && node --test test/*.test.mjs
 
-# SonarQube (code scan) — REPORT-ONLY.
-# A fresh SonarQube Community server starts as a service container for
-# this job only, with its embedded database. Nothing is kept after the
-# job: no history, no trend. That is fine for a first baseline and is
-# NOT a production SonarQube setup (see docs/CI-SECURITY-SCANS.md).
-# Findings never fail this job. A server/scan/API error DOES fail it,
-# because then the result is UNKNOWN, not PASS.
+# SonarQube (code scan) — GATED, manual, report-only.
+# Scanner only; it talks to the ONE shared Ciago SonarQube server via
+# SONAR_HOST_URL + SONAR_TOKEN (masked CI variables, never committed,
+# never printed). No server is started here. Until Anuj creates the
+# project/token, finishes the tunnel, and sets the variables, this
+# job reports UNKNOWN (never PASS). Remove manual/allow_failure when
+# Anuj makes Sonar blocking.
 sonarqube:
   stage: security
-  timeout: 25m
+  timeout: 15m
+  allow_failure: true
+  rules:
+    - when: manual
   image:
     name: "sonarsource/sonar-scanner-cli@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84"
     entrypoint: [""]
-  services:
-    - name: "sonarqube:community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc"
-      alias: sonarqube
-      variables:
-        SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
   script:
     - |
       set -eu
-      echo "SonarQube scan: REPORT-ONLY (findings do not fail this job; scan/API errors do — UNKNOWN is never PASS)"
-      # The scanner image is Alpine-based and may lack curl/jq. Install
-      # them if missing; if that is impossible, fail as UNKNOWN.
-      # Scanner image runs non-root: apk install fails, and jq is
-      # absent. curl is present; JSON fields are parsed with sed.
-      command -v curl >/dev/null 2>&1 || { echo "UNKNOWN: curl unavailable in scanner image"; exit 1; }
-      SONAR_URL="http://sonarqube:9000"
-      echo "Waiting for SonarQube to come UP (up to ~8 minutes)..."
-      UP=0
-      i=0
-      while [ "$i" -lt 96 ]; do
-        STATUS="$(curl -fsS --max-time 5 "$SONAR_URL/api/system/status" 2>/dev/null | sed -n 's/.*"status":"\([A-Z]*\)".*/\1/p' | head -n 1 || true)"
-        if [ "$STATUS" = "UP" ]; then UP=1; break; fi
-        i=$((i + 1))
-        sleep 5
-      done
-      [ "$UP" = "1" ] || { echo "UNKNOWN: SonarQube did not reach UP in ~8 minutes"; exit 1; }
-      echo "SonarQube is UP."
-      # Throwaway admin password + token, made here, never printed,
-      # never stored. They die with this job's containers.
-      ADMIN_PASS="Aa1!$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-      curl -fsS -u "admin:admin" -X POST \
-        --data-urlencode "login=admin" \
-        --data-urlencode "previousPassword=admin" \
-        --data-urlencode "password=$ADMIN_PASS" \
-        "$SONAR_URL/api/users/change_password" > /dev/null
-      TOKEN="$(curl -fsS -u "admin:$ADMIN_PASS" -X POST \
-        --data-urlencode "name=ci-ephemeral" \
-        "$SONAR_URL/api/user_tokens/generate" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
-      [ -n "$TOKEN" ] || { echo "UNKNOWN: could not create ephemeral SonarQube token"; exit 1; }
-      sonar-scanner \
-        -Dsonar.host.url="$SONAR_URL" \
-        -Dsonar.token="$TOKEN" \
-        -Dsonar.projectKey=frontend-ui-harness \
-        -Dsonar.projectName="Frontend UI Harness" \
-        -Dsonar.sources=scripts,api/src,core/components-library \
-        -Dsonar.exclusions="**/*.test.*,**/node_modules/**" \
-        -Dsonar.sourceEncoding=UTF-8 \
-        -Dsonar.scm.disabled=true \
-        -Dsonar.qualitygate.wait=false
-      # The scanner only submits; wait for the server-side analysis to
-      # finish before reading results, or the counts would be a false 0.
-      CE_TASK_ID="$(sed -n 's/^ceTaskId=//p' .scannerwork/report-task.txt 2>/dev/null | head -n 1)"
-      [ -n "$CE_TASK_ID" ] || { echo "UNKNOWN: scanner wrote no ceTaskId"; exit 1; }
-      CE_STATUS=""
-      i=0
-      while [ "$i" -lt 60 ]; do
-        CE_STATUS="$(curl -fsS -u "admin:$ADMIN_PASS" "$SONAR_URL/api/ce/task?id=$CE_TASK_ID" | sed -n 's/.*"status":"\([A-Z]*\)".*/\1/p' | head -n 1)"
-        case "$CE_STATUS" in
-          SUCCESS) break ;;
-          FAILED|CANCELED) echo "UNKNOWN: SonarQube analysis task ended as $CE_STATUS"; exit 1 ;;
-        esac
-        i=$((i + 1))
-        sleep 5
-      done
-      [ "$CE_STATUS" = "SUCCESS" ] || { echo "UNKNOWN: SonarQube analysis did not finish in ~5 minutes"; exit 1; }
-      ISSUES_JSON="$(curl -fsS -u "admin:$ADMIN_PASS" "$SONAR_URL/api/issues/search?componentKeys=frontend-ui-harness&severities=BLOCKER,CRITICAL&resolved=false&ps=1")"
-      BLOCKER_CRITICAL_TOTAL="$(printf '%s' "$ISSUES_JSON" | sed -n 's/.*"total":\([0-9]*\).*/\1/p' | head -n 1)"
-      [ -n "$BLOCKER_CRITICAL_TOTAL" ] || { echo "UNKNOWN: could not parse issues total"; exit 1; }
-      GATE_JSON="$(curl -fsS -u "admin:$ADMIN_PASS" "$SONAR_URL/api/qualitygates/project_status?projectKey=frontend-ui-harness")"
-      GATE_STATUS="$(printf '%s' "$GATE_JSON" | sed -n 's/.*"status":"\([A-Z]*\)".*/\1/p' | head -n 1)"
-      [ -n "$GATE_STATUS" ] || { echo "UNKNOWN: could not parse quality gate status"; exit 1; }
-      printf '{"mode":"report-only","project":"frontend-ui-harness","blocker_critical_total":%s,"quality_gate":"%s","note":"Ephemeral SonarQube Community in CI. Findings do not fail the pipeline yet. UNKNOWN is never PASS."}\n' \
-        "$BLOCKER_CRITICAL_TOTAL" "$GATE_STATUS" | tee sonar-report.json
-      echo "REPORT-ONLY: BLOCKER+CRITICAL issues = $BLOCKER_CRITICAL_TOTAL, quality gate = $GATE_STATUS (findings do not fail this job yet)"
+      if [ -z "${SONAR_HOST_URL:-}" ] || [ -z "${SONAR_TOKEN:-}" ]; then
+        echo "UNKNOWN: SonarQube scan did not run. SONAR_HOST_URL and/or SONAR_TOKEN are not set. The one shared Ciago SonarQube server is loopback-only, the tunnel is pending Anuj, hosted CI cannot reach it, and the harness project/token are not created yet (proposed key ciago-frontend-ui-harness). UNKNOWN is never PASS." | tee sonar-scanner.log
+        exit 0
+      fi
+      echo "SonarQube scan: report-only (qualitygate.wait=false). Scanner failure fails this job; manual + allow_failure keep the pipeline green until Anuj makes it blocking."
+      set +e
+      {
+        sonar-scanner \
+          -Dsonar.host.url="$SONAR_HOST_URL" \
+          -Dsonar.token="$SONAR_TOKEN" \
+          -Dsonar.qualitygate.wait=false
+        echo $? > .sonar-scanner-rc
+      } 2>&1 | tee sonar-scanner.log
+      scan_rc="$(cat .sonar-scanner-rc)"
+      if [ "$scan_rc" -ne 0 ]; then
+        echo "UNKNOWN: sonar-scanner exited $scan_rc — scan did not complete, never PASS"
+        exit "$scan_rc"
+      fi
+      echo "SonarQube scan submitted to the shared server (report-only; findings do not block yet)."
   artifacts:
     when: always
     expire_in: 30 days
     paths:
-      - sonar-report.json
+      - sonar-scanner.log
 
 # OWASP ZAP (web/API scan) — REPORT-ONLY.
 # The real API is started on 127.0.0.1:8791 with a throwaway key (only
@@ -222,9 +178,18 @@ zap-baseline:
             template: traditional-json
             reportDir: $PWD/zap-reports
             reportFile: zap-report
+        # Report-only exit status: plan warnings (for example the
+        # spider getting the expected 401 from authenticated
+        # endpoints) exit 0, not 2. Real plan errors still exit 1
+        # and fail this job as UNKNOWN. Findings stay in the reports.
+        - type: exitStatus
+          parameters:
+            warnExitValue: 0
+            errorExitValue: 1
       EOF
-      # No exitStatus job in the plan = report-only. A non-zero exit
-      # here means ZAP itself failed, which is UNKNOWN, so fail.
+      # exitStatus in the plan is report-only: warnings exit 0,
+      # errors exit 1. A non-zero exit here means ZAP itself
+      # failed, which is UNKNOWN, so fail.
       HOME=/tmp /tmp/zap/zap.sh -cmd -dir /tmp/zap-home \
         -config start.checkForUpdates=false \
         -autorun "$PWD/zap-plan.yaml"

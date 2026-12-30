@@ -5,14 +5,26 @@ tagged identically on GitHub, GitLab, and Bitbucket. (Entries before v10
 predate this file and are summarised from the release notes.)
 
 ## [Unreleased]
-### CI — SonarQube + OWASP ZAP (report-only baseline)
-- GitHub/GitLab/Bitbucket pipelines gain ephemeral self-hosted
-  SonarQube Community scan (no SonarCloud, no stored tokens) and
-  OWASP ZAP baseline DAST against the harness API / catalogue
-  gallery started in CI. Findings report-only with artifacts until
-  a baseline exists; scan/infra errors fail. Images/actions pinned
-  by digest/SHA. See `docs/CI-SECURITY-SCANS.md`. CI-only change,
-  no version bump.
+### CI — SonarQube (shared server, gated) + OWASP ZAP (report-only)
+- SonarQube wiring points at the ONE shared Ciago SonarQube server
+  (never a second server in CI): new
+  `sonar-project.properties` (proposed key
+  `ciago-frontend-ui-harness` — project/token not created yet, Anuj
+  confirms), gated scanner jobs on GitHub (`continue-on-error`),
+  GitLab (manual + `allow_failure`), and Bitbucket (manual custom
+  pipeline). Shared server is loopback-only and the tunnel is
+  pending Anuj, so hosted CI cannot reach it yet: until masked
+  `SONAR_HOST_URL` + `SONAR_TOKEN` are set, Sonar jobs report
+  UNKNOWN (never PASS). Report-only
+  (`qualitygate.wait=false`); scanner failure fails the job.
+- OWASP ZAP baseline DAST (unchanged targets) against the harness
+  API / catalogue gallery started in CI, report-only with artifacts
+  until a baseline exists; scan/infra errors fail. GitLab ZAP plan
+  gains a report-only `exitStatus` job (`warnExitValue: 0`,
+  `errorExitValue: 1`) so expected spider warnings (401 from
+  authenticated endpoints) no longer exit 2.
+- Images/actions pinned by digest/SHA. See
+  `docs/CI-SECURITY-SCANS.md`. CI-only change, no version bump.
 
 ## [20.8.1] — 2026-12-28
 ### Security — deep adversarial audit fixes (0 Critical, 18 High)

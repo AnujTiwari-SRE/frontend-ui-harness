@@ -42,168 +42,64 @@ jobs:
       - name: API tests (v20 catalogue/themes/brief-validate)
         run: cd api && node --test test/*.test.mjs
 
-  # Report-only baseline: self-hosted SonarQube Community in an ephemeral
-  # service container ($0, no SonarCloud, no stored secrets — admin password
-  # and token are generated inside the job, masked, and die with the runner).
-  # Embedded database = evaluation only, nothing persists between runs.
-  # Findings do NOT fail the job yet (no accepted baseline); a broken scan or
-  # API error DOES fail. Coverage is UNKNOWN (not measured), never PASS.
+  # SonarQube: ONE shared Ciago server for all projects — never an
+  # second server in CI. Gated: the shared server is
+  # loopback-only, the tunnel is pending Anuj, hosted CI cannot reach
+  # it, and the harness project/token are not created yet (proposed
+  # key ciago-frontend-ui-harness; see sonar-project.properties and
+  # docs/CI-SECURITY-SCANS.md). Until SONAR_HOST_URL + SONAR_TOKEN
+  # secrets are set this job reports UNKNOWN (never PASS) and exits 0.
+  # Report-only: qualitygate.wait=false, findings do not block.
+  # A scanner failure DOES fail this job; continue-on-error keeps the
+  # pipeline green until Anuj removes it to make Sonar blocking.
   sonarqube:
-    name: sonarqube (report-only baseline)
+    name: sonarqube (gated — UNKNOWN until SONAR vars set)
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    services:
-      sonarqube:
-        image: sonarqube:community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc
-        ports:
-          - 9000:9000
-        env:
-          # Service containers start before steps, so sysctl
-          # vm.max_map_count cannot be raised first; disabling the ES
-          # bootstrap checks is what lets the embedded ES start here.
-          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    timeout-minutes: 15
+    # Label: remove continue-on-error when Anuj makes Sonar blocking.
+    continue-on-error: true
+    env:
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Wait for SonarQube, bootstrap, scan, report (report-only)
+      - name: Scan with shared SonarQube (gated, report-only)
         run: |
-          set -euo pipefail
-          base=http://localhost:9000
-
-          echo "Waiting for SonarQube at $base (max ~8 min)..."
-          up=0
-          for i in $(seq 1 96); do
-            status=$(curl -fsS "$base/api/system/status" 2>/dev/null \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))' 2>/dev/null || true)
-            if [ "$status" = "UP" ]; then up=1; echo "SonarQube UP after ~$((i * 5))s"; break; fi
-            sleep 5
-          done
-          if [ "$up" -ne 1 ]; then
-            echo "::error::SonarQube did not reach UP within ~8 minutes (last status: ${status:-none})"
-            exit 1
+          set -uo pipefail
+          if [ -z "${SONAR_HOST_URL:-}" ] || [ -z "${SONAR_TOKEN:-}" ]; then
+            echo "UNKNOWN: SonarQube scan did not run. SONAR_HOST_URL and/or SONAR_TOKEN are not set. The one shared Ciago SonarQube server is loopback-only, the tunnel is pending Anuj, hosted CI cannot reach it, and the harness project/token are not created yet (proposed key ciago-frontend-ui-harness). UNKNOWN is never PASS." | tee sonar-scanner.log
+            {
+              echo "## SonarQube — UNKNOWN (gated)"
+              echo ""
+              echo "UNKNOWN: SonarQube scan did not run. SONAR_HOST_URL and/or SONAR_TOKEN are not set. The one shared Ciago SonarQube server is loopback-only, the tunnel is pending Anuj, hosted CI cannot reach it, and the harness project/token are not created yet (proposed key ciago-frontend-ui-harness). UNKNOWN is never PASS."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-
-          # Bootstrap: rotate the default admin/admin to an ephemeral
-          # password, then mint a token. Both masked, never printed.
-          # Any failure here fails the job — no fake pass.
-          admin_pw="Aa1!$(openssl rand -hex 24)"
-          echo "::add-mask::$admin_pw"
-          code=$(curl -sS -o /tmp/sonar-bootstrap.json -w '%{http_code}' -u admin:admin -X POST \
-            --data-urlencode "login=admin" \
-            --data-urlencode "previousPassword=admin" \
-            --data-urlencode "password=$admin_pw" \
-            "$base/api/users/change_password")
-          if [ "$code" -ge 300 ]; then echo "::error::change_password HTTP $code: $(cat /tmp/sonar-bootstrap.json)"; exit 1; fi
-          code=$(curl -sS -o /tmp/sonar-token.json -w '%{http_code}' -u "admin:$admin_pw" -X POST \
-            --data-urlencode "name=ci" \
-            "$base/api/user_tokens/generate")
-          if [ "$code" -ge 300 ]; then echo "::error::user_tokens/generate HTTP $code: $(cat /tmp/sonar-token.json)"; exit 1; fi
-          token_resp=$(cat /tmp/sonar-token.json)
-          sonar_token=$(printf '%s' "$token_resp" \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
-          echo "::add-mask::$sonar_token"
-          unset token_resp admin_pw
-
+          echo "SonarQube scan: report-only (qualitygate.wait=false). Scanner failure fails this job; continue-on-error keeps the pipeline green until Anuj makes it blocking."
           chmod 777 "$PWD"
           set +e
-          docker run --rm --network host \
+          docker run --rm \
             -v "$PWD:/usr/src" \
-            -e SONAR_SCANNER_OPTS="-Xmx2048m" \
             sonarsource/sonar-scanner-cli@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84 \
-            -Dsonar.host.url="$base" \
-            -Dsonar.token="$sonar_token" \
-            -Dsonar.projectKey=frontend-ui-harness \
-            -Dsonar.projectName="Frontend UI Harness" \
-            -Dsonar.sources=scripts,api/src,core/components-library \
-            -Dsonar.exclusions="**/*.test.mjs,**/node_modules/**" \
-            -Dsonar.sourceEncoding=UTF-8 \
-            -Dsonar.scm.disabled=true \
-            -Dsonar.working.directory=/usr/src/.scannerwork 2>&1 | tee sonar-scanner.log
+            -Dsonar.host.url="$SONAR_HOST_URL" \
+            -Dsonar.token="$SONAR_TOKEN" \
+            -Dsonar.qualitygate.wait=false 2>&1 | tee sonar-scanner.log
           scan_rc=${PIPESTATUS[0]}
-          set -e
           if [ "$scan_rc" -ne 0 ]; then
-            echo "::error::sonar-scanner exited $scan_rc — last log lines:"
-            tail -40 sonar-scanner.log
+            echo "::error::sonar-scanner exited $scan_rc — scan is UNKNOWN, never PASS"
             exit "$scan_rc"
           fi
-
-          # Wait for the Compute Engine task the scanner submitted.
-          ce_task_id=$(sed -n 's/^ceTaskId=//p' .scannerwork/report-task.txt)
-          if [ -z "$ce_task_id" ]; then
-            echo "::error::No ceTaskId in .scannerwork/report-task.txt — scan did not submit"
-            exit 1
-          fi
-          ce_status=""
-          for i in $(seq 1 60); do
-            ce_status=$(curl -fsS -u "$sonar_token:" -G \
-              --data-urlencode "id=$ce_task_id" \
-              "$base/api/ce/task" \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin)["task"]["status"])')
-            case "$ce_status" in
-              SUCCESS) break ;;
-              FAILED|CANCELED)
-                echo "::error::SonarQube CE task $ce_status"
-                exit 1 ;;
-            esac
-            sleep 5
-          done
-          if [ "$ce_status" != "SUCCESS" ]; then
-            echo "::error::SonarQube CE task did not finish (last status: ${ce_status:-none})"
-            exit 1
-          fi
-
-          # Report-only: print counts plainly, never fail on findings.
-          curl -fsS -u "$sonar_token:" -G \
-            --data-urlencode "componentKeys=frontend-ui-harness" \
-            --data-urlencode "severities=BLOCKER,CRITICAL" \
-            --data-urlencode "ps=1" \
-            "$base/api/issues/search" > sonar-issues.json
-          curl -fsS -u "$sonar_token:" -G \
-            --data-urlencode "projectKey=frontend-ui-harness" \
-            "$base/api/qualitygates/project_status" > sonar-qualitygate.json
-
-          python3 - <<'PY'
-          import json, os
-          from datetime import datetime, timezone
-
-          with open("sonar-issues.json") as f:
-              issues = json.load(f)
-          with open("sonar-qualitygate.json") as f:
-              gate = json.load(f)["projectStatus"]
-
-          report = {
-              "projectKey": "frontend-ui-harness",
-              "reportOnly": True,
-              "baseline": "not yet accepted — findings do not fail CI",
-              "blockerCriticalTotal": issues.get("total"),
-              "qualityGateStatus": gate.get("status"),
-              "qualityGateConditions": gate.get("conditions", []),
-              "coverage": "UNKNOWN (not measured)",
-              "generatedAt": datetime.now(timezone.utc).isoformat(),
-          }
-          with open("sonar-report.json", "w") as f:
-              json.dump(report, f, indent=2)
-
-          lines = [
-              "## SonarQube (report-only baseline)",
-              "",
-              f"- BLOCKER + CRITICAL issues: **{report['blockerCriticalTotal']}**",
-              f"- Quality gate status (as reported by SonarQube): **{report['qualityGateStatus']}**",
-              "- Coverage: UNKNOWN (not measured)",
-              "- Report-only: findings do not fail this job until a baseline is accepted.",
-          ]
-          summary = "\n".join(lines)
-          print(summary)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-              f.write(summary + "\n")
-          PY
-      - name: Upload SonarQube report
+          {
+            echo "## SonarQube — scan submitted (report-only)"
+            echo ""
+            echo "Project ciago-frontend-ui-harness submitted to the shared server. Findings are report-only (qualitygate.wait=false) and do not block yet."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload SonarQube scanner log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: sonar-report
-          path: |
-            sonar-report.json
-            sonar-scanner.log
+          name: sonar-scanner-log
+          path: sonar-scanner.log
           if-no-files-found: ignore
           retention-days: 14
 
